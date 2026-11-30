@@ -1,0 +1,64 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import type { MirrorRequest } from "@/client/components/preview-contrast";
+import { PreviewExamples } from "@/client/components/theme-components";
+import { ThemeStyleSheet } from "@/client/components/theme-style-sheet";
+import { useRenderedContrast } from "@/client/lib/rendered-contrast";
+import { themeConfigAtom } from "@/client/lib/use-theme-config";
+import { previewAtom } from "@/client/lib/workspace-state";
+import { buttonTextColors } from "@/shared/create-theme-config";
+
+import { useStore } from "jotai";
+
+export default function ContrastPreview() {
+  const store = useStore();
+  const [request, setRequest] = useState<MirrorRequest>();
+  useEffect(() => {
+    function sync(e: MessageEvent<MirrorRequest>) {
+      if (
+        window.parent === window ||
+        e.origin !== location.origin ||
+        e.source !== parent ||
+        e.data?.type !== "audit-theme"
+      )
+        return;
+      document.documentElement.classList.toggle("dark", e.data.mode === "dark");
+      store.set(themeConfigAtom, e.data.config);
+      store.set(previewAtom, e.data.preview);
+      setRequest(e.data);
+    }
+    window.addEventListener("message", sync);
+    if (parent !== window)
+      parent.postMessage({ type: "audit-ready" }, location.origin);
+    return () => window.removeEventListener("message", sync);
+  }, [store]);
+  const { ref, report } = useRenderedContrast(request, false, !!request);
+  useEffect(() => {
+    if (!request || !report) return;
+    parent.postMessage(
+      {
+        type: "audit-result",
+        id: request.id,
+        failed: report.failed,
+        issues: report.issues.map(({ element, ...issue }) => issue),
+      },
+      location.origin,
+    );
+  }, [request, report]);
+  if (!request) return null;
+  const colors = buttonTextColors(request.config[request.mode]);
+  return (
+    <div
+      className="customizable bg-background p-4 text-foreground @container"
+      data-primary-ink={colors.filled}
+      data-link-ink={colors.link}
+    >
+      <ThemeStyleSheet />
+      <div ref={ref}>
+        <PreviewExamples />
+      </div>
+    </div>
+  );
+}

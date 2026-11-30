@@ -2,8 +2,6 @@
 
 import { useId, useState } from "react";
 
-import { Check } from "lucide-react";
-
 import {
   colorGamut,
   parseDisplayP3,
@@ -15,6 +13,7 @@ import {
   parsePickerExpression,
   pickerExpression,
 } from "./picker-modes";
+import { Check } from "lucide-react";
 
 function ColorField({
   expression,
@@ -92,14 +91,18 @@ function ColorField({
           });
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") {
+          if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
           }
         }}
       />
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-red-500">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1 text-xs text-red-500"
+        >
           {error}
         </p>
       )}
@@ -141,7 +144,10 @@ export function ColorEditors({
         onChange={onChange}
       />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded border border-border/70 bg-muted/40 px-2.5 py-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-        <output aria-label="Color gamut" className="font-medium text-foreground">
+        <output
+          aria-label="Color gamut"
+          className="font-medium text-foreground"
+        >
           {gamut.srgb
             ? "Within sRGB"
             : gamut.p3

@@ -2,7 +2,6 @@ import { createId } from "@/server/db/utils/create-id";
 import { type ThemeConfig } from "@/shared/theme-config";
 import { type VscodeTheme } from "@/shared/vscode";
 
-import type { AdapterAccount } from "@auth/core/adapters";
 import { relations, sql } from "drizzle-orm";
 import {
   index,
@@ -38,7 +37,7 @@ export const accounts = table(
     userId: text("userId")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    type: text("type").$type<AdapterAccount["type"]>().notNull(),
+    type: text("type").notNull(),
     provider: text("provider").notNull(),
     providerAccountId: text("providerAccountId").notNull(),
     refresh_token: text("refresh_token"),

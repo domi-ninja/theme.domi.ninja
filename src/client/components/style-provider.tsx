@@ -6,6 +6,7 @@ import { ThemeStyleSheet } from "@/client/components/theme-style-sheet";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { themeToStyles } from "@/client/lib/theme-to-styles";
 import { useActiveTheme } from "@/client/lib/use-theme-config";
+import { buttonTextColors } from "@/shared/create-theme-config";
 
 import * as Portal from "@radix-ui/react-portal";
 import { range } from "remeda";
@@ -24,8 +25,11 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
 
   const style = themeToStyles(activeTheme);
 
+  const ink = buttonTextColors(activeTheme);
   return (
     <div
+      data-link-ink={ink.link}
+      data-primary-ink={ink.filled}
       style={style}
       className="h-full w-full rounded-sm bg-background text-foreground"
     >

@@ -44,7 +44,7 @@ export function NumericInput({
       }}
       onBlur={(event) => commit(event.currentTarget)}
       onKeyDown={(event) => {
-        if (event.key === "Enter") {
+        if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
           event.preventDefault();
           commit(event.currentTarget);
         }

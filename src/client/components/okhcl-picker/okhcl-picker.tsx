@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 
+import { GenerateShortcut } from "@/client/components/generate-shortcut";
 import { Button } from "@/client/components/ui/button";
 import { cn } from "@/client/lib/cn";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import {
+  accentSeedAtom,
+  defaultConfig,
   secondarySeedAtom,
   useActiveTheme,
   useGenerateTheme,
   useSetThemeConfig,
 } from "@/client/lib/use-theme-config";
-import {
-  createContrastHsl,
-  primaryForeground,
-} from "@/shared/create-theme-config";
+import { panelsAtom, picksAtom, slotAtom } from "@/client/lib/workspace-state";
+import { updateThemeSeed } from "@/shared/create-theme-config";
 import { type Hsl } from "@/shared/theme-config";
 
 import {
@@ -43,7 +44,9 @@ import { usePlaneRenderer } from "./use-plane-renderer";
 import { useAtom } from "jotai";
 import { ChevronDown, Plus, Sparkles, X } from "lucide-react";
 
-type ColorSlot = "primary" | "secondary";
+const slots = ["primary", "secondary", "accent"] as const;
+type ColorSlot = (typeof slots)[number];
+const labels = { primary: "Primary", secondary: "Secondary", accent: "Accent" };
 
 const hslKey = (hsl: Hsl) => `${hsl.h},${hsl.s},${hsl.l}`;
 
@@ -51,114 +54,69 @@ export function OkhclThemePicker() {
   const appTheme = useResolvedTheme();
   const activeTheme = useActiveTheme();
   const setThemeConfig = useSetThemeConfig();
-  const [panels, setPanels] = useState<{ id: number; mode: PickerMode }[]>([
-    { id: 0, mode: "OKHCL" },
-    { id: 1, mode: "RGB" },
-  ]);
-  const nextPanelId = useRef(2);
+  const [panels, setPanels] = useAtom(panelsAtom);
+  const focusPanel = useRef<number | null>(null);
   const pickerGroupId = useId();
   const addPickerButton = useRef<HTMLButtonElement>(null);
-  const [slot, setSlot] = useState<ColorSlot>("primary");
+  const [slot, setSlot] = useAtom(slotAtom);
   const [secondarySeed, setSecondarySeed] = useAtom(secondarySeedAtom);
-  const useSecondary = secondarySeed !== null;
+  const [accentSeed, setAccentSeed] = useAtom(accentSeedAtom);
+  const seeds = { secondary: secondarySeed, accent: accentSeed };
+  const seedSetters = { secondary: setSecondarySeed, accent: setAccentSeed };
   const generate = useGenerateTheme();
-
-  const [primaryColor, setPrimaryColor] = useState<OklchColor>(() =>
-    activeTheme
-      ? hslToOklch(activeTheme.primary)
-      : { l: 0.62, c: 0.18, h: 265, a: 1 },
-  );
-  const [secondaryColor, setSecondaryColor] = useState<OklchColor>(() =>
-    activeTheme
-      ? hslToOklch(activeTheme.secondary)
-      : { l: 0.68, c: 0.14, h: 185, a: 1 },
-  );
-
-  const lastEmittedPrimaryRef = useRef<string | null>(null);
-  const lastEmittedSecondaryRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!activeTheme) return;
-    const currentPrimaryKey = hslKey(activeTheme.primary);
-    if (currentPrimaryKey !== lastEmittedPrimaryRef.current) {
-      lastEmittedPrimaryRef.current = currentPrimaryKey;
-      setPrimaryColor(hslToOklch(activeTheme.primary));
+  const generateButton = useRef<HTMLButtonElement>(null);
+  useEffect(function bindGenerateShortcut() {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.key !== "Enter" ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.shiftKey ||
+        event.altKey ||
+        event.repeat ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            '[role="dialog"], [role="alertdialog"], dialog, textarea, [contenteditable="true"]',
+          ))
+      )
+        return;
+      event.preventDefault();
+      generateButton.current?.click();
     }
-    const secondary = secondarySeed ?? activeTheme.secondary;
-    const currentSecondaryKey = hslKey(secondary);
-    if (currentSecondaryKey !== lastEmittedSecondaryRef.current) {
-      lastEmittedSecondaryRef.current = currentSecondaryKey;
-      setSecondaryColor(hslToOklch(secondary));
-    }
-  }, [activeTheme, secondarySeed]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
-  const activeColor =
-    slot === "secondary" && useSecondary ? secondaryColor : primaryColor;
-
-  const applySlotColor = (targetSlot: ColorSlot, next: OklchColor) => {
-    const hsl = oklchToHsl(next);
-    const key = hslKey(hsl);
-
-    if (targetSlot === "primary") {
-      lastEmittedPrimaryRef.current = key;
-      setPrimaryColor(next);
-    } else {
-      lastEmittedSecondaryRef.current = key;
-      setSecondaryColor(next);
-      setSecondarySeed(hsl);
-    }
-
+  // Keep the original wide-gamut pick while its sRGB theme token still matches.
+  const [picks, setPicks] = useAtom(picksAtom);
+  const theme = activeTheme ?? defaultConfig.light;
+  const selectedSlot = slot !== "primary" && !seeds[slot] ? "primary" : slot;
+  const enabled = (name: ColorSlot) =>
+    name === "primary" || seeds[name] !== null;
+  function slotColor(name: ColorSlot) {
+    const value =
+      name === "primary" ? theme.primary : (seeds[name] ?? theme[name]);
+    const pick = picks[name];
+    return pick?.key === hslKey(value) ? pick.color : hslToOklch(value);
+  }
+  const activeColor = slotColor(selectedSlot);
+  function handleColorChange(next: OklchColor) {
     if (!appTheme) return;
-    const fg =
-      targetSlot === "primary"
-        ? primaryForeground(hsl)
-        : createContrastHsl(hsl);
-
-    setThemeConfig((prev) => {
-      const current = prev[appTheme];
-      if (targetSlot === "primary") {
-        return {
-          ...prev,
-          [appTheme]: {
-            ...current,
-            primary: hsl,
-            primaryForeground: fg,
-            ring: hsl,
-            "chart-1": hsl,
-          },
-        };
-      }
-      return {
+    const hsl = oklchToHsl(next);
+    setPicks((prev) => ({
+      ...prev,
+      [selectedSlot]: { key: hslKey(hsl), color: next },
+    }));
+    if (selectedSlot !== "primary") seedSetters[selectedSlot](hsl);
+    setThemeConfig(
+      (prev) => ({
         ...prev,
-        [appTheme]: {
-          ...current,
-          secondary: hsl,
-          secondaryForeground: fg,
-          "chart-2": hsl,
-        },
-      };
-    }, false);
-  };
-
-  const handleColorChange = (next: OklchColor) => {
-    applySlotColor(
-      slot === "secondary" && useSecondary ? "secondary" : "primary",
-      next,
+        [appTheme]: updateThemeSeed(prev[appTheme], selectedSlot, hsl),
+      }),
+      false,
     );
-  };
-
-  const handleEnableSecondary = () => {
-    setSecondarySeed(activeTheme?.secondary ?? oklchToHsl(secondaryColor));
-    setSlot("secondary");
-  };
-
-  const handleClearSecondary = () => {
-    setSecondarySeed(null);
-    setSlot("primary");
-  };
-
-  const primaryHex = sampleColor(cssColor(primaryColor)).hex;
-  const secondaryHex = sampleColor(cssColor(secondaryColor)).hex;
+  }
 
   return (
     <div className="okhcl-picker flex min-w-0 flex-col gap-4">
@@ -167,9 +125,6 @@ export function OkhclThemePicker() {
           <h2 className="text-sm font-semibold tracking-tight">
             Color pickers
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Pick primary and optional secondary, then generate the theme
-          </p>
         </div>
         <Button
           ref={addPickerButton}
@@ -179,7 +134,9 @@ export function OkhclThemePicker() {
               PICKER_MODES.find(
                 (m) => !panels.some((panel) => panel.mode === m),
               ) ?? "OKHCL";
-            setPanels([...panels, { id: nextPanelId.current++, mode }]);
+            const id = Math.max(1, ...panels.map((p) => p.id)) + 1;
+            focusPanel.current = id;
+            setPanels([...panels, { id, mode }]);
           }}
         >
           <Plus size={15} />
@@ -187,95 +144,88 @@ export function OkhclThemePicker() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setSlot("primary")}
-          aria-pressed={slot === "primary" || !useSecondary}
-          className={cn(
-            "flex min-w-0 items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all",
-            slot === "primary" || !useSecondary
-              ? "border-foreground bg-accent/50 ring-1 ring-foreground/20"
-              : "border-border bg-card hover:bg-accent/30",
-          )}
-        >
-          <svg
-            className="size-8 shrink-0 rounded-md border border-black/15 shadow-inner"
-            aria-hidden="true"
-          >
-            <rect width="100%" height="100%" fill={cssColor(primaryColor)} />
-          </svg>
-          <span className="min-w-0">
-            <span className="block text-xs font-semibold">Primary</span>
-            <span className="block truncate font-mono text-[11px] tabular-nums text-muted-foreground">
-              {primaryHex}
-            </span>
-          </span>
-        </button>
-
-        {useSecondary ? (
-          <div
-            className={cn(
-              "flex min-w-0 items-center gap-1 rounded-lg border p-2.5 transition-all",
-              slot === "secondary"
-                ? "border-foreground bg-accent/50 ring-1 ring-foreground/20"
-                : "border-border bg-card hover:bg-accent/30",
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => setSlot("secondary")}
-              aria-pressed={slot === "secondary"}
-              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-            >
-              <svg
-                className="size-8 shrink-0 rounded-md border border-black/15 shadow-inner"
-                aria-hidden="true"
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
+        {slots.map((name) => {
+          if (name !== "primary" && !enabled(name))
+            return (
+              <Button
+                key={name}
+                variant="outline"
+                className="h-auto min-h-12 gap-1 whitespace-normal border-dashed text-xs"
+                onClick={() => {
+                  seedSetters[name](theme[name]);
+                  setSlot(name);
+                }}
               >
-                <rect
-                  width="100%"
-                  height="100%"
-                  fill={cssColor(secondaryColor)}
-                />
-              </svg>
-              <span className="min-w-0">
-                <span className="block text-xs font-semibold">Secondary</span>
-                <span className="block truncate font-mono text-[11px] tabular-nums text-muted-foreground">
-                  {secondaryHex}
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={handleClearSecondary}
-              aria-label="Remove secondary color"
-              title="Use auto-generated secondary"
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                <Plus size={14} />
+                Add {labels[name]} (optional)
+              </Button>
+            );
+          const fill = cssColor(slotColor(name));
+          return (
+            <div
+              key={name}
+              className={cn(
+                "flex min-w-0 items-center rounded-lg border px-2 py-1",
+                name === selectedSlot
+                  ? "border-foreground bg-accent/50"
+                  : "bg-card",
+              )}
             >
-              <X className="size-3.5" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={handleEnableSecondary}
-            className="flex min-w-0 items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 p-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/50 hover:bg-muted/40 hover:text-foreground"
-          >
-            <Plus className="size-4 shrink-0" />
-            <span className="truncate">Add Secondary (optional)</span>
-          </button>
-        )}
+              <button
+                type="button"
+                aria-pressed={name === selectedSlot}
+                onClick={() => setSlot(name)}
+                className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
+              >
+                <svg
+                  className="size-7 shrink-0 rounded-md border"
+                  aria-hidden="true"
+                >
+                  <rect width="100%" height="100%" fill={fill} />
+                </svg>
+                <span className="min-w-0 text-xs">
+                  <strong className="block">{labels[name]}</strong>
+                  <span className="block truncate font-mono">
+                    {sampleColor(fill).hex}
+                  </span>
+                </span>
+              </button>
+              {name !== "primary" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-6 shrink-0"
+                  aria-label={`Remove ${name} color`}
+                  onClick={() => {
+                    seedSetters[name](null);
+                    if (slot === name) setSlot("primary");
+                  }}
+                >
+                  <X size={14} />
+                </Button>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <Button
         type="button"
+        ref={generateButton}
+        aria-keyshortcuts="Control+Enter Meta+Enter"
         onClick={generate}
-        className="w-full gap-2 font-medium"
+        className="h-auto min-h-10 w-full flex-wrap gap-x-2 gap-y-0.5 whitespace-normal font-medium"
       >
         <Sparkles className="size-4" />
-        {useSecondary
-          ? "Generate Theme from Primary + Secondary"
-          : "Generate Theme from Primary"}
+        <span>
+          Generate Theme from{" "}
+          {slots
+            .filter(enabled)
+            .map((name) => labels[name])
+            .join(" + ")}
+        </span>
+        <GenerateShortcut />
       </Button>
 
       <div className="grid grid-cols-2 gap-2">
@@ -301,7 +251,15 @@ export function OkhclThemePicker() {
             key={panel.id}
             mode={panel.mode}
             selectId={`${pickerGroupId}-${panel.id}`}
-            focusOnMount={panel.id >= 2}
+            focusOnMount={focusPanel.current === panel.id}
+            showEditors={!!panel.expanded}
+            toggleEditors={() =>
+              setPanels((prev) =>
+                prev.map((p) =>
+                  p.id === panel.id ? { ...p, expanded: !p.expanded } : p,
+                ),
+              )
+            }
             activeColor={activeColor}
             handleColorChange={handleColorChange}
             onMode={(mode) =>
@@ -325,6 +283,8 @@ export function OkhclThemePicker() {
 }
 
 function PickerPanel({
+  showEditors,
+  toggleEditors,
   mode,
   selectId,
   focusOnMount,
@@ -334,6 +294,8 @@ function PickerPanel({
   onClose,
 }: {
   mode: PickerMode;
+  showEditors: boolean;
+  toggleEditors: () => void;
   selectId: string;
   focusOnMount: boolean;
   activeColor: OklchColor;
@@ -343,7 +305,7 @@ function PickerPanel({
 }) {
   const id = useId();
   const render = usePlaneRenderer();
-  const [showEditors, setShowEditors] = useState(false);
+
   const values = coordinates(activeColor, mode);
   const config = channels[mode];
   const sliders = config.map((channel, index) => {
@@ -489,7 +451,7 @@ function PickerPanel({
       <div className="rounded-lg border border-border">
         <button
           type="button"
-          onClick={() => setShowEditors((prev) => !prev)}
+          onClick={toggleEditors}
           aria-expanded={showEditors}
           className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
         >

@@ -85,7 +85,7 @@ export const useSetThemeConfig = () => {
       setStack((stack) =>
         stack.length < STACK_MAX_SIZE
           ? [...stack, activeThemeConfig]
-          : [...stack.slice(0, STACK_MAX_SIZE - 1), activeThemeConfig],
+          : [...stack.slice(1), activeThemeConfig],
       );
     }
   };
@@ -104,12 +104,21 @@ export const useActiveTheme = () => {
 
 export const secondarySeedAtom = atom<Hsl | null>(null);
 
+export const accentSeedAtom = atom<Hsl | null>(null);
+
 export function useGenerateTheme() {
   const theme = useActiveTheme();
   const secondary = useAtomValue(secondarySeedAtom);
+  const accent = useAtomValue(accentSeedAtom);
   const setTheme = useSetThemeConfig();
   return () => {
     if (theme)
-      setTheme(createThemeConfig(theme.primary, secondary ?? undefined));
+      setTheme(
+        createThemeConfig(
+          theme.primary,
+          secondary ?? undefined,
+          accent ?? undefined,
+        ),
+      );
   };
 }

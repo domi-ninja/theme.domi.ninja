@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
@@ -36,15 +36,14 @@ import {
   TabsTrigger,
 } from "@/client/components/ui/tabs";
 import { shadcnThemes } from "@/client/lib/shadcn-themes";
+import { previewAtom } from "@/client/lib/workspace-state";
 import { api } from "@/trpc/react";
 
 import { useIsMobile, useZodForm } from "@jlns/hooks";
-import { atom, useAtom } from "jotai";
+import { useAtom } from "jotai";
 import { RemoveScroll } from "react-remove-scroll";
 import { range } from "remeda";
 import { z } from "zod";
-
-const exploreTab = atom<string>("community");
 
 export const Explore = () => {
   const isMobile = useIsMobile();
@@ -84,7 +83,9 @@ export const Explore = () => {
 };
 
 const Content = () => {
-  const [tab, setTab] = useAtom(exploreTab);
+  const [{ explore: tab }, setPreview] = useAtom(previewAtom);
+  const setTab = (value: string) =>
+    setPreview((p) => ({ ...p, explore: value }));
 
   return (
     <div>
@@ -129,10 +130,10 @@ const sortOptions = [
 
 type SortOption = (typeof sortOptions)[number]["value"];
 
-const sortAtom = atom<SortOption>("createdAt");
-
 const Themes = () => {
-  const [sortBy, setSortBy] = useAtom(sortAtom);
+  const [{ sort: sortBy }, setPreview] = useAtom(previewAtom);
+  const setSortBy = (value: SortOption) =>
+    setPreview((p) => ({ ...p, sort: value }));
 
   const { data, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage } =
     api.theme.allPublic.useInfiniteQuery(
@@ -217,7 +218,9 @@ const ShadcnDefaultThemes = () => {
 };
 
 const VSCodeThemes = () => {
-  const [query, setQuery] = useState("");
+  const [{ query: query }, setPreview] = useAtom(previewAtom);
+  const setQuery = (value: string) =>
+    setPreview((p) => ({ ...p, query: value }));
   const { data, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage } =
     api.theme.allPublicVscodeThemes.useInfiniteQuery(
       {

@@ -1,5 +1,6 @@
-// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
+"use client";
 
+// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
 import { Separator } from "@/client/components/customizable/separator";
 import * as Charts from "@/client/components/examples/pages/cards/charts/charts";
 import {
@@ -9,24 +10,32 @@ import {
   TabsTrigger,
 } from "@/client/components/ui/tabs";
 import { cn } from "@/client/lib/cn";
+import { previewAtom } from "@/client/lib/workspace-state";
+
+import { useAtom } from "jotai";
 
 export const ChartCards = () => {
+  const [preview, setPreview] = useAtom(previewAtom);
   return (
     <div>
       <div className="mt-10 grid flex-1 gap-12">
         <h2 className="sr-only">Examples</h2>
 
-        <Tabs defaultValue="area-chart" className="min-w-0">
-          <div className="w-full overflow-x-auto min-w-0">
+        <Tabs
+          value={preview.chart}
+          onValueChange={(value) => setPreview((p) => ({ ...p, chart: value }))}
+          className="min-w-0"
+        >
+          <div className="w-full min-w-0 overflow-x-auto">
             <TabsList className="mb-10 flex w-max min-w-full">
-            <TabsTrigger value="area-chart">Area Chart</TabsTrigger>
-            <TabsTrigger value="bar-chart">Bar Chart</TabsTrigger>
-            <TabsTrigger value="line-chart">Line Chart</TabsTrigger>
-            <TabsTrigger value="pie-chart">Pie Chart</TabsTrigger>
-            <TabsTrigger value="radar-chart">Radar Chart</TabsTrigger>
-            <TabsTrigger value="radial-chart">Radial Chart</TabsTrigger>
-            <TabsTrigger value="tooltip">Tooltip</TabsTrigger>
-          </TabsList>
+              <TabsTrigger value="area-chart">Area Chart</TabsTrigger>
+              <TabsTrigger value="bar-chart">Bar Chart</TabsTrigger>
+              <TabsTrigger value="line-chart">Line Chart</TabsTrigger>
+              <TabsTrigger value="pie-chart">Pie Chart</TabsTrigger>
+              <TabsTrigger value="radar-chart">Radar Chart</TabsTrigger>
+              <TabsTrigger value="radial-chart">Radial Chart</TabsTrigger>
+              <TabsTrigger value="tooltip">Tooltip</TabsTrigger>
+            </TabsList>
           </div>
 
           <TabsContent value="area-chart">

@@ -4,7 +4,7 @@ import { Colord, extend } from "colord";
 import a11yPlugin from "colord/plugins/a11y";
 import harmoniesPlugin from "colord/plugins/harmonies";
 import mixPlugin from "colord/plugins/mix";
-import { wcagContrast } from "culori";
+import { clampChroma, converter, wcagContrast } from "culori";
 
 extend([a11yPlugin, harmoniesPlugin, mixPlugin]);
 
@@ -115,7 +115,7 @@ export const createDestructive = () => {
       max: 22,
     }),
     s: faker.number.int({
-      min: 80,
+      min: 85,
       max: 100,
     }),
     l: faker.number.int({
@@ -210,25 +210,118 @@ export const createContrastHsl = (color: Hsl): Hsl => {
   return colordToHsl(createContrast(new Colord(color)));
 };
 
-// Prefer white labels. On lighter fills, choose the lightest neutral that passes AA.
-export function primaryForeground(background: Hsl): Hsl {
-  const base = {
-    mode: "hsl",
-    h: background.h,
-    s: background.s / 100,
-    l: background.l / 100,
-  } as const;
-  for (let lightness = 100; lightness > 0; lightness--) {
-    if (
-      wcagContrast(base, { mode: "hsl", h: 0, s: 0, l: lightness / 100 }) >= 4.5
-    ) {
-      return { h: 0, s: 0, l: lightness };
-    }
-  }
-  return { h: 0, s: 0, l: 0 };
+const black = { h: 0, s: 0, l: 0 };
+const white = { h: 0, s: 0, l: 100 };
+
+const toOklch = converter("oklch");
+const toHsl = converter("hsl");
+const css = ({ h, s, l }: Hsl) => ({
+  mode: "hsl" as const,
+  h,
+  s: s / 100,
+  l: l / 100,
+});
+
+function hueDistance(a: number, b: number) {
+  const delta = Math.abs(a - b) % 360;
+  return Math.min(delta, 360 - delta);
 }
 
-export const createThemeConfig = (primaryColor?: Hsl, secondaryColor?: Hsl) => {
+function contrast(a: Hsl, b: Hsl) {
+  return wcagContrast(css(a), css(b));
+}
+
+function strongestInk(background: Hsl) {
+  return contrast(background, white) >= contrast(background, black)
+    ? "white"
+    : "black";
+}
+
+export function primaryForeground(background: Hsl): Hsl {
+  if (contrast(background, white) >= 7) return white;
+  if (contrast(background, black) < 7)
+    return strongestInk(background) === "white" ? white : black;
+  // Keep the lightest neutral that still reaches the enhanced contrast target.
+  for (let l = 50; l > 0; l--) {
+    const candidate = { h: 0, s: 0, l };
+    if (contrast(background, candidate) >= 7) return candidate;
+  }
+  return black;
+}
+
+export function buttonTextColors(
+  theme: Pick<
+    Theme,
+    "primary" | "primaryForeground" | "background" | "foreground"
+  >,
+) {
+  const link =
+    (["primary", "primaryForeground", "foreground"] as const).find(
+      (key) => contrast(theme.background, theme[key]) >= 4.5,
+    ) ?? strongestInk(theme.background);
+  const strongest = strongestInk(theme.primary);
+  const target = Math.min(
+    7,
+    contrast(theme.primary, strongest === "white" ? white : black),
+  );
+  const filled =
+    contrast(theme.primary, theme.primaryForeground) >= target
+      ? "primaryForeground"
+      : strongest;
+  return { link, filled };
+}
+
+function destructivePair(background: Hsl) {
+  const generated = createContrastHsl(background);
+  const foreground = { ...generated, l: Math.max(10, generated.l) };
+  if (contrast(background, foreground) >= 4.5)
+    return { background, foreground };
+  if (contrast(background, white) >= 4.5)
+    return { background, foreground: white };
+  // A brighter fill lets the dark label retain its minimum lightness.
+  const darkLabel = { ...foreground, l: 10 };
+  const adjusted = { ...background };
+  while (adjusted.l < 100 && contrast(adjusted, darkLabel) < 4.5) adjusted.l++;
+  return { background: adjusted, foreground: darkLabel };
+}
+
+// Adjust a conflicting danger token only when the primary is visibly red.
+function separateDanger(
+  primary: Hsl,
+  pair: ReturnType<typeof destructivePair>,
+) {
+  const { background } = pair;
+  const red = toOklch(css(primary));
+  if (red.c < 0.025 || red.h === undefined || hueDistance(red.h, 20) > 32)
+    return pair;
+  const redHue = red.h;
+  const distinct = (fill: Hsl) => {
+    const candidate = toOklch(css(fill));
+    return (
+      candidate.h !== undefined &&
+      hueDistance(candidate.h, redHue) >= 30 &&
+      Math.abs(candidate.l - red.l) >= 0.18
+    );
+  };
+  if (distinct(background)) return pair;
+  for (const h of [background.h, 334, 34, 320, 40]) {
+    for (const l of [background.l, 26, 65, 15, 78]) {
+      const candidate = destructivePair({
+        h,
+        l,
+        s: Math.max(85, background.s),
+      });
+      if (distinct(candidate.background)) return candidate;
+    }
+  }
+  return pair;
+}
+
+export const createThemeConfig = (
+  primaryColor?: Hsl,
+  secondaryColor?: Hsl,
+  accentColor?: Hsl,
+) => {
   const primaryBase = new Colord(primaryColor ?? createPrimaryColor());
 
   const primaryLight = primaryColor ?? colordToHsl(primaryBase);
@@ -293,10 +386,8 @@ export const createThemeConfig = (primaryColor?: Hsl, secondaryColor?: Hsl) => {
     createContrast(secondaryOverride ?? lightHarmonies.secondary),
   );
 
-  const accentLight = colordToHsl(lightHarmonies.accent);
-  const accentLightForeground = colordToHsl(
-    createContrast(lightHarmonies.accent),
-  );
+  const accentLight = accentColor ?? colordToHsl(lightHarmonies.accent);
+  const accentLightForeground = createContrastHsl(accentLight);
 
   const darkHarmonies = createColorHarmony(
     harmonyBase,
@@ -310,26 +401,21 @@ export const createThemeConfig = (primaryColor?: Hsl, secondaryColor?: Hsl) => {
     createContrast(secondaryOverride ?? darkHarmonies.secondary),
   );
 
-  const accentDark = colordToHsl(darkHarmonies.accent);
-  const accentDarkForeground = colordToHsl(
-    createContrast(darkHarmonies.accent),
+  const accentDark = accentColor ?? colordToHsl(darkHarmonies.accent);
+  const accentDarkForeground = createContrastHsl(accentDark);
+
+  const destructive = colordToHsl(createDestructive());
+  destructive.s = Math.max(85, destructive.s);
+  const destructiveLight = separateDanger(
+    primaryLight,
+    destructivePair(destructive),
   );
-
-  const destructiveBase = createDestructive();
-  const destructiveLight = colordToHsl(destructiveBase);
-
-  const destructiveDark = {
-    h: destructiveLight.h,
-    s: destructiveLight.s,
-    l: faker.number.int({ min: 45, max: 60 }),
-  };
-
-  const destructiveLightForeground = colordToHsl(
-    createContrast(destructiveBase),
-  );
-
-  const destructiveDarkForeground = colordToHsl(
-    createContrast(new Colord(destructiveDark)),
+  const destructiveDark = separateDanger(
+    primaryDark,
+    destructivePair({
+      ...destructive,
+      l: faker.number.int({ min: 45, max: 60 }),
+    }),
   );
 
   const mutedBaseDeviations = {
@@ -409,8 +495,8 @@ export const createThemeConfig = (primaryColor?: Hsl, secondaryColor?: Hsl) => {
       secondaryForeground: secondaryLightForeground,
       accent: accentLight,
       accentForeground: accentLightForeground,
-      destructive: destructiveLight,
-      destructiveForeground: destructiveLightForeground,
+      destructive: destructiveLight.background,
+      destructiveForeground: destructiveLight.foreground,
       muted: mutedLight,
       mutedForeground: mutedForegroundLight,
       border: borderLight,
@@ -431,8 +517,8 @@ export const createThemeConfig = (primaryColor?: Hsl, secondaryColor?: Hsl) => {
       secondaryForeground: secondaryDarkForeground,
       accent: accentDark,
       accentForeground: accentDarkForeground,
-      destructive: destructiveDark,
-      destructiveForeground: destructiveDarkForeground,
+      destructive: destructiveDark.background,
+      destructiveForeground: destructiveDark.foreground,
       muted: mutedDark,
       mutedForeground: mutedForegroundDark,
       border: borderDark,
@@ -443,29 +529,71 @@ export const createThemeConfig = (primaryColor?: Hsl, secondaryColor?: Hsl) => {
   };
 };
 
-const buildChartTheme = (
-  theme: Pick<Theme, "secondary" | "primary" | "accent">,
-) => {
-  const chart4 = {
-    h: theme.secondary.h,
-    s: theme.secondary.s,
-    l: 3 + theme.secondary.l,
-  };
-
-  const chart5 = {
-    h: theme.primary.h,
-    s: 3 + theme.primary.s,
-    l: theme.primary.l,
-  };
-
+// Allocate each hue and lightness once. Chroma can shrink to fit sRGB without
+// collapsing the OKLCH spacing between the five displayed series.
+function buildChartTheme(
+  theme: Pick<Theme, "primary" | "secondary" | "accent">,
+) {
+  const seeds = [theme.primary, theme.secondary, theme.accent].map((seed) =>
+    toOklch(css(seed)),
+  );
+  const base = seeds.find((seed) => seed.c >= 0.025)?.h ?? 260;
+  const hues = [0, 144, 288, 72, 216].map((offset) => (base + offset) % 360);
+  const levels = [0.56, 0.76, 0.36, 0.66, 0.46];
+  function takeClosest(values: number[], distance: (value: number) => number) {
+    const best = values.reduce((a, b) =>
+      distance(b) < distance(a) - 1e-7 ? b : a,
+    );
+    values.splice(values.indexOf(best), 1);
+    return best;
+  }
+  function next(index: number) {
+    const seed = seeds[index];
+    const h = takeClosest(hues, (value) =>
+      seed?.h !== undefined && seed.c >= 0.025 ? hueDistance(value, seed.h) : 0,
+    );
+    const l = takeClosest(levels, (value) =>
+      seed ? Math.abs(value - seed.l) : 0,
+    );
+    const c = Math.max(0.12, Math.min(0.19, seed?.c ?? 0.15));
+    const color = toHsl(
+      clampChroma({ mode: "oklch", l, c, h }, "oklch", "rgb"),
+    );
+    return {
+      h: color.h ?? 0,
+      s: Math.min(100, Math.max(0, color.s * 100)),
+      l: color.l * 100,
+    };
+  }
   return {
-    "chart-1": theme.primary,
-    "chart-2": theme.secondary,
-    "chart-3": theme.accent,
-    "chart-4": chart4,
-    "chart-5": chart5,
+    "chart-1": next(0),
+    "chart-2": next(1),
+    "chart-3": next(2),
+    "chart-4": next(3),
+    "chart-5": next(4),
   };
-};
+}
+
+export function updateThemeSeed(
+  theme: Theme,
+  key: "primary" | "secondary" | "accent",
+  value: Hsl,
+): Theme {
+  const next = { ...theme, [key]: value };
+  if (key === "primary") {
+    next.primaryForeground = primaryForeground(value);
+    next.ring = value;
+    const danger = separateDanger(value, {
+      background: theme.destructive,
+      foreground: theme.destructiveForeground,
+    });
+    next.destructive = danger.background;
+    next.destructiveForeground = danger.foreground;
+  } else {
+    next[`${key}Foreground`] = createContrastHsl(value);
+  }
+  return { ...next, ...buildChartTheme(next) };
+}
 
 export const hasKeysInTheme = (
   theme: Theme,

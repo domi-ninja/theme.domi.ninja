@@ -2,28 +2,78 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  buttonTextColors,
   createThemeConfig,
   primaryForeground,
+  updateThemeSeed,
 } from "../src/shared/create-theme-config.ts";
-import { wcagContrast } from "culori";
+import { converter, wcagContrast } from "culori";
 
 const css = ({ h, s, l }) => ({ mode: "hsl", h, s: s / 100, l: l / 100 });
 
-test("primary labels use the lightest readable neutral for saturated and gray fills", () => {
+test("primary labels reach 7:1 or the best achievable contrast for the chosen fill", () => {
   for (const h of [0, 60, 120, 180, 240, 300]) {
     for (const s of [0, 50, 100]) {
       for (let l = 0; l <= 100; l++) {
-        const background = { h, s, l };
-        const label = primaryForeground(background);
-        assert.ok(wcagContrast(css(background), css(label)) >= 4.5);
-        if (label.l < 100) {
-          assert.ok(
-            wcagContrast(css(background), css({ ...label, l: label.l + 1 })) <
-              4.5,
-          );
-          assert.ok(wcagContrast(css(background), "white") < 4.5);
-        }
+        const bg = { h, s, l };
+        const best = Math.max(
+          wcagContrast(css(bg), "white"),
+          wcagContrast(css(bg), "black"),
+        );
+        assert.ok(
+          wcagContrast(css(bg), css(primaryForeground(bg))) >=
+            Math.min(7, best),
+        );
       }
+    }
+  }
+});
+
+test("link text uses the first readable theme token and filled buttons respect readable custom text", () => {
+  const gray = (l) => ({ h: 0, s: 0, l });
+  const theme = {
+    background: gray(96),
+    primary: gray(90),
+    primaryForeground: gray(12),
+    foreground: gray(4),
+  };
+  assert.deepEqual(buttonTextColors(theme), {
+    link: "primaryForeground",
+    filled: "primaryForeground",
+  });
+  assert.equal(
+    buttonTextColors({ ...theme, background: gray(4) }).link,
+    "primary",
+  );
+  assert.deepEqual(
+    buttonTextColors({ ...theme, primaryForeground: gray(85) }),
+    { link: "foreground", filled: "black" },
+  );
+  assert.deepEqual(
+    buttonTextColors({
+      ...theme,
+      background: gray(5),
+      primary: gray(10),
+      primaryForeground: gray(8),
+      foreground: gray(12),
+    }),
+    { link: "white", filled: "white" },
+  );
+});
+
+test("generated destructive fills and labels respect saturation, lightness and contrast floors", (t) => {
+  const random = t.mock.method(Math, "random");
+  for (let i = 0; i <= 100; i++) {
+    random.mock.mockImplementation(() => i / 101);
+    for (const theme of Object.values(createThemeConfig())) {
+      assert.ok(theme.destructive.s >= 85);
+      assert.ok(theme.destructiveForeground.l >= 10);
+      assert.ok(
+        wcagContrast(
+          css(theme.destructive),
+          css(theme.destructiveForeground),
+        ) >= 4.5,
+      );
     }
   }
 });
@@ -39,4 +89,66 @@ test("generation preserves both selected seeds and uses both to derive the palet
   }
   const other = createThemeConfig(primary, { ...secondary, h: 150 });
   assert.notDeepEqual(theme.light.accent, other.light.accent);
+});
+
+test("accent can be pinned independently or together with secondary", () => {
+  const primary = { h: 220, s: 84, l: 38 };
+  const accent = { h: 52.25, s: 74.18, l: 63.21 };
+  for (const secondary of [undefined, { h: 23, s: 80, l: 60 }]) {
+    for (const theme of Object.values(
+      createThemeConfig(primary, secondary, accent),
+    )) {
+      assert.deepEqual(theme.accent, accent);
+
+      if (secondary) assert.deepEqual(theme.secondary, secondary);
+    }
+  }
+});
+
+const oklch = converter("oklch");
+const hueGap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+test("five chart inks stay separated in rendered sRGB even for identical and neutral seeds", () => {
+  for (const h of [0, 38, 120, 249, 353]) {
+    for (const l of [0, 10, 52, 98, 100]) {
+      for (const s of [0, 100]) {
+        const seed = { h, s, l };
+        const theme = createThemeConfig(seed, seed, seed);
+        for (const mode of [
+          theme.dark,
+          theme.light,
+          updateThemeSeed(theme.light, "accent", seed),
+        ]) {
+          const colors = Array.from({ length: 5 }, (_, i) =>
+            oklch(css(mode[`chart-${i + 1}`])),
+          );
+          for (const [i, a] of colors.entries())
+            for (const b of colors.slice(i + 1)) {
+              assert.ok(hueGap(a.h, b.h) >= 71.9);
+              assert.ok(Math.abs(a.l - b.l) >= 0.099);
+            }
+        }
+      }
+    }
+  }
+});
+
+test("danger separates from visible red primaries after generation and live editing", () => {
+  const baseline = createThemeConfig().light;
+  for (const h of [340, 350, 0, 10, 18])
+    for (const l of [22, 38, 50, 65, 80]) {
+      const red = { h, s: 90, l };
+      const primary = oklch(css(red));
+      const modes = Object.values(createThemeConfig(red));
+      modes.push(
+        updateThemeSeed({ ...baseline, destructive: red }, "primary", red),
+      );
+      for (const theme of modes) {
+        const danger = oklch(css(theme.destructive));
+        if (hueGap(primary.h, 20) <= 32) {
+          assert.ok(hueGap(primary.h, danger.h) >= 30);
+          assert.ok(Math.abs(primary.l - danger.l) >= 0.18);
+        }
+      }
+    }
 });

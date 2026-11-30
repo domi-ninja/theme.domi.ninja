@@ -1,20 +1,24 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { CustomizeThemePanel } from "@/client/components/menu/customize";
 import { OkhclThemePicker } from "@/client/components/okhcl-picker/okhcl-picker";
 import { cn } from "@/client/lib/cn";
+import { previewAtom } from "@/client/lib/workspace-state";
 
+import { WorkspaceUrl } from "./workspace-url";
+import { useAtom } from "jotai";
 import { Eye, Palette } from "lucide-react";
 
-type MobileTab = "colors" | "preview";
-
 export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
-  const [mobileTab, setMobileTab] = useState<MobileTab>("colors");
+  const [{ mobile: mobileTab }, setPreview] = useAtom(previewAtom);
+  const setMobileTab = (mobile: "colors" | "preview") =>
+    setPreview((prev) => ({ ...prev, mobile }));
 
   return (
     <div className="flex min-h-screen w-full flex-col lg:h-[100dvh] lg:overflow-hidden">
+      <WorkspaceUrl />
       {/* Mobile tab bar */}
       <div className="sticky top-0 z-40 border-b border-border bg-background/95 px-3 py-2 backdrop-blur lg:hidden">
         <div
@@ -70,7 +74,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
             mobileTab === "colors" ? "block" : "hidden",
           )}
         >
-          <div className="grid grid-cols-1 gap-6 p-4 pb-32 min-[1800px]:grid-cols-[minmax(0,1fr)_248px] xl:gap-5 xl:p-5 xl:pb-32">
+          <div className="grid grid-cols-1 gap-6 p-4 pb-32 xl:gap-5 xl:p-5 xl:pb-32 min-[1800px]:grid-cols-[minmax(0,1fr)_248px]">
             <div className="min-w-0">
               <OkhclThemePicker />
             </div>
@@ -85,7 +89,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
           id="studio-panel-preview"
           aria-labelledby="studio-tab-preview"
           className={cn(
-            "@container min-w-0 lg:block lg:h-full lg:overflow-y-auto lg:scrollbar-thin",
+            "min-w-0 @container lg:block lg:h-full lg:overflow-y-auto lg:scrollbar-thin",
             mobileTab === "preview" ? "block" : "hidden",
           )}
         >

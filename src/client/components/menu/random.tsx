@@ -9,6 +9,7 @@ import {
 } from "@/client/components/ui/tooltip";
 import { useSelectedThemeId } from "@/client/lib/use-selected-theme";
 import {
+  accentSeedAtom,
   secondarySeedAtom,
   useSetThemeConfig,
 } from "@/client/lib/use-theme-config";
@@ -16,6 +17,7 @@ import {
 import { useSetAtom } from "jotai";
 
 export const Random = () => {
+  const clearAccent = useSetAtom(accentSeedAtom);
   const clearSecondary = useSetAtom(secondarySeedAtom);
   const setThemeConfig = useSetThemeConfig();
   const [, setSelectedThemeId] = useSelectedThemeId();
@@ -32,6 +34,7 @@ export const Random = () => {
               ).createThemeConfig;
 
               clearSecondary(null);
+              clearAccent(null);
               setThemeConfig(createThemeConfig());
               setSelectedThemeId(undefined);
             }}

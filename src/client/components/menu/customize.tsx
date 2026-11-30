@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 
 import { ColorPicker } from "@/client/components/color-picker";
+import { GenerateShortcut } from "@/client/components/generate-shortcut";
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
 import { ThemeSwitch } from "@/client/components/theme-switch";
@@ -22,16 +23,17 @@ import { isMac } from "@/client/lib/is-mac";
 import { cssToTheme } from "@/client/lib/theme-to-styles";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import {
+  accentSeedAtom,
   secondarySeedAtom,
   useActiveTheme,
   useGenerateTheme,
   useSetThemeConfig,
 } from "@/client/lib/use-theme-config";
-import { primaryForeground } from "@/shared/create-theme-config";
+import { updateThemeSeed } from "@/shared/create-theme-config";
 import { type Theme } from "@/shared/theme-config";
 
 import { useIsMobile } from "@jlns/hooks";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useSetAtom } from "jotai";
 import { RemoveScroll } from "react-remove-scroll";
 import { toast } from "sonner";
 
@@ -219,6 +221,7 @@ const ThemeValue = ({
   const appTheme = useResolvedTheme();
 
   const activeTheme = useActiveTheme();
+  const setAccentSeed = useSetAtom(accentSeedAtom);
   const setSecondarySeed = useSetAtom(secondarySeedAtom);
   const setConfig = useSetThemeConfig();
 
@@ -232,19 +235,15 @@ const ThemeValue = ({
   ) => {
     if (!appTheme) return;
 
+    if (key === "accent") setAccentSeed(value);
     if (key === "secondary") setSecondarySeed(value);
-    const newActiveThemeConfig = {
-      ...activeTheme,
-      ...(key === "primary"
-        ? { primaryForeground: primaryForeground(value) }
-        : {}),
-      [key]: value,
-    };
-
     setConfig(
       (prev) => ({
         ...prev,
-        [appTheme]: newActiveThemeConfig,
+        [appTheme]:
+          key === "primary" || key === "secondary" || key === "accent"
+            ? updateThemeSeed(prev[appTheme], key, value)
+            : { ...prev[appTheme], [key]: value },
       }),
       false,
     );
@@ -332,22 +331,21 @@ const PasteTheme = () => {
 const GenerateTheme = () => {
   const theme = useActiveTheme();
   const generate = useGenerateTheme();
-  const secondary = useAtomValue(secondarySeedAtom);
 
   if (!theme) return null;
 
   return (
     <div className="border border-dotted px-2 py-4">
       <p className="text-sm font-medium">Generate theme</p>
-      <p className="text-xs text-muted-foreground">
-        {secondary
-          ? "Based on the primary and secondary colors"
-          : "Based on the primary color"}
-      </p>
+
       <div className="flex items-center justify-between gap-1 py-2">
         <ThemeValue label="Primary" themeKey="primary" />
-        <Button className="h-auto px-4 py-1 text-sm" onClick={generate}>
-          Generate
+        <Button
+          className="h-auto px-4 py-1 text-sm"
+          aria-keyshortcuts="Control+Enter Meta+Enter"
+          onClick={generate}
+        >
+          Generate <GenerateShortcut />
         </Button>
       </div>
     </div>

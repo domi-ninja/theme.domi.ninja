@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/legal/*", "/api/*"],
+      disallow: ["/legal/*", "/api/*", "/contrast-preview"],
     },
     sitemap: "https://theme.domi.ninja/sitemap.xml",
   };

@@ -20,8 +20,8 @@ export const GoBack = () => {
       <Link
         href="/"
         onClick={async () => {
-          const theme = stack.pop();
-          setStack(stack);
+          const theme = stack.at(-1);
+          setStack(stack.slice(0, -1));
 
           if (theme) {
             setTheme(theme, false);

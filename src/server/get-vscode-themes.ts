@@ -28,6 +28,7 @@ export const getVscodeThemesFromDb = async (input: {
           ? sql`LOWER(${themes.name}) LIKE ${`%${input.query.toLowerCase()}%`}`
           : undefined,
 
+        eq(themes.isPublic, true),
         isNotNull(vscodeThemes.id),
       ),
     )

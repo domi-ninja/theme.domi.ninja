@@ -15,7 +15,9 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/client/components/customizable/chart";
+import { previewAtom } from "@/client/lib/workspace-state";
 
+import { useAtom } from "jotai";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 
 export const description = "An interactive bar chart";
@@ -129,8 +131,11 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function Component() {
-  const [activeChart, setActiveChart] =
-    React.useState<keyof typeof chartConfig>("desktop");
+  const [{ barSeries: activeChart }, setPreview] = useAtom(previewAtom);
+  const setActiveChart = (value: keyof typeof chartConfig) => {
+    if (value === "desktop" || value === "mobile")
+      setPreview((p) => ({ ...p, barSeries: value }));
+  };
 
   const total = React.useMemo(
     () => ({

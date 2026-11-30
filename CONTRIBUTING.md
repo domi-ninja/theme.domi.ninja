@@ -17,18 +17,4 @@ pnpm dev
 
 Create a `.env` File and copy the values from `.env.example`.
 
-### DATABASE_URL
-
-- Check out how to set up Turso with Drizzle [here](https://orm.drizzle.team/learn/tutorials/drizzle-with-turso)
-
-### DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET
-
-[Discord Developers](https://discord.com/developers/applications)
-
-### GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
-
-[Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
-
-### UPSTASH_REDIS_REST_TOKEN / UPSTASH_REDIS_REST_URL
-
-Create an [Upstash](https://upstash.com/) project
+Set `TURSO_CONNECTION_URL` and `TURSO_AUTH_TOKEN` for the libSQL database that serves the public theme gallery. Set the company name and email for the legal pages.
