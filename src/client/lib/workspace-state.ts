@@ -2,15 +2,13 @@
 
 import { backfillCharts } from "@/shared/create-theme-config";
 import { appearanceSchema, defaultAppearance } from "@/shared/theme-appearance";
-import {
-  chartKeys,
-  ThemeConfigSchema,
-  type ThemeConfig,
-} from "@/shared/theme-config";
+import { chartKeys, ThemeConfigSchema } from "@/shared/theme-config";
+import { studioThemeSchema, type StudioTheme } from "@/shared/theme-links";
 
 import { selectedThemeAtomId } from "./use-selected-theme";
 import {
   accentSeedAtom,
+  generateUnlinkedAtom,
   secondarySeedAtom,
   themeConfigAtom,
   themeStackAtom,
@@ -100,10 +98,13 @@ export const slotAtom = atom<z.infer<typeof slot>>("primary");
 export const contrastWarningsOpenAtom = atom(false);
 const picks = z.record(slot, pick);
 export const picksAtom = atom<z.infer<typeof picks>>({});
+export const darkPicksAtom = atom<z.infer<typeof picks>>({});
 export const workspaceSchema = z.object({
   version: z.literal(1),
-  theme: ThemeConfigSchema,
-  history: z.array(ThemeConfigSchema).max(100),
+  theme: studioThemeSchema,
+  generateUnlinked: z.boolean().default(false),
+  darkPicks: picks.optional(),
+  history: z.array(studioThemeSchema).max(100),
   selected: z.string().nullable(),
   secondary: ThemeConfigSchema.shape.light.shape.secondary.nullable(),
   accent: ThemeConfigSchema.shape.light.shape.accent.nullable(),
@@ -118,8 +119,9 @@ export const workspaceSchema = z.object({
 });
 // Older gallery presets predate chart tokens. Give shared links the same chart
 // colors as the preview before validating them on another device.
-function shareableTheme(config: ThemeConfig) {
+function shareableTheme(config: StudioTheme) {
   return {
+    ...config,
     light: backfillCharts(config.light, [...chartKeys]),
     dark: backfillCharts(config.dark, [...chartKeys]),
   };
@@ -135,6 +137,8 @@ export const workspaceAtom = atom(
     panels: get(panelsAtom),
     slot: get(slotAtom),
     picks: get(picksAtom),
+    darkPicks: get(darkPicksAtom),
+    generateUnlinked: get(generateUnlinkedAtom),
     preview: get(previewAtom),
     contrastWarningsOpen: get(contrastWarningsOpenAtom),
   }),
@@ -147,6 +151,8 @@ export const workspaceAtom = atom(
     set(panelsAtom, state.panels);
     set(slotAtom, state.slot);
     set(picksAtom, state.picks);
+    set(darkPicksAtom, state.darkPicks ?? state.picks);
+    set(generateUnlinkedAtom, state.generateUnlinked);
     set(previewAtom, state.preview);
     set(contrastWarningsOpenAtom, state.contrastWarningsOpen);
   },

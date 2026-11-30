@@ -1,13 +1,23 @@
 "use client";
 
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
-import { createThemeConfig } from "@/shared/create-theme-config";
 import {
+  backfillCharts,
+  createThemeConfig,
+} from "@/shared/create-theme-config";
+import {
+  chartKeys,
   feedbackDefaults,
   withFeedbackDefaults,
   type Hsl,
   type ThemeConfig,
 } from "@/shared/theme-config";
+import {
+  colorLinks,
+  editColor,
+  generateStudioTheme,
+  type StudioTheme,
+} from "@/shared/theme-links";
 
 import { atom, useAtomValue, useSetAtom } from "jotai";
 
@@ -68,20 +78,27 @@ export const defaultConfig: ThemeConfig = {
   },
 };
 
-const currentThemeAtom = atom<ThemeConfig>(createThemeConfig());
+const currentThemeAtom = atom<StudioTheme>(createThemeConfig());
 export const themeConfigAtom = atom(
   (get) => get(currentThemeAtom),
   (
     get,
     set,
-    update: ThemeConfig | ((previous: ThemeConfig) => ThemeConfig),
+    update: StudioTheme | ((previous: StudioTheme) => StudioTheme),
   ) => {
     const config =
       typeof update === "function" ? update(get(currentThemeAtom)) : update;
-    set(currentThemeAtom, withFeedbackDefaults(config));
+    if (config === get(currentThemeAtom)) return;
+    const normalized = withFeedbackDefaults(config);
+    const complete = {
+      ...config,
+      light: backfillCharts(normalized.light, [...chartKeys]),
+      dark: backfillCharts(normalized.dark, [...chartKeys]),
+    };
+    set(currentThemeAtom, { ...complete, linkedColors: colorLinks(complete) });
   },
 );
-export const themeStackAtom = atom<ThemeConfig[]>([]);
+export const themeStackAtom = atom<StudioTheme[]>([]);
 
 const STACK_MAX_SIZE = 100;
 
@@ -95,7 +112,7 @@ export const useSetThemeConfig = () => {
   const setStack = useSetAtom(themeStackAtom);
 
   const set = (
-    value: ThemeConfig | ((v: ThemeConfig) => ThemeConfig),
+    value: StudioTheme | ((v: StudioTheme) => StudioTheme),
     addToStack = true,
   ) => {
     setThemeConfig(value);
@@ -125,19 +142,31 @@ export const secondarySeedAtom = atom<Hsl | null>(null);
 
 export const accentSeedAtom = atom<Hsl | null>(null);
 
+export const generateUnlinkedAtom = atom(false);
+
+export function useEditThemeColor() {
+  const mode = useResolvedTheme();
+  const setConfig = useSetAtom(themeConfigAtom);
+  const setSecondary = useSetAtom(secondarySeedAtom);
+  const setAccent = useSetAtom(accentSeedAtom);
+  return (key: keyof ThemeConfig["light"], value: Hsl) => {
+    if (!mode) return;
+    if (key === "secondary") setSecondary(value);
+    if (key === "accent") setAccent(value);
+    setConfig((current) => editColor(current, mode, key, value));
+  };
+}
+
 export function useGenerateTheme() {
-  const theme = useActiveTheme();
+  const mode = useResolvedTheme();
   const secondary = useAtomValue(secondarySeedAtom);
   const accent = useAtomValue(accentSeedAtom);
+  const unlinkAll = useAtomValue(generateUnlinkedAtom);
   const setTheme = useSetThemeConfig();
   return () => {
-    if (theme)
-      setTheme(
-        createThemeConfig(
-          theme.primary,
-          secondary ?? undefined,
-          accent ?? undefined,
-        ),
+    if (mode)
+      setTheme((current) =>
+        generateStudioTheme(current, mode, !!secondary, !!accent, unlinkAll),
       );
   };
 }

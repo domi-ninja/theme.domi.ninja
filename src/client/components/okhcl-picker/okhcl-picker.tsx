@@ -10,11 +10,17 @@ import {
   defaultConfig,
   secondarySeedAtom,
   useActiveTheme,
-  useSetThemeConfig,
+  useEditThemeColor,
+  useThemeConfig,
 } from "@/client/lib/use-theme-config";
-import { panelsAtom, picksAtom, slotAtom } from "@/client/lib/workspace-state";
-import { updateThemeSeed } from "@/shared/create-theme-config";
+import {
+  darkPicksAtom,
+  panelsAtom,
+  picksAtom,
+  slotAtom,
+} from "@/client/lib/workspace-state";
 import { type Hsl } from "@/shared/theme-config";
+import { colorLinks } from "@/shared/theme-links";
 
 import {
   colorGamut,
@@ -39,7 +45,7 @@ import {
   type Coordinates,
 } from "./picker-modes";
 import { usePlaneRenderer } from "./use-plane-renderer";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import { ChevronDown, Plus, X } from "lucide-react";
 
 const slots = ["primary", "secondary", "accent"] as const;
@@ -51,7 +57,8 @@ const hslKey = (hsl: Hsl) => `${hsl.h},${hsl.s},${hsl.l}`;
 export function OkhclThemePicker() {
   const appTheme = useResolvedTheme();
   const activeTheme = useActiveTheme();
-  const setThemeConfig = useSetThemeConfig();
+  const edit = useEditThemeColor();
+  const links = colorLinks(useThemeConfig());
   const [panels, setPanels] = useAtom(panelsAtom);
   const focusPanel = useRef<number | null>(null);
   const pickerGroupId = useId();
@@ -62,14 +69,18 @@ export function OkhclThemePicker() {
   const seeds = { secondary: secondarySeed, accent: accentSeed };
   const seedSetters = { secondary: setSecondarySeed, accent: setAccentSeed };
   // Keep the original wide-gamut pick while its sRGB theme token still matches.
-  const [picks, setPicks] = useAtom(picksAtom);
+  const [picks, setPicks] = useAtom(
+    appTheme === "dark" ? darkPicksAtom : picksAtom,
+  );
+  const setOtherPicks = useSetAtom(
+    appTheme === "dark" ? picksAtom : darkPicksAtom,
+  );
   const theme = activeTheme ?? defaultConfig.light;
   const selectedSlot = slot !== "primary" && !seeds[slot] ? "primary" : slot;
   const enabled = (name: ColorSlot) =>
     name === "primary" || seeds[name] !== null;
   function slotColor(name: ColorSlot) {
-    const value =
-      name === "primary" ? theme.primary : (seeds[name] ?? theme[name]);
+    const value = theme[name];
     const pick = picks[name];
     return pick?.key === hslKey(value) ? pick.color : hslToOklch(value);
   }
@@ -77,18 +88,11 @@ export function OkhclThemePicker() {
   function handleColorChange(next: OklchColor) {
     if (!appTheme) return;
     const hsl = oklchToHsl(next);
-    setPicks((prev) => ({
-      ...prev,
-      [selectedSlot]: { key: hslKey(hsl), color: next },
-    }));
-    if (selectedSlot !== "primary") seedSetters[selectedSlot](hsl);
-    setThemeConfig(
-      (prev) => ({
-        ...prev,
-        [appTheme]: updateThemeSeed(prev[appTheme], selectedSlot, hsl),
-      }),
-      false,
-    );
+    const pick = { key: hslKey(hsl), color: next };
+    setPicks((prev) => ({ ...prev, [selectedSlot]: pick }));
+    if (links.includes(selectedSlot))
+      setOtherPicks((prev) => ({ ...prev, [selectedSlot]: pick }));
+    edit(selectedSlot, hsl);
   }
 
   return (
@@ -359,6 +363,8 @@ function PickerPanel({
       <div className="flex items-center justify-between">
         <select
           id={selectId}
+          // User-initiated Add picker moves focus to its type selector.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={focusOnMount}
           aria-label="Picker type"
           className="rounded border bg-background px-2 py-1 text-sm"

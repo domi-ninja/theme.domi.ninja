@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import {
   accentSeedAtom,
+  generateUnlinkedAtom,
   secondarySeedAtom,
   useGenerateTheme,
 } from "@/client/lib/use-theme-config";
@@ -12,10 +13,13 @@ import { contrastControlsHostAtom } from "./contrast-warnings-dialog";
 import { GenerateShortcut } from "./generate-shortcut";
 import { ThemeAppearanceControls } from "./theme-appearance-controls";
 import { Button } from "./ui/button";
-import { useAtomValue, useSetAtom } from "jotai";
+import { Switch } from "./ui/switch";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Sparkles } from "lucide-react";
 
 export function ThemeGeneration() {
+  const unlinkSwitchId = useId();
+  const [generateUnlinked, setGenerateUnlinked] = useAtom(generateUnlinkedAtom);
   const secondary = useAtomValue(secondarySeedAtom);
   const accent = useAtomValue(accentSeedAtom);
   const colors = [
@@ -52,6 +56,16 @@ export function ThemeGeneration() {
   return (
     <section aria-label="Generate theme" className="grid min-w-0 gap-3">
       <ThemeAppearanceControls />
+      <div className="flex items-center gap-2 text-sm">
+        <Switch
+          id={unlinkSwitchId}
+          checked={generateUnlinked}
+          onCheckedChange={setGenerateUnlinked}
+        />
+        <label htmlFor={unlinkSwitchId}>
+          Generate with all colors unlinked
+        </label>
+      </div>
       <Button
         type="button"
         ref={generateButton}

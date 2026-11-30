@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import type { RenderedIssue } from "@/client/lib/rendered-contrast";
 import { contrastWarningsOpenAtom } from "@/client/lib/workspace-state";
@@ -26,6 +26,7 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
   const [open, setOpen] = useAtom(contrastWarningsOpenAtom);
   const selectedElement = useRef<HTMLElement | undefined>(undefined);
   const title = useRef<HTMLHeadingElement>(null);
+  const [showDetails, setShowDetails] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -80,6 +81,18 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
         <DialogTitle tabIndex={-1} ref={title} className="pr-6">
           Contrast warnings
         </DialogTitle>
+        {groups.some(
+          (group) => group.issues.length || group.paletteWarnings.length,
+        ) && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={showDetails}
+              onChange={(event) => setShowDetails(event.target.checked)}
+            />
+            Show contrast details
+          </label>
+        )}
         <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain break-words text-sm">
           {groups.map(({ mode, status, paletteWarnings, issues }) => (
             <section key={mode} data-audit-status={status}>
@@ -93,25 +106,24 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
                 !issues.length && <p>No warnings.</p>}
               <ul className="grid gap-2 tabular-nums">
                 {paletteWarnings.map(({ target, ratio }) => (
-                  <li
-                    key={target.ink}
-                    title={`${ratio.toFixed(2)}:1 (needs ${target.ratio}:1)`}
-                  >
+                  <li key={target.ink}>
                     {target.ink
                       .replace(/Foreground$/, "")
                       .replace(/^./, (c) => c.toUpperCase())}{" "}
                     text · Low contrast
+                    {showDetails &&
+                      ` · ${ratio.toFixed(2)}:1 (needs ${target.ratio}:1)`}
                   </li>
                 ))}
                 {issues.map((issue) => {
                   const label = issue.label.replace(/\s+/g, " ").trim();
                   const name =
-                    label.length > 52
+                    !showDetails && label.length > 52
                       ? label.slice(0, 51).trimEnd() + "…"
                       : label;
                   const text = name + " · Low contrast";
                   return (
-                    <li key={issue.node} title={label + " · " + issue.contrast}>
+                    <li key={issue.node}>
                       {issue.element ? (
                         <button
                           type="button"
@@ -126,6 +138,7 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
                       ) : (
                         text
                       )}
+                      {showDetails && ` · ${issue.contrast}`}
                     </li>
                   );
                 })}

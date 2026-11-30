@@ -22,16 +22,18 @@ import { isMac } from "@/client/lib/is-mac";
 import { cssToTheme } from "@/client/lib/theme-to-styles";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import {
-  accentSeedAtom,
-  secondarySeedAtom,
-  useActiveTheme,
+  themeConfigAtom,
+  useEditThemeColor,
   useSetThemeConfig,
+  useThemeConfig,
 } from "@/client/lib/use-theme-config";
-import { updateThemeSeed } from "@/shared/create-theme-config";
+import { darkPicksAtom, picksAtom } from "@/client/lib/workspace-state";
 import { type Theme } from "@/shared/theme-config";
+import { canLink, colorLinks, setColorLink } from "@/shared/theme-links";
 
 import { useIsMobile } from "@jlns/hooks";
-import { useSetAtom } from "jotai";
+import { useSetAtom, useStore } from "jotai";
+import { Link2, LockKeyhole, Unlink2 } from "lucide-react";
 import { RemoveScroll } from "react-remove-scroll";
 import { toast } from "sonner";
 
@@ -224,36 +226,40 @@ const ThemeValue = ({
 }) => {
   const appTheme = useResolvedTheme();
 
-  const activeTheme = useActiveTheme();
+  const theme = useThemeConfig();
   const pickerId = useId();
-  const setAccentSeed = useSetAtom(accentSeedAtom);
-  const setSecondarySeed = useSetAtom(secondarySeedAtom);
-  const setConfig = useSetThemeConfig();
-
-  if (!activeTheme) return null;
-
-  const color = activeTheme[themeKey];
-
-  const changeThemeValue = <TKey extends keyof Theme>(
-    key: TKey,
-    value: Theme[TKey],
-  ) => {
-    if (!appTheme) return;
-
-    if (key === "accent") setAccentSeed(value);
-    if (key === "secondary") setSecondarySeed(value);
-    setConfig(
-      (prev) => ({
-        ...prev,
-        [appTheme]:
-          key === "primary" || key === "secondary" || key === "accent"
-            ? updateThemeSeed(prev[appTheme], key, value)
-            : { ...prev[appTheme], [key]: value },
-      }),
-      false,
-    );
-  };
-
+  const edit = useEditThemeColor();
+  const setTheme = useSetAtom(themeConfigAtom);
+  const store = useStore();
+  if (!appTheme) return null;
+  const color = theme[appTheme][themeKey];
+  const eligible = canLink(themeKey);
+  const linked = eligible && colorLinks(theme).includes(themeKey);
+  const description = !eligible
+    ? "Always separate in light and dark mode"
+    : linked
+      ? "Unlink light and dark values"
+      : `Link both modes using the ${appTheme} value`;
+  function toggleLink() {
+    if (!appTheme || !canLink(themeKey)) return;
+    setTheme((current) => setColorLink(current, appTheme, themeKey, !linked));
+    if (
+      !linked &&
+      (themeKey === "primary" ||
+        themeKey === "secondary" ||
+        themeKey === "accent")
+    ) {
+      const source = appTheme === "light" ? picksAtom : darkPicksAtom;
+      const dest = appTheme === "light" ? darkPicksAtom : picksAtom;
+      const selected = store.get(source)[themeKey];
+      store.set(dest, (current) => {
+        const next = { ...current };
+        if (selected) next[themeKey] = selected;
+        else delete next[themeKey];
+        return next;
+      });
+    }
+  }
   return (
     <div className="flex items-center gap-2">
       <ColorPicker
@@ -265,12 +271,30 @@ const ThemeValue = ({
           const s = Number(hsl.s.toFixed(2));
           const l = Number(hsl.l.toFixed(2));
 
-          changeThemeValue(themeKey, { h, s, l });
+          edit(themeKey, { h, s, l });
         }}
       />
-      <Label htmlFor={pickerId} className="flex-shrink-0">
+      <Label htmlFor={pickerId} className="min-w-0">
         {label}
       </Label>
+      <span className="ml-auto shrink-0" title={description}>
+        <button
+          type="button"
+          aria-label={`${label} linked across modes`}
+          aria-pressed={linked}
+          disabled={!eligible}
+          onClick={toggleLink}
+          className="inline-flex min-h-8 items-center gap-1 rounded px-1 text-xs text-muted-foreground enabled:hover:bg-muted enabled:focus-visible:ring-2 disabled:opacity-75"
+        >
+          {linked ? (
+            <Link2 size={15} aria-hidden />
+          ) : (
+            <Unlink2 size={15} aria-hidden />
+          )}
+          {linked ? "Linked" : "Unlinked"}
+          {!eligible && <LockKeyhole size={11} aria-hidden />}
+        </button>
+      </span>
     </div>
   );
 };
@@ -291,6 +315,7 @@ const PasteTheme = () => {
       }
 
       setThemeConfig((prev) => ({
+        ...prev,
         dark: {
           ...prev.dark,
           ...theme.dark,

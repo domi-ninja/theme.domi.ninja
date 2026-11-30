@@ -17,8 +17,9 @@ import {
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { themeConfigAtom } from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
-import { assess, paletteTargets, repairInk } from "@/shared/contrast-audit";
+import { assess, paletteTargets } from "@/shared/contrast-audit";
 import type { ThemeConfig } from "@/shared/theme-config";
+import { repairThemeContrast } from "@/shared/theme-links";
 
 import {
   contrastControlsHostAtom,
@@ -250,23 +251,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         attempted = true;
         setConfig((current) => {
           if (current !== config) return current;
-          let next = current;
-          for (const audit of audits) {
-            const mode = audit.mode;
-            for (const ink of new Set(audit.failed.map((f) => f.target.ink))) {
-              const color = current[mode][ink];
-              const targets = audit.targets.filter((t) => t.ink === ink);
-              const repaired = repairInk(
-                color,
-                targets,
-                ink === "destructiveForeground" ? 10 : 0,
-              );
-              if (repaired === color) continue;
-              next = { ...next, [mode]: { ...next[mode], [ink]: repaired } };
-              break;
-            }
-          }
-          return next;
+          return repairThemeContrast(current, audits);
         });
       };
     },

@@ -113,22 +113,12 @@ const createForegroundDark = (hue: number): Hsl => {
   };
 };
 
-export const createDestructive = () => {
-  return new Colord({
-    h: faker.number.int({
-      min: 0,
-      max: 22,
-    }),
-    s: faker.number.int({
-      min: 85,
-      max: 100,
-    }),
-    l: faker.number.int({
-      min: 20,
-      max: 45,
-    }),
+export const createDestructive = () =>
+  new Colord({
+    h: faker.number.int({ min: 0, max: 22 }),
+    s: 100,
+    l: faker.number.int({ min: 38, max: 50 }),
   });
-};
 
 const modes = ["complementary", "triadic", "analogous", "slick"] as const;
 
@@ -314,17 +304,21 @@ function separateDanger(
     );
   };
   if (distinct(background)) return pair;
+  let fallback;
   for (const h of [background.h, 334, 34, 320, 40]) {
-    for (const l of [background.l, 26, 65, 15, 78]) {
+    for (const l of [background.l, 48, 38, 60, 32, 65, 26, 15, 78]) {
       const candidate = destructivePair({
         h,
         l,
-        s: Math.max(85, background.s),
+        s: 100,
       });
-      if (distinct(candidate.background)) return candidate;
+      if (distinct(candidate.background)) {
+        if (toOklch(css(candidate.background)).c >= 0.15) return candidate;
+        fallback ??= candidate;
+      }
     }
   }
-  return pair;
+  return fallback ?? pair;
 }
 
 export const createThemeConfig = (
@@ -415,7 +409,6 @@ export const createThemeConfig = (
   const accentDarkForeground = createContrastHsl(accentDark);
 
   const destructive = colordToHsl(createDestructive());
-  destructive.s = Math.max(85, destructive.s);
   const destructiveLight = separateDanger(
     primaryLight,
     destructivePair(destructive),
@@ -586,21 +579,30 @@ function buildChartTheme(
   };
 }
 
+export function alignDestructiveWithPrimary(theme: Theme): Theme {
+  const danger = separateDanger(theme.primary, {
+    background: theme.destructive,
+    foreground: theme.destructiveForeground,
+  });
+  return danger.background === theme.destructive
+    ? theme
+    : {
+        ...theme,
+        destructive: danger.background,
+        destructiveForeground: danger.foreground,
+      };
+}
+
 export function updateThemeSeed(
   theme: Theme,
   key: "primary" | "secondary" | "accent",
   value: Hsl,
 ): Theme {
-  const next = { ...theme, [key]: value };
+  let next = { ...theme, [key]: value };
   if (key === "primary") {
     next.primaryForeground = primaryForeground(value);
     next.ring = value;
-    const danger = separateDanger(value, {
-      background: theme.destructive,
-      foreground: theme.destructiveForeground,
-    });
-    next.destructive = danger.background;
-    next.destructiveForeground = danger.foreground;
+    next = alignDestructiveWithPrimary(next);
   } else {
     next[`${key}Foreground`] = createContrastHsl(value);
   }

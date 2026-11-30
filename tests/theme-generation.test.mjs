@@ -66,7 +66,8 @@ test("generated destructive fills and labels respect saturation, lightness and c
   for (let i = 0; i <= 100; i++) {
     random.mock.mockImplementation(() => i / 101);
     for (const theme of Object.values(createThemeConfig())) {
-      assert.ok(theme.destructive.s >= 85);
+      assert.equal(theme.destructive.s, 100);
+      assert.ok(converter("oklch")(css(theme.destructive)).c >= 0.15);
       assert.ok(theme.destructiveForeground.l >= 10);
       assert.ok(
         wcagContrast(
