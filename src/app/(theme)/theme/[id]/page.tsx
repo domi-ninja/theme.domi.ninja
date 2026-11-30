@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { HydrateTheme } from "@/client/components/hydrate-theme";
 import { ThemePage } from "@/client/components/theme-page";
+import { ThemeWorkspace } from "@/client/components/theme-workspace";
 import { getMoreThemes } from "@/server/get-more-themes";
 import { describeTheme } from "@/shared/theme-insights";
 import { ThemeDetails } from "@/app/(theme)/theme/[id]/theme-details";
@@ -75,17 +76,19 @@ const Page = async (props: Props) => {
 
   return (
     <div className="relative">
-      <div className="pt-6">
-        <ThemePage
-          details={
-            <ThemeDetails
-              name={theme.name}
-              config={theme.config}
-              moreThemes={moreThemes}
-            />
-          }
-        />
-      </div>
+      <ThemeWorkspace
+        preview={
+          <ThemePage
+            details={
+              <ThemeDetails
+                name={theme.name}
+                config={theme.config}
+                moreThemes={moreThemes}
+              />
+            }
+          />
+        }
+      />
       <HydrateTheme theme={theme} />
     </div>
   );

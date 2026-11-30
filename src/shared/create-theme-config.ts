@@ -204,7 +204,14 @@ const createColorHarmony = (
   throw new Error("Invalid mode");
 };
 
-export const createThemeConfig = (primaryColor?: Hsl) => {
+export const createContrastHsl = (color: Hsl): Hsl => {
+  return colordToHsl(createContrast(new Colord(color)));
+};
+
+export const createThemeConfig = (
+  primaryColor?: Hsl,
+  secondaryColor?: Hsl,
+) => {
   const primaryBase = new Colord(primaryColor ?? createPrimaryColor());
 
   const primaryLightColord = primaryBase;
@@ -265,9 +272,13 @@ export const createThemeConfig = (primaryColor?: Hsl) => {
     false,
   );
 
-  const secondaryLight = colordToHsl(lightHarmonies.secondary);
+  const secondaryOverride = secondaryColor ? new Colord(secondaryColor) : null;
+
+  const secondaryLight = colordToHsl(
+    secondaryOverride ?? lightHarmonies.secondary,
+  );
   const secondaryLightForeground = colordToHsl(
-    createContrast(lightHarmonies.secondary),
+    createContrast(secondaryOverride ?? lightHarmonies.secondary),
   );
 
   const accentLight = colordToHsl(lightHarmonies.accent);
@@ -282,9 +293,11 @@ export const createThemeConfig = (primaryColor?: Hsl) => {
     true,
   );
 
-  const secondaryDark = colordToHsl(darkHarmonies.secondary);
+  const secondaryDark = colordToHsl(
+    secondaryOverride ?? darkHarmonies.secondary,
+  );
   const secondaryDarkForeground = colordToHsl(
-    createContrast(darkHarmonies.secondary),
+    createContrast(secondaryOverride ?? darkHarmonies.secondary),
   );
 
   const accentDark = colordToHsl(darkHarmonies.accent);

@@ -32,7 +32,7 @@ export const ChartCards = () => {
           <TabsContent value="area-chart">
             <div
               id="area-chart"
-              className="grid flex-1 scroll-mt-20 items-start gap-10 md:grid-cols-2 md:gap-6 lg:grid-cols-3 xl:gap-10"
+              className="grid flex-1 scroll-mt-20 items-start gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
             >
               <DemoContainer name="chart-area-default">
                 <Charts.ChartAreaDefault />
@@ -61,7 +61,7 @@ export const ChartCards = () => {
               <DemoContainer name="chart-area-axes">
                 <Charts.ChartAreaAxes />
               </DemoContainer>
-              <div className="md:col-span-2 lg:col-span-3">
+              <div className="@2xl:col-span-2 @5xl:col-span-3">
                 <DemoContainer name="chart-area-interactive">
                   <Charts.ChartAreaInteractive />
                 </DemoContainer>
@@ -72,7 +72,7 @@ export const ChartCards = () => {
           <TabsContent value="bar-chart">
             <div
               id="bar-chart"
-              className="grid flex-1 scroll-mt-20 items-start gap-10 md:grid-cols-2 md:gap-6 lg:grid-cols-3 xl:gap-10"
+              className="grid flex-1 scroll-mt-20 items-start gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
             >
               <DemoContainer name="chart-bar-default">
                 <Charts.ChartBarDefault />
@@ -101,7 +101,7 @@ export const ChartCards = () => {
               <DemoContainer name="chart-bar-negative">
                 <Charts.ChartBarNegative />
               </DemoContainer>
-              <div className="md:col-span-2 lg:col-span-3">
+              <div className="@2xl:col-span-2 @5xl:col-span-3">
                 <DemoContainer name="chart-bar-interactive">
                   <Charts.ChartBarInteractive />
                 </DemoContainer>
@@ -112,7 +112,7 @@ export const ChartCards = () => {
           <TabsContent value="line-chart">
             <div
               id="line-chart"
-              className="grid flex-1 scroll-mt-20 items-start gap-10 md:grid-cols-2 md:gap-6 lg:grid-cols-3 xl:gap-10"
+              className="grid flex-1 scroll-mt-20 items-start gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
             >
               <DemoContainer name="chart-line-default">
                 <Charts.ChartLineDefault />
@@ -141,7 +141,7 @@ export const ChartCards = () => {
               <DemoContainer name="chart-line-label-custom">
                 <Charts.ChartLineLabelCustom />
               </DemoContainer>
-              <div className="md:col-span-2 lg:col-span-3">
+              <div className="@2xl:col-span-2 @5xl:col-span-3">
                 <DemoContainer name="chart-line-interactive">
                   <Charts.ChartLineInteractive />
                 </DemoContainer>
@@ -152,7 +152,7 @@ export const ChartCards = () => {
           <TabsContent value="pie-chart">
             <div
               id="pie-chart"
-              className="grid flex-1 scroll-mt-20 items-start gap-10 md:grid-cols-2 md:gap-6 lg:grid-cols-3 xl:gap-10"
+              className="grid flex-1 scroll-mt-20 items-start gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
             >
               <DemoContainer name="chart-pie-simple">
                 <Charts.ChartPieSimple />
@@ -193,7 +193,7 @@ export const ChartCards = () => {
           <TabsContent value="radar-chart">
             <div
               id="radar-chart"
-              className="grid flex-1 scroll-mt-20 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-10"
+              className="grid flex-1 scroll-mt-20 gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
             >
               <DemoContainer name="chart-radar-default">
                 <Charts.ChartRadarDefault />
@@ -243,7 +243,7 @@ export const ChartCards = () => {
           <TabsContent value="radial-chart">
             <div
               id="radial-chart"
-              className="grid flex-1 scroll-mt-20 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-10"
+              className="grid flex-1 scroll-mt-20 gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
             >
               <DemoContainer name="chart-radial-simple">
                 <Charts.ChartRadialSimple />
@@ -269,7 +269,7 @@ export const ChartCards = () => {
           <TabsContent value="tooltip">
             <div
               id="tooltip"
-              className="chart-wrapper grid flex-1 scroll-mt-20 items-start gap-10 md:grid-cols-2 md:gap-6 lg:grid-cols-3 xl:gap-10"
+              className="chart-wrapper grid flex-1 scroll-mt-20 items-start gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
             >
               <DemoContainer name="chart-tooltip-default">
                 <Charts.ChartTooltipDefault />

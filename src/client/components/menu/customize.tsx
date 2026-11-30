@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect } from "react";
+import { useCallback, useEffect } from "react";
 
 import { ColorPicker } from "@/client/components/color-picker";
 import * as Icons from "@/client/components/icons";
@@ -69,31 +69,39 @@ export const Customize = () => {
   );
 };
 
-const Content = () => {
+export const CustomizeThemePanel = ({
+  compact = false,
+}: {
+  compact?: boolean;
+}) => {
   return (
-    <Fragment>
-      <p className="pb-4 text-lg font-semibold leading-none tracking-tight">
-        Customize Theme
-      </p>
-      <div className="flex justify-center py-6">
+    <div className="flex min-w-0 flex-col">
+      <div className="flex items-center justify-between gap-2 pb-3">
+        <p className="text-sm font-semibold leading-none tracking-tight">
+          Customize Theme
+        </p>
+      </div>
+      <div className={compact ? "flex justify-start pb-3" : "flex justify-center py-4"}>
         <ThemeSwitch />
       </div>
 
-      <div className="flex flex-col gap-3 py-4">
+      <div className="flex flex-col gap-2.5 py-2">
         {changeableThemeValues.map(({ label, themeKey }) => (
           <ThemeValue label={label} themeKey={themeKey} key={themeKey} />
         ))}
       </div>
 
-      <div>
+      <div className="pt-4">
         <PasteTheme />
       </div>
-      <div className="pt-8">
+      <div className="pt-4">
         <GenerateTheme />
       </div>
-    </Fragment>
+    </div>
   );
 };
+
+const Content = () => <CustomizeThemePanel />;
 
 const changeableThemeValues: Array<{ label: string; themeKey: keyof Theme }> = [
   {

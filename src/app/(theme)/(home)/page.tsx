@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { type Metadata } from "next";
 
 import { ThemePage } from "@/client/components/theme-page";
+import { ThemeWorkspace } from "@/client/components/theme-workspace";
 import { VSCodeThemes } from "@/client/components/vscode-themes";
 
 export const metadata: Metadata = {
@@ -12,15 +13,15 @@ export const metadata: Metadata = {
 
 const Page = () => {
   return (
-    <div className="relative flex flex-col items-center gap-8 pt-6">
-      <div className="w-full max-w-screen-2xl rounded-lg border bg-transparent p-1 shadow-inner shadow-border">
+    <ThemeWorkspace
+      preview={
         <ThemePage>
           <Suspense>
             <VSCodeThemes />
           </Suspense>
         </ThemePage>
-      </div>
-    </div>
+      }
+    />
   );
 };
 
