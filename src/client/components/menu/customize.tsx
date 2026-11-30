@@ -5,6 +5,7 @@ import { useCallback, useEffect } from "react";
 import { ColorPicker } from "@/client/components/color-picker";
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
+import { ThemeGeneration } from "@/client/components/theme-generation";
 import { ThemeSwitch } from "@/client/components/theme-switch";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -100,6 +101,9 @@ export const CustomizeThemePanel = ({
 
       <div className="pt-4">
         <PasteTheme />
+      </div>
+      <div className="pt-4">
+        <ThemeGeneration />
       </div>
     </div>
   );

@@ -12,8 +12,13 @@ import { previewAtom } from "@/client/lib/workspace-state";
 import { assess, paletteTargets, repairInk } from "@/shared/contrast-audit";
 import type { ThemeConfig } from "@/shared/theme-config";
 
+import {
+  contrastControlsHostAtom,
+  ContrastWarningsDialog,
+} from "./contrast-warnings-dialog";
 import { useAtomValue, useSetAtom } from "jotai";
 import type { ExtractAtomValue } from "jotai";
+import { createPortal } from "react-dom";
 
 type Mode = keyof ThemeConfig;
 export type MirrorRequest = {
@@ -70,6 +75,7 @@ function FloatingWarning({
 }
 
 export function PreviewContrast({ children }: { children: ReactNode }) {
+  const controlsHost = useAtomValue(contrastControlsHostAtom);
   const config = useAtomValue(themeConfigAtom),
     setConfig = useSetAtom(themeConfigAtom);
   const preview = useAtomValue(previewAtom);
@@ -185,51 +191,20 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         inert
         className="contrast-mirror"
       />
-      {failed && <p role="status">Rendered contrast check unavailable.</p>}
-      {audits.some((a) => a.failed.length || a.issues.length) && (
-        <section
-          className="preview-contrast-report mb-3 rounded border p-2 text-sm"
-          aria-label="Contrast warnings"
-        >
-          <h3 className="font-medium">Contrast warnings</h3>
-          {audits.map(
-            (a) =>
-              (a.failed.length > 0 || a.issues.length > 0) && (
-                <div key={a.mode}>
-                  <h4 className="mt-2 font-medium capitalize">{a.mode} mode</h4>
-                  <ul className="grid gap-1">
-                    {a.failed
-                      .filter((f) => a.palette.includes(f.target))
-                      .map((f) => (
-                        <li key={f.target.ink}>
-                          {f.target.ink} · {f.ratio.toFixed(2)}:1 (target{" "}
-                          {Number(f.target.ratio.toFixed(2))}:1) · APCA Lc{" "}
-                          {f.lc.toFixed(0)} (target |Lc| ≥ {f.target.lc})
-                        </li>
-                      ))}
-                    {a.issues.map((i, n) => (
-                      <li key={n}>
-                        {i.element ? (
-                          <button
-                            className="underline"
-                            onClick={() =>
-                              i.element?.scrollIntoView({ block: "center" })
-                            }
-                          >
-                            {i.label}
-                          </button>
-                        ) : (
-                          i.label
-                        )}{" "}
-                        — {i.reason}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+      {controlsHost &&
+        createPortal(
+          <ContrastWarningsDialog
+            groups={audits.map((a) => ({
+              mode: a.mode,
+              paletteWarnings: a.failed.filter((f) =>
+                a.palette.includes(f.target),
               ),
-          )}
-        </section>
-      )}
+              issues: a.issues,
+            }))}
+            unavailable={Boolean(failed)}
+          />,
+          controlsHost,
+        )}
       <div ref={ref}>{children}</div>
       {report?.issues.map(
         (issue, i) =>

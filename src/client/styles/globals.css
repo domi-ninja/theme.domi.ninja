@@ -160,10 +160,8 @@
   outline: 2px dashed #b91c1c;
   outline-offset: 2px;
 }
-.preview-contrast-report {
-  color: #3b1010;
-  background: #fff5f5;
-  border-color: #b91c1c;
+body:has([data-contrast-dialog][data-state="open"]) .contrast-callout {
+  visibility: hidden;
 }
 
 [data-link-ink="primary"],

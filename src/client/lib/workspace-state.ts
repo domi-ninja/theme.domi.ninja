@@ -82,6 +82,7 @@ export const panelsAtom = atom<z.infer<typeof picker>[]>([
   { id: 1, mode: "RGB" },
 ]);
 export const slotAtom = atom<z.infer<typeof slot>>("primary");
+export const contrastWarningsOpenAtom = atom(false);
 const picks = z.record(slot, pick);
 export const picksAtom = atom<z.infer<typeof picks>>({});
 export const workspaceSchema = z.object({
@@ -98,6 +99,7 @@ export const workspaceSchema = z.object({
   picks,
   preview,
   appearance: z.enum(["system", "light", "dark"]),
+  contrastWarningsOpen: z.boolean().default(false),
 });
 // Older gallery presets predate chart tokens. Give shared links the same chart
 // colors as the preview before validating them on another device.
@@ -119,6 +121,7 @@ export const workspaceAtom = atom(
     slot: get(slotAtom),
     picks: get(picksAtom),
     preview: get(previewAtom),
+    contrastWarningsOpen: get(contrastWarningsOpenAtom),
   }),
   (_get, set, state: z.infer<typeof workspaceSchema>) => {
     set(themeConfigAtom, state.theme);
@@ -130,5 +133,6 @@ export const workspaceAtom = atom(
     set(slotAtom, state.slot);
     set(picksAtom, state.picks);
     set(previewAtom, state.preview);
+    set(contrastWarningsOpenAtom, state.contrastWarningsOpen);
   },
 );

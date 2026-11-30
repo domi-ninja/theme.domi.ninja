@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 
-import { GenerateShortcut } from "@/client/components/generate-shortcut";
-import { ThemeAppearanceControls } from "@/client/components/theme-appearance-controls";
 import { Button } from "@/client/components/ui/button";
 import { cn } from "@/client/lib/cn";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
@@ -12,7 +10,6 @@ import {
   defaultConfig,
   secondarySeedAtom,
   useActiveTheme,
-  useGenerateTheme,
   useSetThemeConfig,
 } from "@/client/lib/use-theme-config";
 import { panelsAtom, picksAtom, slotAtom } from "@/client/lib/workspace-state";
@@ -43,7 +40,7 @@ import {
 } from "./picker-modes";
 import { usePlaneRenderer } from "./use-plane-renderer";
 import { useAtom } from "jotai";
-import { ChevronDown, Plus, Sparkles, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 
 const slots = ["primary", "secondary", "accent"] as const;
 type ColorSlot = (typeof slots)[number];
@@ -64,31 +61,6 @@ export function OkhclThemePicker() {
   const [accentSeed, setAccentSeed] = useAtom(accentSeedAtom);
   const seeds = { secondary: secondarySeed, accent: accentSeed };
   const seedSetters = { secondary: setSecondarySeed, accent: setAccentSeed };
-  const generate = useGenerateTheme();
-  const generateButton = useRef<HTMLButtonElement>(null);
-  useEffect(function bindGenerateShortcut() {
-    function onKeyDown(event: KeyboardEvent) {
-      if (
-        event.key !== "Enter" ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.shiftKey ||
-        event.altKey ||
-        event.repeat ||
-        event.isComposing ||
-        event.defaultPrevented ||
-        (event.target instanceof Element &&
-          event.target.closest(
-            '[role="dialog"], [role="alertdialog"], dialog, textarea, [contenteditable="true"]',
-          ))
-      )
-        return;
-      event.preventDefault();
-      generateButton.current?.click();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   // Keep the original wide-gamut pick while its sRGB theme token still matches.
   const [picks, setPicks] = useAtom(picksAtom);
   const theme = activeTheme ?? defaultConfig.light;
@@ -210,25 +182,6 @@ export function OkhclThemePicker() {
           );
         })}
       </div>
-
-      <ThemeAppearanceControls />
-      <Button
-        type="button"
-        ref={generateButton}
-        aria-keyshortcuts="Control+Enter Meta+Enter"
-        onClick={generate}
-        className="h-auto min-h-10 w-full flex-wrap gap-x-2 gap-y-0.5 whitespace-normal font-medium"
-      >
-        <Sparkles className="size-4" />
-        <span>
-          Generate theme based on{" "}
-          {new Intl.ListFormat("en", {
-            style: "long",
-            type: "conjunction",
-          }).format(slots.filter(enabled))}
-        </span>
-        <GenerateShortcut />
-      </Button>
 
       <div className="grid grid-cols-2 gap-2">
         {[

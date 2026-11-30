@@ -1,0 +1,75 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+import {
+  accentSeedAtom,
+  secondarySeedAtom,
+  useGenerateTheme,
+} from "@/client/lib/use-theme-config";
+
+import { contrastControlsHostAtom } from "./contrast-warnings-dialog";
+import { GenerateShortcut } from "./generate-shortcut";
+import { ThemeAppearanceControls } from "./theme-appearance-controls";
+import { Button } from "./ui/button";
+import { useAtomValue, useSetAtom } from "jotai";
+import { Sparkles } from "lucide-react";
+
+export function ThemeGeneration() {
+  const secondary = useAtomValue(secondarySeedAtom);
+  const accent = useAtomValue(accentSeedAtom);
+  const colors = [
+    "primary",
+    ...(secondary ? ["secondary"] : []),
+    ...(accent ? ["accent"] : []),
+  ];
+  const generate = useGenerateTheme();
+  const setContrastControlsHost = useSetAtom(contrastControlsHostAtom);
+  const generateButton = useRef<HTMLButtonElement>(null);
+  useEffect(function bindGenerateShortcut() {
+    function onKeyDown(event: KeyboardEvent) {
+      if (
+        event.key !== "Enter" ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.shiftKey ||
+        event.altKey ||
+        event.repeat ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            '[role="dialog"], [role="alertdialog"], dialog, textarea, [contenteditable="true"]',
+          ))
+      )
+        return;
+      event.preventDefault();
+      generateButton.current?.click();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  return (
+    <section aria-label="Generate theme" className="grid min-w-0 gap-3">
+      <ThemeAppearanceControls />
+      <Button
+        type="button"
+        ref={generateButton}
+        aria-keyshortcuts="Control+Enter Meta+Enter"
+        onClick={generate}
+        className="h-auto min-h-10 w-full flex-wrap gap-x-2 gap-y-0.5 whitespace-normal font-medium"
+      >
+        <Sparkles className="size-4" />
+        <span>
+          Generate theme based on{" "}
+          {new Intl.ListFormat("en", {
+            style: "long",
+            type: "conjunction",
+          }).format(colors)}
+        </span>
+        <GenerateShortcut />
+      </Button>
+      <div ref={setContrastControlsHost} className="empty:hidden" />
+    </section>
+  );
+}
