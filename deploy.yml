@@ -83,3 +83,11 @@ volumes:
 routes:
   - host: theme.domi.ninja
     service: web
+
+checks:
+  smoke:
+    - name: public site
+      url: https://theme.domi.ninja/
+      expect_status: 200
+      attempts: 10
+      timeout_seconds: 60
