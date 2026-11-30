@@ -31,9 +31,9 @@ export function ThemeAppearanceControls() {
             [
               "radius",
               "Border radius",
-              ["Square", "4 px", "8 px", "12 px", "16 px"],
+              ["Square", "4 px", "8 px", "12 px", "16 px", "32 px"],
             ],
-            ["borderWidth", "Border width", ["1 px", "2 px", "3 px"]],
+            ["borderWidth", "Border width", ["0 px", "1 px", "2 px", "3 px"]],
             ["shadow", "Card shadow", ["None", "Soft", "Raised"]],
           ] as const
         ).map(([key, label, labels]) => (

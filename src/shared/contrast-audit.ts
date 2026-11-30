@@ -13,7 +13,11 @@ const css = (v: Hsl) => ({
 });
 const luminance = (v: Hsl) => {
   const c = rgb(css(v));
-  return sRGBtoY([c.r * 255, c.g * 255, c.b * 255]);
+  // HSL round trips can put an sRGB channel a few ulps below zero.
+  // The fractional power in APCA luminance is only defined for nonnegative channels.
+  return sRGBtoY(
+    [c.r, c.g, c.b].map((channel) => Math.min(1, Math.max(0, channel)) * 255),
+  );
 };
 export const textPairs = [
   ["foreground", "background"],

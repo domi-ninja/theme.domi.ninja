@@ -35,6 +35,66 @@ type MirrorResult = {
   failed: boolean;
 };
 
+function useModeAudit(
+  mode: Mode,
+  snapshot: Omit<MirrorRequest, "type" | "mode">,
+  host: HTMLElement | null,
+) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [result, setResult] = useState<MirrorResult>();
+  useEffect(
+    function auditMode() {
+      const target = frame.current?.contentWindow;
+      if (!host || !target) return;
+      const request: MirrorRequest = { ...snapshot, type: "audit-theme", mode };
+      const send = () => target.postMessage(request, location.origin);
+      let timeout: ReturnType<typeof setTimeout>;
+      function pending() {
+        setResult(undefined);
+        clearTimeout(timeout);
+        timeout = setTimeout(
+          () =>
+            setResult({
+              id: request.id,
+              type: "audit-result",
+              issues: [],
+              failed: true,
+            }),
+          20_000,
+        );
+      }
+      function receive(
+        e: MessageEvent<
+          | MirrorResult
+          | { type: "audit-ready" }
+          | { type: "audit-pending"; id: string }
+        >,
+      ) {
+        if (e.origin !== location.origin || e.source !== target) return;
+        if (e.data?.type === "audit-ready") {
+          pending();
+          send();
+        } else if (e.data?.id === request.id) {
+          if (e.data.type === "audit-pending") pending();
+          if (e.data.type === "audit-result") {
+            clearTimeout(timeout);
+            setResult(e.data);
+          }
+        }
+      }
+      window.addEventListener("message", receive);
+      pending();
+      send();
+      return () => {
+        clearTimeout(timeout);
+        window.removeEventListener("message", receive);
+      };
+    },
+    [mode, snapshot, host],
+  );
+  return { frame, result: result?.id === snapshot.id ? result : undefined };
+}
+
 function FloatingWarning({
   source,
   text,
@@ -79,58 +139,32 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
   const config = useAtomValue(themeConfigAtom),
     setConfig = useSetAtom(themeConfigAtom);
   const preview = useAtomValue(previewAtom);
-  const mode = useResolvedTheme() ?? "light",
-    other = mode === "light" ? "dark" : "light";
-  const frame = useRef<HTMLIFrameElement>(null);
-  const revision = useMemo(
-    () => ({ config, preview, mode }),
-    [config, preview, mode],
+  const mode = useResolvedTheme() ?? "light";
+  const snapshot = useMemo(
+    () => ({ config, preview, id: JSON.stringify([config, preview]) }),
+    [config, preview],
   );
-  const { ref, report } = useRenderedContrast(revision, true);
-  const [mirror, setMirror] = useState<MirrorResult>();
-  const [ready, setReady] = useState(false);
-  const request = useMemo<MirrorRequest>(
-    () => ({
-      type: "audit-theme",
-      mode: other,
-      id: JSON.stringify(revision),
-      config,
-      preview,
-    }),
-    [revision, other, config, preview],
-  );
-  useEffect(() => {
-    function receive(
-      e: MessageEvent<
-        | MirrorResult
-        | { type: "audit-ready" }
-        | { type: "audit-pending"; id: string }
-      >,
-    ) {
-      if (
-        e.origin !== location.origin ||
-        e.source !== frame.current?.contentWindow
-      )
-        return;
-      if (e.data?.type === "audit-ready") {
-        setReady(true);
-        frame.current?.contentWindow?.postMessage(request, location.origin);
-      }
-      if (e.data?.type === "audit-pending" && e.data.id === request.id)
-        setMirror(undefined);
-      if (e.data?.type === "audit-result" && e.data.id === request.id)
-        setMirror(e.data);
-    }
-    window.addEventListener("message", receive);
-    if (ready)
-      frame.current?.contentWindow?.postMessage(request, location.origin);
-    return () => window.removeEventListener("message", receive);
-  }, [ready, request]);
-  const remote = mirror?.id === request.id ? mirror : undefined;
+  // The shared report always has two independently rendered documents. The live
+  // audit also covers local interactions, and supplies focus targets for findings.
+  const light = useModeAudit("light", snapshot, controlsHost);
+  const dark = useModeAudit("dark", snapshot, controlsHost);
+  const liveRevision = useMemo(() => ({ snapshot, mode }), [snapshot, mode]);
+  const { ref, report } = useRenderedContrast(liveRevision, true);
   const audits = useMemo(
     () =>
       (["light", "dark"] as const).map((m) => {
-        const issues = (m === mode ? report : remote)?.issues ?? [];
+        const result = m === "light" ? light.result : dark.result;
+        const issuesByNode = new Map(result?.issues.map((i) => [i.node, i]));
+        if (m === mode) {
+          for (const issue of report?.issues ?? [])
+            issuesByNode.set(issue.node, issue);
+        }
+        const issues = Array.from(issuesByNode.values());
+        const status = !result
+          ? ("checking" as const)
+          : result.failed
+            ? ("unavailable" as const)
+            : ("complete" as const);
         const palette = paletteTargets(config[m]);
         const targets = [
           ...palette,
@@ -139,17 +173,18 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         const failed = targets
           .map((t) => ({ target: t, ...assess(config[m][t.ink], t) }))
           .filter((check) => !check.passes);
-        return { mode: m, issues, targets, failed, palette };
+        return { mode: m, status, issues, targets, failed, palette };
       }),
-    [config, mode, report, remote],
+    [config, mode, report, light.result, dark.result],
   );
-  const pending = useRef<() => void>(() => {});
+  const pending = useRef<() => void>();
   useEffect(
     function queueLatestRepairs() {
       // DOM audits can finish more often than the repair interval.
       let attempted = false;
       pending.current = () => {
-        if (attempted) return;
+        if (attempted || audits.some((audit) => audit.status === "checking"))
+          return;
         attempted = true;
         setConfig((current) => {
           if (current !== config) return current;
@@ -176,32 +211,38 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
     [audits, config, setConfig],
   );
   useEffect(function runRepairsOncePerSecond() {
-    const interval = window.setInterval(() => pending.current(), 1000);
+    const interval = window.setInterval(() => pending.current?.(), 1000);
     return () => window.clearInterval(interval);
   }, []);
-  const failed = report?.failed || remote?.failed;
   return (
     <>
-      <iframe
-        ref={frame}
-        src="/contrast-preview"
-        title="Alternate theme contrast audit"
-        aria-hidden="true"
-        tabIndex={-1}
-        inert
-        className="contrast-mirror"
-      />
+      {controlsHost &&
+        createPortal(
+          (["light", "dark"] as const).map((m) => (
+            <iframe
+              key={m}
+              ref={m === "light" ? light.frame : dark.frame}
+              src={`/contrast-preview/${m}`}
+              title={`${m} mode contrast audit`}
+              className="contrast-mirror"
+              aria-hidden="true"
+              tabIndex={-1}
+              inert
+            />
+          )),
+          controlsHost.ownerDocument.body,
+        )}
       {controlsHost &&
         createPortal(
           <ContrastWarningsDialog
             groups={audits.map((a) => ({
               mode: a.mode,
+              status: a.status,
               paletteWarnings: a.failed.filter((f) =>
                 a.palette.includes(f.target),
               ),
               issues: a.issues,
             }))}
-            unavailable={Boolean(failed)}
           />,
           controlsHost,
         )}

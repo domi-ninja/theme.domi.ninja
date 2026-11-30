@@ -17,17 +17,12 @@ export const contrastControlsHostAtom = atom<HTMLDivElement | null>(null);
 
 type WarningGroup = {
   mode: keyof ThemeConfig;
+  status: "checking" | "unavailable" | "complete";
   paletteWarnings: { target: Target; ratio: number; lc: number }[];
   issues: RenderedIssue[];
 };
 
-export function ContrastWarningsDialog({
-  groups,
-  unavailable,
-}: {
-  groups: WarningGroup[];
-  unavailable: boolean;
-}) {
+export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
   const [open, setOpen] = useAtom(contrastWarningsOpenAtom);
   const selectedElement = useRef<HTMLElement | undefined>(undefined);
   const title = useRef<HTMLHeadingElement>(null);
@@ -43,7 +38,15 @@ export function ContrastWarningsDialog({
           className="min-h-11 w-full justify-start gap-2"
         >
           <Contrast aria-hidden="true" className="size-4 shrink-0" />
-          {count === 1 ? "1 contrast warning" : `${count} contrast warnings`}
+          {count
+            ? count === 1
+              ? "1 contrast warning"
+              : `${count} contrast warnings`
+            : groups.some((g) => g.status === "checking")
+              ? "Checking contrast…"
+              : groups.some((g) => g.status === "unavailable")
+                ? "Contrast check unavailable"
+                : "0 contrast warnings"}
           <ChevronRight
             aria-hidden="true"
             className="ml-auto size-4 shrink-0"
@@ -72,46 +75,48 @@ export function ContrastWarningsDialog({
           Contrast warnings
         </DialogTitle>
         <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain break-words text-sm">
-          {unavailable && (
-            <p role="status">Rendered contrast check unavailable.</p>
-          )}
-          {!count && <p role="status">No contrast warnings reported.</p>}
-          {groups.map(
-            ({ mode, paletteWarnings, issues }) =>
-              (paletteWarnings.length > 0 || issues.length > 0) && (
-                <section key={mode}>
-                  <h3 className="mb-2 font-semibold capitalize">{mode} mode</h3>
-                  <ul className="grid gap-2 tabular-nums">
-                    {paletteWarnings.map(({ target, ratio, lc }) => (
-                      <li key={target.ink}>
-                        {target.ink} · {ratio.toFixed(2)}:1 (target{" "}
-                        {Number(target.ratio.toFixed(2))}:1) · APCA Lc{" "}
-                        {lc.toFixed(0)} (target |Lc| ≥ {target.lc})
-                      </li>
-                    ))}
-                    {issues.map((issue, index) => (
-                      <li key={index}>
-                        {issue.element ? (
-                          <button
-                            type="button"
-                            className="text-left underline"
-                            onClick={() => {
-                              selectedElement.current = issue.element;
-                              setOpen(false);
-                            }}
-                          >
-                            {issue.label}
-                          </button>
-                        ) : (
-                          issue.label
-                        )}{" "}
-                        — {issue.reason}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ),
-          )}
+          {groups.map(({ mode, status, paletteWarnings, issues }) => (
+            <section key={mode} data-audit-status={status}>
+              <h3 className="mb-2 font-semibold capitalize">{mode} mode</h3>
+              {status === "checking" && (
+                <p role="status">Checking rendered contrast…</p>
+              )}
+              {status === "unavailable" && (
+                <p role="status">Rendered contrast check unavailable.</p>
+              )}
+              {status === "complete" &&
+                !paletteWarnings.length &&
+                !issues.length && <p>No contrast warnings.</p>}
+              <ul className="grid gap-2 tabular-nums">
+                {paletteWarnings.map(({ target, ratio, lc }) => (
+                  <li key={target.ink}>
+                    {target.ink} · {ratio.toFixed(2)}:1 (target{" "}
+                    {Number(target.ratio.toFixed(2))}:1) · APCA Lc{" "}
+                    {lc.toFixed(0)} (target |Lc| ≥ {target.lc})
+                  </li>
+                ))}
+                {issues.map((issue, index) => (
+                  <li key={index}>
+                    {issue.element ? (
+                      <button
+                        type="button"
+                        className="text-left underline"
+                        onClick={() => {
+                          selectedElement.current = issue.element;
+                          setOpen(false);
+                        }}
+                      >
+                        {issue.label}
+                      </button>
+                    ) : (
+                      issue.label
+                    )}{" "}
+                    — {issue.reason}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </DialogContent>
     </Dialog>

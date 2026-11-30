@@ -11,6 +11,7 @@ import {
 } from "@/shared/contrast-audit";
 
 export type RenderedIssue = {
+  node: string;
   label: string;
   reason: string;
   badge: string;
@@ -34,6 +35,21 @@ function foregroundToken(
     if (e === root) break;
   }
   return "foreground";
+}
+
+function nodeKey(el: HTMLElement, root: HTMLElement) {
+  const path: number[] = [];
+  for (
+    let node: Element | null = el;
+    node && node !== root;
+    node = node.parentElement
+  ) {
+    if (node.parentElement)
+      path.push(
+        Array.prototype.indexOf.call(node.parentElement.children, node),
+      );
+  }
+  return el.tagName + ":" + path.reverse().join(".");
 }
 
 export function useRenderedContrast(
@@ -68,7 +84,7 @@ export function useRenderedContrast(
         timer = setTimeout(() => {
           queue.current = queue.current
             .then(async () => {
-              if (id !== seq || !root || !root.getClientRects().length) return;
+              if (id !== seq || !root?.getClientRects().length) return;
               const { default: axe } = await import("axe-core");
               if (id !== seq) return;
               const result = await axe.run(root, {
@@ -144,6 +160,7 @@ export function useRenderedContrast(
                     marked.push(el);
                   }
                   issues.push({
+                    node: nodeKey(el, root),
                     element: el,
                     label,
                     reason: wcagFailure ? (check?.message ?? badge) : badge,
@@ -169,7 +186,21 @@ export function useRenderedContrast(
             });
         }, 350);
       }
-      const mutations = new MutationObserver(schedule);
+      const mutations = new MutationObserver((records) => {
+        // axe removes and restores icon-only SVGs in buttons while measuring text.
+        // Those two mutations would otherwise start a new audit after every run.
+        const affectsText = records.some(
+          (record) =>
+            record.type !== "childList" ||
+            !(record.target instanceof HTMLButtonElement) ||
+            [...record.addedNodes, ...record.removedNodes].some(
+              (node) =>
+                !(node instanceof SVGSVGElement) ||
+                !!node.querySelector("text, foreignObject"),
+            ),
+        );
+        if (affectsText) schedule();
+      });
       mutations.observe(root, {
         subtree: true,
         childList: true,

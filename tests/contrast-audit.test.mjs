@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assess, measure, repairInk } from "../src/shared/contrast-audit.ts";
+import {
+  assess,
+  cssToHsl,
+  measure,
+  repairInk,
+} from "../src/shared/contrast-audit.ts";
 
 const gray = (l) => ({ h: 0, s: 0, l });
 test("OKLCH repairs pass WCAG across both polarities, including conflicting APCA targets", () => {
@@ -49,4 +54,13 @@ test("old themes gain legible feedback colors in both modes without replacing cu
       assert.ok(score.ratio >= 7 && Math.abs(score.lc) >= 75);
     }
   }
+});
+
+test("rendered near-black on yellow keeps its APCA contrast at the sRGB boundary", () => {
+  const ink = cssToHsl("rgb(26, 26, 0)");
+  const surface = cssToHsl("#ffff4d");
+  const { ratio, lc } = measure(ink, surface);
+  assert.ok(Math.abs(ratio - 16.5) < 0.01);
+  assert.ok(Math.abs(lc - 99.974) < 0.01);
+  assert.ok(measure(surface, ink).lc < -90);
 });

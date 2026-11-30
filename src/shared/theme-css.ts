@@ -73,7 +73,11 @@ export const configToCss = (
     .join("\n");
 
   const rules: string[] = [];
-  if (appearance.borderWidth !== "1px")
+  if (appearance.borderWidth === "0px")
+    rules.push(
+      ":is(.border, .border-x, .border-y, .border-t, .border-r, .border-b, .border-l, table tr, table tfoot) { border-width: 0; }",
+    );
+  else if (appearance.borderWidth !== "1px")
     rules.push(`.border { border-width: ${appearance.borderWidth}; }`);
   for (const [variant, on] of [
     ["primary", appearance.primaryOutline],
@@ -84,7 +88,13 @@ export const configToCss = (
         `:is(button, a, [data-slot="button"]).bg-${variant} { border: ${appearance.borderWidth} solid var(--foreground); }`,
       );
   }
-  if (appearance.shadow !== "soft")
+  if (appearance.shadow === "soft") {
+    const cards = ':is([data-slot="card"], .bg-card.rounded-lg)';
+    rules.push(
+      `${cards} { box-shadow: 0 2px 5px -1px rgb(0 0 0 / 20%), 0 1px 2px rgb(0 0 0 / 12%); }`,
+      `.dark ${cards} { box-shadow: 0 2px 7px rgb(0 0 0 / 42%), 0 0 5px rgb(255 255 255 / 14%); }`,
+    );
+  } else
     rules.push(
       `:is([data-slot="card"], .bg-card.rounded-lg) { box-shadow: ${appearance.shadow === "none" ? "none" : "0 4px 12px rgb(0 0 0 / 0.18)"}; }`,
     );

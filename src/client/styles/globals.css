@@ -220,10 +220,23 @@ body:has([data-primary-ink="white"]) .customizable {
   position: fixed;
   left: -120vw;
   top: 0;
-  width: min(100vw, 52rem);
+  width: 100vw;
   height: 100vh;
   border: 0;
   pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .contrast-mirror {
+    width: 50vw;
+  }
+}
+
+.contrast-audit-surface *,
+.contrast-audit-surface *::before,
+.contrast-audit-surface *::after {
+  transition: none !important;
+  animation: none !important;
 }
 
 .contrast-callout {
@@ -266,6 +279,27 @@ body:has([data-radius="0.75rem"]) .customizable {
 body:has([data-radius="1rem"]) .customizable {
   --radius: 1rem;
 }
+[data-radius="2rem"],
+body:has([data-radius="2rem"]) .customizable {
+  --radius: 2rem;
+}
+[data-stroke="0px"] {
+  --preview-stroke: 0px;
+}
+[data-stroke="0px"]
+  :is(
+    .border,
+    .border-x,
+    .border-y,
+    .border-t,
+    .border-r,
+    .border-b,
+    .border-l,
+    table tr,
+    table tfoot
+  ) {
+  border-width: 0;
+}
 [data-stroke="2px"] {
   --preview-stroke: 2px;
 }
@@ -284,6 +318,16 @@ body:has([data-radius="1rem"]) .customizable {
 }
 [data-shadow="none"] .preview-card {
   box-shadow: none;
+}
+[data-shadow="soft"] .preview-card {
+  box-shadow:
+    0 2px 5px -1px rgb(0 0 0 / 20%),
+    0 1px 2px rgb(0 0 0 / 12%);
+}
+.dark [data-shadow="soft"] .preview-card {
+  box-shadow:
+    0 2px 7px rgb(0 0 0 / 42%),
+    0 0 5px rgb(255 255 255 / 14%);
 }
 [data-shadow="raised"] .preview-card {
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);

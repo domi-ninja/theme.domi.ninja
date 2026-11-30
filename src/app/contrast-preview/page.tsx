@@ -60,7 +60,7 @@ export default function ContrastPreview() {
   const colors = buttonTextColors(request.config[request.mode]);
   return (
     <div
-      className="customizable bg-background p-4 text-foreground @container"
+      className="contrast-audit-surface customizable bg-background px-4 py-6 text-foreground @container"
       {...feedbackAttributes(request.config[request.mode])}
       data-primary-outline={appearance.primaryOutline}
       data-secondary-outline={appearance.secondaryOutline}
