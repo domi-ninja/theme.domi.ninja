@@ -23,7 +23,6 @@ import { cssToTheme } from "@/client/lib/theme-to-styles";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import {
   themeConfigAtom,
-  useEditThemeColor,
   useSetThemeConfig,
   useThemeConfig,
 } from "@/client/lib/use-theme-config";
@@ -228,7 +227,6 @@ const ThemeValue = ({
 
   const theme = useThemeConfig();
   const pickerId = useId();
-  const edit = useEditThemeColor();
   const setTheme = useSetAtom(themeConfigAtom);
   const store = useStore();
   if (!appTheme) return null;
@@ -243,12 +241,7 @@ const ThemeValue = ({
   function toggleLink() {
     if (!appTheme || !canLink(themeKey)) return;
     setTheme((current) => setColorLink(current, appTheme, themeKey, !linked));
-    if (
-      !linked &&
-      (themeKey === "primary" ||
-        themeKey === "secondary" ||
-        themeKey === "accent")
-    ) {
+    if (!linked) {
       const source = appTheme === "light" ? picksAtom : darkPicksAtom;
       const dest = appTheme === "light" ? darkPicksAtom : picksAtom;
       const selected = store.get(source)[themeKey];
@@ -265,14 +258,8 @@ const ThemeValue = ({
       <ColorPicker
         id={pickerId}
         color={color}
-        onColorChange={(color) => {
-          const hsl = color.hsl;
-          const h = Number(hsl.h.toFixed(2));
-          const s = Number(hsl.s.toFixed(2));
-          const l = Number(hsl.l.toFixed(2));
-
-          edit(themeKey, { h, s, l });
-        }}
+        themeKey={themeKey}
+        label={label}
       />
       <Label htmlFor={pickerId} className="min-w-0">
         {label}

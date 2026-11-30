@@ -1,5 +1,3 @@
-import { converter } from "culori";
-
 import {
   clampChannel,
   clampColor,
@@ -11,6 +9,7 @@ import {
   type OklchColor,
   type PickerMode,
 } from "./color";
+import { converter } from "culori";
 
 const toLch = converter("lch");
 const toHsl = converter("hsl");
@@ -31,8 +30,10 @@ export type PlaneRequest = {
   fixedValue: number;
 };
 
-export function pickerPlanes(mode: PickerMode): readonly PlaneMapping[] {
-  return mode === "RGB" ? mappings : [mappings[2], mappings[1], mappings[0]];
+export function pickerPlanes(mode: PickerMode) {
+  return mode === "RGB"
+    ? mappings
+    : ([mappings[2], mappings[1], mappings[0]] as const);
 }
 
 const coordinateCache = new WeakMap<
@@ -47,7 +48,12 @@ export const cssFunctions = {
   OKHCL: "oklch",
 } satisfies Record<PickerMode, string>;
 
-export type ChannelDef = { name: string; max: number; unit: string; step: number };
+export type ChannelDef = {
+  name: string;
+  max: number;
+  unit: string;
+  step: number;
+};
 
 export const channels = {
   RGB: [
@@ -147,7 +153,10 @@ export function clampCoordinates(
   ];
 }
 
-function calculateCoordinates(color: OklchColor, mode: PickerMode): Coordinates {
+function calculateCoordinates(
+  color: OklchColor,
+  mode: PickerMode,
+): Coordinates {
   if (mode === "OKHCL") return [color.h, color.c, color.l];
   if (mode === "HCL") {
     const c = toLch({ mode: "oklch", ...color });
@@ -185,5 +194,10 @@ export function fromCoordinates(
       : mode === "HSL"
         ? toOklch({ mode: "hsl", h: x, s: y / 100, l: z / 100 })
         : toOklch({ mode: "lch", h: x, c: y, l: z });
-  return clampColor({ l: c.l ?? 0, c: c.c ?? 0, h: c.h ?? 0, a });
+  return clampColor({
+    l: c.l ?? 0,
+    c: c.c ?? 0,
+    h: c.h ?? (mode === "RGB" ? 0 : x),
+    a,
+  });
 }

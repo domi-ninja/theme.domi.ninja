@@ -4,29 +4,15 @@ import { useId, useRef } from "react";
 
 import { Button } from "@/client/components/ui/button";
 import { cn } from "@/client/lib/cn";
-import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import {
   accentSeedAtom,
-  defaultConfig,
   secondarySeedAtom,
-  useActiveTheme,
-  useEditThemeColor,
-  useThemeConfig,
 } from "@/client/lib/use-theme-config";
-import {
-  darkPicksAtom,
-  panelsAtom,
-  picksAtom,
-  slotAtom,
-} from "@/client/lib/workspace-state";
-import { type Hsl } from "@/shared/theme-config";
-import { colorLinks } from "@/shared/theme-links";
+import { panelsAtom, slotAtom } from "@/client/lib/workspace-state";
 
 import {
   colorGamut,
   cssColor,
-  hslToOklch,
-  oklchToHsl,
   PICKER_MODES,
   round,
   sampleColor,
@@ -45,20 +31,16 @@ import {
   type Coordinates,
 } from "./picker-modes";
 import { usePlaneRenderer } from "./use-plane-renderer";
-import { useAtom, useSetAtom } from "jotai";
+import { useThemePickerColors } from "./use-theme-picker-colors";
+import { useAtom } from "jotai";
 import { ChevronDown, Plus, X } from "lucide-react";
 
 const slots = ["primary", "secondary", "accent"] as const;
 type ColorSlot = (typeof slots)[number];
 const labels = { primary: "Primary", secondary: "Secondary", accent: "Accent" };
 
-const hslKey = (hsl: Hsl) => `${hsl.h},${hsl.s},${hsl.l}`;
-
 export function OkhclThemePicker() {
-  const appTheme = useResolvedTheme();
-  const activeTheme = useActiveTheme();
-  const edit = useEditThemeColor();
-  const links = colorLinks(useThemeConfig());
+  const { theme, colorFor, changeColor } = useThemePickerColors();
   const [panels, setPanels] = useAtom(panelsAtom);
   const focusPanel = useRef<number | null>(null);
   const pickerGroupId = useId();
@@ -68,31 +50,12 @@ export function OkhclThemePicker() {
   const [accentSeed, setAccentSeed] = useAtom(accentSeedAtom);
   const seeds = { secondary: secondarySeed, accent: accentSeed };
   const seedSetters = { secondary: setSecondarySeed, accent: setAccentSeed };
-  // Keep the original wide-gamut pick while its sRGB theme token still matches.
-  const [picks, setPicks] = useAtom(
-    appTheme === "dark" ? darkPicksAtom : picksAtom,
-  );
-  const setOtherPicks = useSetAtom(
-    appTheme === "dark" ? picksAtom : darkPicksAtom,
-  );
-  const theme = activeTheme ?? defaultConfig.light;
   const selectedSlot = slot !== "primary" && !seeds[slot] ? "primary" : slot;
   const enabled = (name: ColorSlot) =>
     name === "primary" || seeds[name] !== null;
-  function slotColor(name: ColorSlot) {
-    const value = theme[name];
-    const pick = picks[name];
-    return pick?.key === hslKey(value) ? pick.color : hslToOklch(value);
-  }
-  const activeColor = slotColor(selectedSlot);
+  const activeColor = colorFor(selectedSlot);
   function handleColorChange(next: OklchColor) {
-    if (!appTheme) return;
-    const hsl = oklchToHsl(next);
-    const pick = { key: hslKey(hsl), color: next };
-    setPicks((prev) => ({ ...prev, [selectedSlot]: pick }));
-    if (links.includes(selectedSlot))
-      setOtherPicks((prev) => ({ ...prev, [selectedSlot]: pick }));
-    edit(selectedSlot, hsl);
+    changeColor(selectedSlot, next);
   }
 
   return (
@@ -138,7 +101,7 @@ export function OkhclThemePicker() {
                 Add {labels[name]} (optional)
               </Button>
             );
-          const fill = cssColor(slotColor(name));
+          const fill = cssColor(colorFor(name));
           return (
             <div
               key={name}

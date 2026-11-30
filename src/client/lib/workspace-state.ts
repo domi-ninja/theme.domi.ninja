@@ -96,7 +96,9 @@ export const panelsAtom = atom<z.infer<typeof picker>[]>([
 ]);
 export const slotAtom = atom<z.infer<typeof slot>>("primary");
 export const contrastWarningsOpenAtom = atom(false);
-const picks = z.record(slot, pick);
+const picks = z.record(ThemeConfigSchema.shape.light.keyof(), pick);
+export const compactPickerModeAtom =
+  atom<z.infer<typeof picker.shape.mode>>("RGB");
 export const picksAtom = atom<z.infer<typeof picks>>({});
 export const darkPicksAtom = atom<z.infer<typeof picks>>({});
 export const workspaceSchema = z.object({
@@ -108,6 +110,7 @@ export const workspaceSchema = z.object({
   selected: z.string().nullable(),
   secondary: ThemeConfigSchema.shape.light.shape.secondary.nullable(),
   accent: ThemeConfigSchema.shape.light.shape.accent.nullable(),
+  compactPickerMode: picker.shape.mode.default("RGB"),
   panels: z
     .array(picker)
     .refine((p) => new Set(p.map((x) => x.id)).size === p.length),
@@ -135,6 +138,7 @@ export const workspaceAtom = atom(
     secondary: get(secondarySeedAtom),
     accent: get(accentSeedAtom),
     panels: get(panelsAtom),
+    compactPickerMode: get(compactPickerModeAtom),
     slot: get(slotAtom),
     picks: get(picksAtom),
     darkPicks: get(darkPicksAtom),
@@ -149,6 +153,7 @@ export const workspaceAtom = atom(
     set(secondarySeedAtom, state.secondary);
     set(accentSeedAtom, state.accent);
     set(panelsAtom, state.panels);
+    set(compactPickerModeAtom, state.compactPickerMode);
     set(slotAtom, state.slot);
     set(picksAtom, state.picks);
     set(darkPicksAtom, state.darkPicks ?? state.picks);
