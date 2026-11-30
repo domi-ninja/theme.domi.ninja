@@ -227,3 +227,16 @@ test("an individually unlinked generated accent keeps one hue and can still be e
     result.light.accent,
   );
 });
+
+test("matching a generated dark accent to a green light accent keeps its text legible", (t) => {
+  t.mock.method(Math, "random", () => 0.56);
+  const theme = createThemeConfig();
+  theme.light.primary = { h: 90, s: 100, l: 50 };
+  theme.dark.primary = { h: 250, s: 100, l: 50 };
+  theme.linkPreferences = { accent: false };
+  const generated = generateStudioTheme(theme, "light", false, false, false);
+  for (const palette of [generated.light, generated.dark]) {
+    const ratio = contrastRatio(palette.accentForeground, palette.accent);
+    assert.ok(ratio >= 4.5, String(ratio));
+  }
+});

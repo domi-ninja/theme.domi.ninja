@@ -1,4 +1,9 @@
-import { repairInk, type Target } from "./contrast-audit";
+import {
+  assess,
+  paletteTargets,
+  repairInk,
+  type Target,
+} from "./contrast-audit";
 import {
   alignDestructiveWithPrimary,
   createThemeConfig,
@@ -167,6 +172,7 @@ function finishGeneration(
     : eligible.options.filter((k) => preferences?.[k] ?? defaults.includes(k));
   for (const key of linkedColors) generated[other][key] = generated[mode][key];
 
+  const matched = new Set<keyof Theme>();
   const matchCharts = chartKeys.some((k) => preferences?.[k] === false);
   for (const key of ThemeConfigSchema.shape.light.keyof().options) {
     // Primary and ring follow the chosen seed, including distinct per-mode picks.
@@ -183,6 +189,7 @@ function finishGeneration(
       !(matchCharts && chartKeys.some((k) => k === key))
     )
       continue;
+    matched.add(key);
     if (key === "destructive") {
       matchDestructiveHues(generated, mode);
     } else {
@@ -192,7 +199,21 @@ function finishGeneration(
       );
     }
   }
-  return { ...generated, linkedColors, linkPreferences: preferences };
+  const result = { ...generated, linkedColors, linkPreferences: preferences };
+  if (!matched.size) return result;
+  const audits = ([mode, other] as const).map((mode) => {
+    const targets = paletteTargets(result[mode]);
+    const failed = targets
+      .filter(
+        (t) =>
+          (matched.has(t.ink) ||
+            (t.surfaceToken && matched.has(t.surfaceToken))) &&
+          !assess(result[mode][t.ink], t).passes,
+      )
+      .map((target) => ({ target }));
+    return { mode, targets, failed };
+  });
+  return repairThemeContrast(result, audits, "all");
 }
 
 // Linked ink must satisfy both sets of surfaces. An unlinked repair only writes
@@ -204,6 +225,7 @@ export function repairThemeContrast(
     targets: Target[];
     failed: { target: Target }[];
   }[],
+  pace: "step" | "all" = "step",
 ) {
   const links = colorLinks(theme);
   let next = theme;
@@ -216,7 +238,7 @@ export function repairThemeContrast(
       const targets = (
         linked ? audits.flatMap((a) => a.targets) : audit.targets
       ).filter((t) => t.ink === ink);
-      const old = theme[audit.mode][ink];
+      const old = next[audit.mode][ink];
       const color = repairInk(
         old,
         targets,
@@ -229,9 +251,9 @@ export function repairThemeContrast(
           linkedColors: links,
           [mode]: { ...next[mode], [ink]: color },
         };
-        changed.add(mode);
+        if (pace === "step") changed.add(mode);
       }
-      break;
+      if (pace === "step") break;
     }
   }
   return next;
