@@ -337,6 +337,7 @@ body:has([data-radius="2rem"]) .customizable {
 [data-secondary-outline="true"]
   :is(
     .preview-secondary-button,
+    .preview-outline-button,
     .bg-secondary.text-secondary-foreground,
     .bg-success.text-success-foreground,
     .bg-warning.text-warning-foreground,

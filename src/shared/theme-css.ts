@@ -92,6 +92,9 @@ export const configToCss = (
   if (appearance.secondaryOutline)
     outlined.push(
       ':is(button, a, [data-slot="button"]).bg-secondary',
+      ':is(button, a, [data-slot="button"])[data-variant="outline"]',
+      ':is(button, a, [data-slot="button"]).border.bg-background.hover\\:bg-accent.hover\\:text-accent-foreground',
+      ".preview-outline-button",
       ...["secondary", "success", "warning", "info", "destructive"].map(
         (variant) => `.bg-${variant}.text-${variant}-foreground`,
       ),

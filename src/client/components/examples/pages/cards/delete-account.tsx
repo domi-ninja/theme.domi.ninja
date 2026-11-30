@@ -7,7 +7,6 @@
 import { useEffect } from "react";
 
 import { Alert } from "@/client/components/customizable/alert";
-import { Badge } from "@/client/components/customizable/badge";
 import { Button } from "@/client/components/customizable/button";
 import {
   Card,
@@ -76,19 +75,17 @@ export const DeleteAccount = () => {
             onSubmit={form.handleSubmit(() => {
               return;
             })}
-            className="flex flex-col gap-8 py-4"
+            className="grid gap-4 pt-4"
           >
             <FormField
               control={form.control}
               name="deleteConfirmation"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel className="block leading-normal">
                     Please type{" "}
-                    <Badge variant="outline" className="font-mono">
-                      delete my account
-                    </Badge>{" "}
-                    to confirm.
+                    <code className="font-mono">delete my account</code> to
+                    confirm.
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -101,7 +98,7 @@ export const DeleteAccount = () => {
               )}
             />
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 type="button"
