@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 import { workspaceAtom, workspaceSchema } from "@/client/lib/workspace-state";
@@ -34,29 +34,31 @@ function readWorkspace(hash: string) {
 
 export function WorkspaceUrl() {
   const store = useStore();
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  const selectedAppearance = useRef(theme);
+  useLayoutEffect(
+    function syncSelectedAppearance() {
+      selectedAppearance.current = theme;
+      window.dispatchEvent(new Event("studio:flush"));
+    },
+    [theme],
+  );
   const path = usePathname();
   useEffect(
     function syncWorkspaceUrl() {
       let restoring = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let previous = "";
-      let restoredAppearance: string | undefined;
       let lastWrite = 0;
       function flush() {
         clearTimeout(timer);
         timer = undefined;
         if (restoring || location.pathname !== path) return;
-        let appearance =
-          restoredAppearance ??
+        const appearance =
+          selectedAppearance.current ??
           (document.documentElement.classList.contains("dark")
             ? "dark"
             : "light");
-        try {
-          appearance = localStorage.getItem("theme") ?? appearance;
-        } catch {
-          /* Storage may be disabled. */
-        }
         const json = JSON.stringify({
           ...store.get(workspaceAtom),
           appearance,
@@ -84,7 +86,7 @@ export function WorkspaceUrl() {
         if (state) {
           restoring = true;
           store.set(workspaceAtom, state);
-          restoredAppearance = state.appearance;
+          selectedAppearance.current = state.appearance;
           setTheme(state.appearance);
           restoring = false;
         }
@@ -99,18 +101,12 @@ export function WorkspaceUrl() {
       }
       restore();
       const unsub = store.sub(workspaceAtom, schedule);
-      const observer = new MutationObserver(schedule);
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["class"],
-      });
       window.addEventListener("hashchange", restore);
       window.addEventListener("pagehide", flush);
       window.addEventListener("studio:flush", flush);
       document.addEventListener("visibilitychange", flush);
       return () => {
         unsub();
-        observer.disconnect();
         clearTimeout(timer);
         window.removeEventListener("hashchange", restore);
         window.removeEventListener("pagehide", flush);
