@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { contrastRatio } from "../src/shared/contrast-audit.ts";
+import {
+  assess,
+  contrastRatio,
+  paletteTargets,
+} from "../src/shared/contrast-audit.ts";
 import { createThemeConfig } from "../src/shared/create-theme-config.ts";
 import {
   canLink,
@@ -84,4 +88,33 @@ test("a dark-only warning repairs its own ink when unlinked and satisfies both s
   assert.deepEqual(linked.light[ink], linked.dark[ink]);
   for (const surface of [dark.surface, light.surface])
     assert.ok(contrastRatio(linked.light[ink], surface) >= 4.5);
+});
+
+test("stored destructive foregrounds settle independently on their page and card, preserving custom fills", () => {
+  const theme = createThemeConfig();
+  const ink = "destructiveForeground";
+  for (const mode of ["light", "dark"]) {
+    theme[mode][ink] = gray(48);
+    theme[mode].background = gray(mode === "light" ? 99 : 1);
+    theme[mode].card = gray(mode === "light" ? 78 : 32);
+    theme[mode].destructive = gray(mode === "light" ? 0 : 100);
+  }
+  const audit = (current) =>
+    ["light", "dark"].map((mode) => {
+      const targets = paletteTargets(current[mode]).filter(
+        (t) => t.ink === ink,
+      );
+      const failed = targets
+        .filter((t) => !assess(current[mode][ink], t).passes)
+        .map((target) => ({ target }));
+      return { mode, targets, failed };
+    });
+  const result = repairThemeContrast(theme, audit(theme));
+  for (const { mode, targets, failed } of audit(result)) {
+    assert.equal(targets.length, 2);
+    assert.equal(failed.length, 0);
+    assert.equal(result[mode].destructive, theme[mode].destructive);
+  }
+  assert.notDeepEqual(result.light[ink], result.dark[ink]);
+  assert.equal(repairThemeContrast(result, audit(result)), result);
 });

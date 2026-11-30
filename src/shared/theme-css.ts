@@ -1,4 +1,4 @@
-import { backfillCharts } from "@/shared/create-theme-config";
+import { backfillCharts, destructiveLabel } from "@/shared/create-theme-config";
 import {
   chartKeys,
   feedbackVariables,
@@ -72,7 +72,14 @@ export const configToCss = (
     })
     .join("\n");
 
-  const rules: string[] = [];
+  const onFill = (theme: Theme) => {
+    const ink = destructiveLabel(theme);
+    return ink === "foreground" ? "var(--destructive-foreground)" : ink;
+  };
+  const rules = [
+    ".text-destructive { color: var(--destructive-foreground); }",
+    ".bg-destructive.text-destructive-foreground { color: var(--destructive-on-fill); }",
+  ];
   if (appearance.borderWidth === "0px")
     rules.push(
       ":is(.border, .border-x, .border-y, .border-t, .border-r, .border-b, .border-l, table tr, table tfoot) { border-width: 0; }",
@@ -88,7 +95,7 @@ export const configToCss = (
       ...["secondary", "success", "warning", "info", "destructive"].map(
         (variant) => `.bg-${variant}.text-${variant}-foreground`,
       ),
-      '[role="alert"].text-destructive',
+      '[role="alert"]:is(.text-destructive, .text-destructive-foreground)',
       ':is([data-slot="button"], [data-slot="badge"], [data-slot="alert"], [data-slot="toast"]):is([data-variant="secondary"], [data-variant="success"], [data-variant="warning"], [data-variant="info"], [data-variant="destructive"])',
     );
   if (outlined.length)
@@ -115,10 +122,12 @@ ${feedbackUtilities}
 :root {
   --radius: ${appearance.radius};
 ${light}
+  --destructive-on-fill: ${onFill(lightTheme)};
 }
 
 .dark {
 ${dark}
+  --destructive-on-fill: ${onFill(darkTheme)};
 }
 ${rules.join("\n")}`;
 };

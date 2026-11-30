@@ -10,7 +10,10 @@ import {
 } from "@/client/lib/theme-to-styles";
 import { useActiveTheme } from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
-import { buttonTextColors } from "@/shared/create-theme-config";
+import {
+  buttonTextColors,
+  destructiveLabel,
+} from "@/shared/create-theme-config";
 
 import * as Portal from "@radix-ui/react-portal";
 import { useAtomValue } from "jotai";
@@ -35,6 +38,7 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
   return (
     <div
       {...feedbackAttributes(activeTheme)}
+      data-destructive-ink={destructiveLabel(activeTheme)}
       data-primary-outline={appearance.primaryOutline}
       data-secondary-outline={appearance.secondaryOutline}
       data-radius={appearance.radius}

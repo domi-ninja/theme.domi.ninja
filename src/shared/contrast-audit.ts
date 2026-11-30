@@ -16,7 +16,8 @@ export const textPairs = [
   ["primaryForeground", "primary"],
   ["secondaryForeground", "secondary"],
   ["accentForeground", "accent"],
-  ["destructiveForeground", "destructive"],
+  ["destructiveForeground", "background"],
+  ["destructiveForeground", "card"],
   ["successForeground", "success"],
   ["warningForeground", "warning"],
   ["infoForeground", "info"],
@@ -30,11 +31,17 @@ export function cssToHsl(value: string): Hsl | undefined {
   const c = hsl(value);
   if (c) return { h: c.h ?? 0, s: c.s * 100, l: c.l * 100 };
 }
-export type Target = { ink: Ink; surface: Hsl; ratio: number };
+export type Target = {
+  ink: Ink;
+  surface: Hsl;
+  surfaceToken?: keyof Theme;
+  ratio: number;
+};
 export function paletteTargets(theme: Theme): Target[] {
   return textPairs.map(([ink, bg]) => ({
     ink,
     surface: theme[bg],
+    surfaceToken: bg,
     ratio: 4.5,
   }));
 }

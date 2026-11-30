@@ -5,11 +5,12 @@ import {
   type Theme,
 } from "@/shared/theme-config";
 
+import { repairInk } from "./contrast-audit";
 import { Colord, extend } from "colord";
 import a11yPlugin from "colord/plugins/a11y";
 import harmoniesPlugin from "colord/plugins/harmonies";
 import mixPlugin from "colord/plugins/mix";
-import { clampChroma, converter, wcagContrast } from "culori";
+import { clampChroma, converter, wcagContrast, type Oklch } from "culori";
 
 extend([a11yPlugin, harmoniesPlugin, mixPlugin]);
 
@@ -271,54 +272,54 @@ export function buttonTextColors(
   return { link, filled };
 }
 
-function destructivePair(background: Hsl) {
-  const generated = createContrastHsl(background);
-  const foreground = { ...generated, l: Math.max(10, generated.l) };
-  if (contrast(background, foreground) >= 4.5)
-    return { background, foreground };
-  if (contrast(background, white) >= 4.5)
-    return { background, foreground: white };
-  // A brighter fill lets the dark label retain its minimum lightness.
-  const darkLabel = { ...foreground, l: 10 };
-  const adjusted = { ...background };
-  while (adjusted.l < 100 && contrast(adjusted, darkLabel) < 4.5) adjusted.l++;
-  return { background: adjusted, foreground: darkLabel };
+// Standalone error text follows the surfaces where forms and alerts appear.
+function destructiveText(background: Hsl, card: Hsl, hue: number): Hsl {
+  const dark = strongestInk(background) === "white";
+  const seed = { h: hue, s: 85, l: dark ? 73 : 36 };
+  return repairInk(
+    seed,
+    [background, card].map((surface) => ({
+      ink: "destructiveForeground",
+      surface,
+      ratio: 4.5,
+    })),
+    10,
+  );
 }
 
-// Adjust a conflicting danger token only when the primary is visibly red.
-function separateDanger(
-  primary: Hsl,
-  pair: ReturnType<typeof destructivePair>,
+export function destructiveLabel(
+  theme: Pick<Theme, "destructive" | "destructiveForeground">,
 ) {
-  const { background } = pair;
+  if (contrast(theme.destructive, theme.destructiveForeground) >= 4.5)
+    return "foreground";
+  if (contrast(theme.destructive, white) >= 4.5) return "white";
+  if (wcagContrast(css(theme.destructive), "#1a1a1a") >= 4.5) return "#1a1a1a";
+  return "black";
+}
+
+// Preserve vividness and separate the destructive fill from a red primary.
+function separateDanger(primary: Hsl, fill: Hsl): Hsl {
   const red = toOklch(css(primary));
   if (red.c < 0.025 || red.h === undefined || hueDistance(red.h, 20) > 32)
-    return pair;
+    return fill;
   const redHue = red.h;
-  const distinct = (fill: Hsl) => {
-    const candidate = toOklch(css(fill));
-    return (
-      candidate.h !== undefined &&
-      hueDistance(candidate.h, redHue) >= 30 &&
-      Math.abs(candidate.l - red.l) >= 0.18
-    );
-  };
-  if (distinct(background)) return pair;
+  const distinct = (candidate: Oklch) =>
+    candidate.h !== undefined &&
+    hueDistance(candidate.h, redHue) >= 30 &&
+    Math.abs(candidate.l - red.l) >= 0.18;
+  if (distinct(toOklch(css(fill)))) return fill;
   let fallback;
-  for (const h of [background.h, 334, 34, 320, 40]) {
-    for (const l of [background.l, 48, 38, 60, 32, 65, 26, 15, 78]) {
-      const candidate = destructivePair({
-        h,
-        l,
-        s: 100,
-      });
-      if (distinct(candidate.background)) {
-        if (toOklch(css(candidate.background)).c >= 0.15) return candidate;
+  for (const h of [fill.h, 334, 34, 320, 40]) {
+    for (const l of [fill.l, 48, 38, 60, 32, 65, 26, 15, 78]) {
+      const candidate = { h, l, s: 100 };
+      const color = toOklch(css(candidate));
+      if (distinct(color)) {
+        if (color.c >= 0.15) return candidate;
         fallback ??= candidate;
       }
     }
   }
-  return fallback ?? pair;
+  return fallback ?? fill;
 }
 
 export const createThemeConfig = (
@@ -409,17 +410,11 @@ export const createThemeConfig = (
   const accentDarkForeground = createContrastHsl(accentDark);
 
   const destructive = colordToHsl(createDestructive());
-  const destructiveLight = separateDanger(
-    primaryLight,
-    destructivePair(destructive),
-  );
-  const destructiveDark = separateDanger(
-    primaryDark,
-    destructivePair({
-      ...destructive,
-      l: faker.number.int({ min: 45, max: 60 }),
-    }),
-  );
+  const destructiveLight = separateDanger(primaryLight, destructive);
+  const destructiveDark = separateDanger(primaryDark, {
+    ...destructive,
+    l: faker.number.int({ min: 45, max: 60 }),
+  });
 
   const mutedBaseDeviations = {
     s: faker.number.int({ min: 5, max: 40 }),
@@ -499,8 +494,12 @@ export const createThemeConfig = (
       secondaryForeground: secondaryLightForeground,
       accent: accentLight,
       accentForeground: accentLightForeground,
-      destructive: destructiveLight.background,
-      destructiveForeground: destructiveLight.foreground,
+      destructive: destructiveLight,
+      destructiveForeground: destructiveText(
+        backgroundLight,
+        cardLight,
+        destructiveLight.h,
+      ),
       muted: mutedLight,
       mutedForeground: mutedForegroundLight,
       border: borderLight,
@@ -522,8 +521,12 @@ export const createThemeConfig = (
       secondaryForeground: secondaryDarkForeground,
       accent: accentDark,
       accentForeground: accentDarkForeground,
-      destructive: destructiveDark.background,
-      destructiveForeground: destructiveDark.foreground,
+      destructive: destructiveDark,
+      destructiveForeground: destructiveText(
+        backgroundDark,
+        cardDark,
+        destructiveDark.h,
+      ),
       muted: mutedDark,
       mutedForeground: mutedForegroundDark,
       border: borderDark,
@@ -580,17 +583,8 @@ function buildChartTheme(
 }
 
 export function alignDestructiveWithPrimary(theme: Theme): Theme {
-  const danger = separateDanger(theme.primary, {
-    background: theme.destructive,
-    foreground: theme.destructiveForeground,
-  });
-  return danger.background === theme.destructive
-    ? theme
-    : {
-        ...theme,
-        destructive: danger.background,
-        destructiveForeground: danger.foreground,
-      };
+  const destructive = separateDanger(theme.primary, theme.destructive);
+  return destructive === theme.destructive ? theme : { ...theme, destructive };
 }
 
 export function updateThemeSeed(

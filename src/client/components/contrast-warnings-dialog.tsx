@@ -106,11 +106,14 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
                 !issues.length && <p>No warnings.</p>}
               <ul className="grid gap-2 tabular-nums">
                 {paletteWarnings.map(({ target, ratio }) => (
-                  <li key={target.ink}>
+                  <li key={target.ink + ":" + target.surfaceToken}>
                     {target.ink
                       .replace(/Foreground$/, "")
                       .replace(/^./, (c) => c.toUpperCase())}{" "}
-                    text · Low contrast
+                    text
+                    {target.ink === "destructiveForeground" &&
+                      ` on ${target.surfaceToken}`}{" "}
+                    · Low contrast
                     {showDetails &&
                       ` · ${ratio.toFixed(2)}:1 (needs ${target.ratio}:1)`}
                   </li>

@@ -201,6 +201,27 @@ body:has([data-link-ink="white"]) .customizable {
   --link-ink: white;
 }
 
+[data-destructive-ink="foreground"],
+body:has([data-destructive-ink="foreground"]) .customizable {
+  --destructive-on-fill: hsl(var(--destructive-foreground));
+}
+[data-destructive-ink="white"],
+body:has([data-destructive-ink="white"]) .customizable {
+  --destructive-on-fill: white;
+}
+[data-destructive-ink="black"],
+body:has([data-destructive-ink="black"]) .customizable {
+  --destructive-on-fill: black;
+}
+[data-destructive-ink="#1a1a1a"],
+body:has([data-destructive-ink="#1a1a1a"]) .customizable {
+  --destructive-on-fill: #1a1a1a;
+}
+:is([data-destructive-ink], .customizable)
+  .bg-destructive.text-destructive-foreground {
+  color: var(--destructive-on-fill, hsl(var(--destructive-foreground)));
+}
+
 [data-primary-ink="primaryForeground"],
 body:has([data-primary-ink="primaryForeground"]) .customizable {
   --button-ink: hsl(var(--primary-foreground));
@@ -321,7 +342,7 @@ body:has([data-radius="2rem"]) .customizable {
     .bg-warning.text-warning-foreground,
     .bg-info.text-info-foreground,
     .bg-destructive.text-destructive-foreground,
-    [role="alert"].text-destructive
+    [role="alert"].text-destructive-foreground
   ) {
   border: var(--preview-stroke, 1px) solid hsl(var(--foreground));
 }

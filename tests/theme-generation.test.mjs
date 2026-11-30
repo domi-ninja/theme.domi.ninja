@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   buttonTextColors,
   createThemeConfig,
+  destructiveLabel,
   primaryForeground,
   updateThemeSeed,
 } from "../src/shared/create-theme-config.ts";
@@ -69,10 +70,16 @@ test("generated destructive fills and labels respect saturation, lightness and c
       assert.equal(theme.destructive.s, 100);
       assert.ok(converter("oklch")(css(theme.destructive)).c >= 0.15);
       assert.ok(theme.destructiveForeground.l >= 10);
+      for (const surface of [theme.background, theme.card]) {
+        assert.ok(
+          wcagContrast(css(surface), css(theme.destructiveForeground)) >= 4.5,
+        );
+      }
+      const label = destructiveLabel(theme);
       assert.ok(
         wcagContrast(
           css(theme.destructive),
-          css(theme.destructiveForeground),
+          label === "foreground" ? css(theme.destructiveForeground) : label,
         ) >= 4.5,
       );
     }
@@ -152,4 +159,17 @@ test("danger separates from visible red primaries after generation and live edit
         }
       }
     }
+});
+
+test("a red primary edit can separate the destructive fill without replacing custom error text", () => {
+  const primary = { h: 0, s: 100, l: 50 };
+  const errorInk = { h: 352, s: 80, l: 28 };
+  const theme = {
+    ...createThemeConfig().light,
+    destructive: primary,
+    destructiveForeground: errorInk,
+  };
+  const next = updateThemeSeed(theme, "primary", primary);
+  assert.notDeepEqual(next.destructive, primary);
+  assert.equal(next.destructiveForeground, errorInk);
 });

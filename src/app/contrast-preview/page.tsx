@@ -9,7 +9,10 @@ import { useRenderedContrast } from "@/client/lib/rendered-contrast";
 import { feedbackAttributes } from "@/client/lib/theme-to-styles";
 import { themeConfigAtom } from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
-import { buttonTextColors } from "@/shared/create-theme-config";
+import {
+  buttonTextColors,
+  destructiveLabel,
+} from "@/shared/create-theme-config";
 
 import { useStore } from "jotai";
 
@@ -62,6 +65,7 @@ export default function ContrastPreview() {
     <div
       className="contrast-audit-surface customizable bg-background px-4 py-6 text-foreground @container"
       {...feedbackAttributes(request.config[request.mode])}
+      data-destructive-ink={destructiveLabel(request.config[request.mode])}
       data-primary-outline={appearance.primaryOutline}
       data-secondary-outline={appearance.secondaryOutline}
       data-radius={appearance.radius}

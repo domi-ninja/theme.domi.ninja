@@ -16,7 +16,7 @@ const buttonVariants = cva(
         warning: "bg-warning text-warning-foreground hover:shadow-inner",
         info: "bg-info text-info-foreground hover:shadow-inner",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-destructive text-destructive-foreground hover:shadow-inner",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:

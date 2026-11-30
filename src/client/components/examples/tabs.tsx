@@ -89,7 +89,7 @@ export function TabsDemo() {
                 {invalidUsername && (
                   <p
                     id="username-error"
-                    className="text-sm text-card-foreground"
+                    className="text-sm text-destructive-foreground"
                   >
                     Invalid username. Use letters, numbers, or underscores, with
                     an optional @ at the start.
