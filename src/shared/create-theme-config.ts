@@ -3,6 +3,7 @@ import {
   type ChartKeys,
   type Hsl,
   type Theme,
+  type ThemeConfig,
 } from "@/shared/theme-config";
 
 import { repairInk } from "./contrast-audit";
@@ -10,7 +11,13 @@ import { Colord, extend } from "colord";
 import a11yPlugin from "colord/plugins/a11y";
 import harmoniesPlugin from "colord/plugins/harmonies";
 import mixPlugin from "colord/plugins/mix";
-import { clampChroma, converter, wcagContrast, type Oklch } from "culori";
+import {
+  clampChroma,
+  converter,
+  displayable,
+  wcagContrast,
+  type Oklch,
+} from "culori";
 
 extend([a11yPlugin, harmoniesPlugin, mixPlugin]);
 
@@ -250,6 +257,25 @@ function contrast(a: Hsl, b: Hsl) {
   return wcagContrast(css(a), css(b));
 }
 
+// A neutral has no rendered hue. Keep its picker hue without tinting it.
+export function matchGeneratedHue(source: Hsl, target: Hsl): [Hsl, Hsl] {
+  const a = toOklch(css(source));
+  const b = toOklch(css(target));
+  // Matrix round-off can give gray a tiny chroma and an arbitrary hue.
+  const h =
+    (a.c > 1e-7 ? a.h : undefined) ??
+    (b.c > 1e-7 ? b.h : undefined) ??
+    source.h;
+  function atHue(original: Hsl, color: Oklch) {
+    if (color.c <= 1e-7 || color.h === undefined)
+      return { h, s: 0, l: original.l };
+    return hueDistance(h, color.h) < 1e-7
+      ? original
+      : inGamutHsl({ ...color, h });
+  }
+  return [atHue(source, a), atHue(target, b)];
+}
+
 function strongestInk(background: Hsl) {
   return contrast(background, white) >= contrast(background, black)
     ? "white"
@@ -315,11 +341,70 @@ export function destructiveLabel(
   return "black";
 }
 
+function visibleRed(primary: Hsl) {
+  const red = toOklch(css(primary));
+  return red.c >= 0.025 && red.h !== undefined && hueDistance(red.h, 20) <= 32
+    ? { h: red.h, l: red.l }
+    : undefined;
+}
+
+// The destructive fill sits on the sRGB gamut boundary (100% HSL saturation).
+// Find that boundary without moving the chosen OKLCH hue or lightness.
+function saturatedDanger(l: number, h: number): Hsl {
+  let lo = 0,
+    hi = 0.4;
+  for (let i = 0; i < 32; i++) {
+    const c = (lo + hi) / 2;
+    if (displayable({ mode: "oklch", l, c, h })) lo = c;
+    else hi = c;
+  }
+  const fill = inGamutHsl({ mode: "oklch", l, c: lo, h });
+  return { ...fill, s: 100 };
+}
+
+export function matchDestructiveHues(
+  theme: ThemeConfig,
+  mode: keyof ThemeConfig,
+) {
+  const other = mode === "light" ? "dark" : "light";
+  const source = toOklch(css(theme[mode].destructive));
+  const target = toOklch(css(theme[other].destructive));
+  const reds = {
+    light: visibleRed(theme.light.primary),
+    dark: visibleRed(theme.dark.primary),
+  };
+  function fillAtHue(palette: keyof ThemeConfig, h: number) {
+    const original = theme[palette].destructive;
+    const color = toOklch(css(original));
+    const red = reds[palette];
+    for (const l of [color.l, 0.6, 0.7, 0.45, 0.8, 0.38, 0.32, 0.75]) {
+      if (red && Math.abs(l - red.l) < 0.18) continue;
+      const fill =
+        l === color.l && color.h === h ? original : saturatedDanger(l, h);
+      if (toOklch(css(fill)).c >= 0.15) return fill;
+    }
+  }
+  // These red, pink and orange alternatives also cover independently picked red primaries.
+  for (const h of [source.h, target.h, 350, 330, 320, 60, 75, 310]) {
+    if (
+      h === undefined ||
+      [reds.light, reds.dark].some((red) => red && hueDistance(red.h, h) < 30)
+    )
+      continue;
+    const light = fillAtHue("light", h),
+      dark = fillAtHue("dark", h);
+    if (light && dark) {
+      theme.light.destructive = light;
+      theme.dark.destructive = dark;
+      return;
+    }
+  }
+}
+
 // Preserve vividness and separate the destructive fill from a red primary.
 function separateDanger(primary: Hsl, fill: Hsl): Hsl {
-  const red = toOklch(css(primary));
-  if (red.c < 0.025 || red.h === undefined || hueDistance(red.h, 20) > 32)
-    return fill;
+  const red = visibleRed(primary);
+  if (!red) return fill;
   const redHue = red.h;
   const distinct = (candidate: Oklch) =>
     candidate.h !== undefined &&

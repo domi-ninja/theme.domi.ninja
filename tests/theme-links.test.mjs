@@ -148,3 +148,82 @@ test("generating a linked automatic accent from dark mode uses the light tint an
     generated.dark.accent,
   );
 });
+
+test("unlinked generation matches OKHCL hue per token and preserves picked seeds in both modes", (t) => {
+  const convert = converter("oklch");
+  const polar = (v) =>
+    convert({ mode: "hsl", h: v.h, s: v.s / 100, l: v.l / 100 });
+  const gap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  const start = createThemeConfig();
+  start.light.primary = { h: 0, s: 100, l: 55 };
+  start.dark.primary = { h: 340, s: 91, l: 40 };
+  start.light.secondary = { h: 170, s: 76, l: 70 };
+  start.dark.secondary = { h: 260, s: 58, l: 28 };
+  start.light.accent = { h: 150, s: 65, l: 46 };
+  start.dark.accent = { h: 32, s: 72, l: 49 };
+  const random = t.mock.method(Math, "random");
+  for (const roll of [0, 0.12, 0.32, 0.56, 0.8, 0.99]) {
+    random.mock.mockImplementation(() => roll);
+    for (const mode of ["light", "dark"])
+      for (const pinned of [true, false]) {
+        const result = generateStudioTheme(start, mode, pinned, pinned, true);
+        assert.deepEqual(result.linkedColors, []);
+        for (const key of Object.keys(result.light)) {
+          if (
+            key === "primary" ||
+            key === "ring" ||
+            (pinned && (key === "accent" || key === "secondary"))
+          ) {
+            for (const m of ["light", "dark"])
+              assert.deepEqual(
+                result[m][key],
+                start[m][key === "ring" ? "primary" : key],
+              );
+            continue;
+          }
+          const light = result.light[key],
+            dark = result.dark[key];
+          const a = polar(light),
+            b = polar(dark);
+          assert.ok(gap(a.h ?? light.h, b.h ?? dark.h) < 0.001, key);
+        }
+        assert.ok(
+          Math.abs(
+            polar(result.light.background).l - polar(result.dark.background).l,
+          ) > 0.7,
+        );
+        if (!pinned) assert.ok(polar(result.light.accent).l >= 0.86 - 1e-6);
+        for (const m of ["light", "dark"]) {
+          const danger = polar(result[m].destructive),
+            red = polar(result[m].primary);
+          assert.equal(result[m].destructive.s, 100);
+          assert.ok(
+            danger.c >= 0.15 &&
+              gap(danger.h, red.h) >= 30 &&
+              Math.abs(danger.l - red.l) >= 0.18,
+          );
+        }
+      }
+  }
+});
+
+test("an individually unlinked generated accent keeps one hue and can still be edited separately", (t) => {
+  t.mock.method(Math, "random", () => 0.8);
+  const start = setColorLink(
+    createThemeConfig({ h: 310, s: 70, l: 48 }),
+    "dark",
+    "accent",
+    false,
+  );
+  const result = generateStudioTheme(start, "light", false, false, false);
+  const hue = (v) =>
+    converter("oklch")({ mode: "hsl", h: v.h, s: v.s / 100, l: v.l / 100 }).h;
+  assert.ok(
+    Math.abs(hue(result.light.accent) - hue(result.dark.accent)) < 0.001,
+  );
+  assert.notDeepEqual(result.light.accent, result.dark.accent);
+  assert.deepEqual(
+    editColor(result, "dark", "accent", gray(35)).light.accent,
+    result.light.accent,
+  );
+});

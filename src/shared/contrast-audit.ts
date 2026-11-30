@@ -53,22 +53,24 @@ export function assess(color: Hsl, target: Target) {
 // every surface sharing this foreground. If impossible, retain the best score.
 export function repairInk(current: Hsl, targets: Target[], floor = 0) {
   const base = oklch(css(current));
+  const hue = base.c > 1e-7 ? (base.h ?? current.h) : current.h;
   function score(c: Hsl) {
     return targets.reduce(
       (minimum, t) => Math.min(minimum, contrastRatio(c, t.surface) / t.ratio),
       1,
     );
   }
-  let best = current.l < floor ? { ...current, l: floor } : current,
-    bestScore = score(best),
+  let best = current,
+    bestScore = current.l < floor ? -1 : score(current),
     distance = 0;
   if (bestScore === 1) return best;
   for (let i = 0; i <= 100; i++) {
     const l = i / 100;
     const c = hsl(clampChroma({ ...base, l }, "oklch", "rgb"));
+    const neutral = base.c <= 1e-7 || c.s < 1e-7 || l === 0 || l === 1;
     const candidate = {
-      h: c.h ?? 0,
-      s: Math.max(0, Math.min(100, c.s * 100)),
+      h: neutral ? hue : (c.h ?? hue),
+      s: neutral ? 0 : Math.max(0, Math.min(100, c.s * 100)),
       l: Math.max(0, Math.min(100, c.l * 100)),
     };
     if (candidate.l + 1e-7 < floor) continue;

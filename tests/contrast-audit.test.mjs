@@ -21,6 +21,14 @@ test("OKLCH repairs pass WCAG across both polarities, at every gray lightness", 
   }
 });
 
+test("contrast repairs preserve the picker hue of neutral ink", () => {
+  const target = { ink: "foreground", surface: gray(100), ratio: 4.5 };
+  const repaired = repairInk({ h: 281, s: 0, l: 95 }, [target]);
+  assert.ok(assess(repaired, target).passes);
+  assert.equal(repaired.s, 0);
+  assert.equal(repaired.h, 281);
+});
+
 test("repairs honor the destructive text lightness floor even when black passes", () => {
   assert.ok(
     repairInk(

@@ -2,6 +2,8 @@ import { repairInk, type Target } from "./contrast-audit";
 import {
   alignDestructiveWithPrimary,
   createThemeConfig,
+  matchDestructiveHues,
+  matchGeneratedHue,
   updateThemeSeed,
 } from "./create-theme-config";
 import {
@@ -112,11 +114,45 @@ export function generateStudioTheme(
   ) {
     generated[other] = generate(current[other])[other];
   }
+  return finishGeneration(
+    generated,
+    mode,
+    current.linkPreferences,
+    secondaryPinned,
+    accentPinned,
+    unlinkAll,
+  );
+}
+
+export function randomStudioTheme(
+  mode: Mode,
+  unlinkAll: boolean,
+  preferences: StudioTheme["linkPreferences"],
+) {
+  return finishGeneration(
+    createThemeConfig(),
+    mode,
+    preferences,
+    false,
+    false,
+    unlinkAll,
+  );
+}
+
+function finishGeneration(
+  generated: ThemeConfig,
+  mode: Mode,
+  preferences: StudioTheme["linkPreferences"],
+  secondaryPinned: boolean,
+  accentPinned: boolean,
+  unlinkAll: boolean,
+): StudioTheme {
+  const other = otherMode(mode);
   // A shared automatic accent must meet the light-mode floor from either editor.
   if (
     !unlinkAll &&
     !accentPinned &&
-    current.linkPreferences?.accent &&
+    preferences?.accent &&
     !sameColor(generated.light.accent, generated.dark.accent)
   ) {
     generated.dark = updateThemeSeed(
@@ -128,15 +164,35 @@ export function generateStudioTheme(
   const defaults = colorLinks(generated);
   const linkedColors = unlinkAll
     ? []
-    : eligible.options.filter(
-        (k) => current.linkPreferences?.[k] ?? defaults.includes(k),
-      );
+    : eligible.options.filter((k) => preferences?.[k] ?? defaults.includes(k));
   for (const key of linkedColors) generated[other][key] = generated[mode][key];
-  return {
-    ...generated,
-    linkedColors,
-    linkPreferences: current.linkPreferences,
-  };
+
+  const matchCharts = chartKeys.some((k) => preferences?.[k] === false);
+  for (const key of ThemeConfigSchema.shape.light.keyof().options) {
+    // Primary and ring follow the chosen seed, including distinct per-mode picks.
+    if (
+      key === "primary" ||
+      key === "ring" ||
+      (key === "secondary" && secondaryPinned) ||
+      (key === "accent" && accentPinned)
+    )
+      continue;
+    if (
+      !unlinkAll &&
+      !(canLink(key) && preferences?.[key] === false) &&
+      !(matchCharts && chartKeys.some((k) => k === key))
+    )
+      continue;
+    if (key === "destructive") {
+      matchDestructiveHues(generated, mode);
+    } else {
+      [generated[mode][key], generated[other][key]] = matchGeneratedHue(
+        generated[mode][key],
+        generated[other][key],
+      );
+    }
+  }
+  return { ...generated, linkedColors, linkPreferences: preferences };
 }
 
 // Linked ink must satisfy both sets of surfaces. An unlinked repair only writes
