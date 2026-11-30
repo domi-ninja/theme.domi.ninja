@@ -56,6 +56,8 @@ export function OkhclThemePicker() {
     { id: 1, mode: "RGB" },
   ]);
   const nextPanelId = useRef(2);
+  const pickerGroupId = useId();
+  const addPickerButton = useRef<HTMLButtonElement>(null);
   const [slot, setSlot] = useState<ColorSlot>("primary");
   const [secondarySeed, setSecondarySeed] = useAtom(secondarySeedAtom);
   const useSecondary = secondarySeed !== null;
@@ -170,6 +172,7 @@ export function OkhclThemePicker() {
           </p>
         </div>
         <Button
+          ref={addPickerButton}
           variant="outline"
           onClick={() => {
             const mode =
@@ -293,10 +296,11 @@ export function OkhclThemePicker() {
         ))}
       </div>
       <div className="grid min-w-0 auto-cols-[minmax(10rem,1fr)] grid-flow-col items-start gap-3 overflow-x-auto p-1">
-        {panels.map((panel) => (
+        {panels.map((panel, index) => (
           <PickerPanel
             key={panel.id}
             mode={panel.mode}
+            selectId={`${pickerGroupId}-${panel.id}`}
             focusOnMount={panel.id >= 2}
             activeColor={activeColor}
             handleColorChange={handleColorChange}
@@ -305,7 +309,14 @@ export function OkhclThemePicker() {
                 panels.map((p) => (p.id === panel.id ? { ...p, mode } : p)),
               )
             }
-            onClose={() => setPanels(panels.filter((p) => p.id !== panel.id))}
+            onClose={() => {
+              const neighbor = panels[index + 1] ?? panels[index - 1];
+              const target = neighbor
+                ? document.getElementById(`${pickerGroupId}-${neighbor.id}`)
+                : addPickerButton.current;
+              target?.focus();
+              setPanels(panels.filter((p) => p.id !== panel.id));
+            }}
           />
         ))}
       </div>
@@ -315,6 +326,7 @@ export function OkhclThemePicker() {
 
 function PickerPanel({
   mode,
+  selectId,
   focusOnMount,
   activeColor,
   handleColorChange,
@@ -322,6 +334,7 @@ function PickerPanel({
   onClose,
 }: {
   mode: PickerMode;
+  selectId: string;
   focusOnMount: boolean;
   activeColor: OklchColor;
   handleColorChange: (color: OklchColor) => void;
@@ -428,6 +441,7 @@ function PickerPanel({
     >
       <div className="flex items-center justify-between">
         <select
+          id={selectId}
           autoFocus={focusOnMount}
           aria-label="Picker type"
           className="rounded border bg-background px-2 py-1 text-sm"
