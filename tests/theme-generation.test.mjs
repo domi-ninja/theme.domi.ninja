@@ -12,6 +12,23 @@ import { converter, wcagContrast } from "culori";
 
 const css = ({ h, s, l }) => ({ mode: "hsl", h, s: s / 100, l: l / 100 });
 
+test("generated input borders are darker than dividers and distinct from their card", (t) => {
+  const random = t.mock.method(Math, "random");
+  for (const roll of [0, 0.5, 0.999]) {
+    random.mock.mockImplementation(() => roll);
+    for (const h of [0, 60, 120, 240]) {
+      const { light, dark } = createThemeConfig({ h, s: 80, l: 50 });
+      assert.ok(wcagContrast(css(light.card), css(light.input)) > 2);
+      for (const palette of [light, dark]) {
+        assert.ok(palette.input.l < palette.border.l);
+        assert.equal(palette.input.h, palette.border.h);
+        assert.equal(palette.input.s, palette.border.s);
+      }
+      assert.ok(dark.input.l > dark.card.l);
+    }
+  }
+});
+
 test("primary labels reach 7:1 or the best achievable contrast for the chosen fill", () => {
   for (const h of [0, 60, 120, 180, 240, 300]) {
     for (const s of [0, 50, 100]) {

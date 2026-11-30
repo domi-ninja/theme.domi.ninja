@@ -553,20 +553,20 @@ export const createThemeConfig = (
     l: 75 - mutedForegroundBaseDeviations.l,
   };
 
-  const inputBaseDeviations = {
+  const borderDeviations = {
     s: faker.number.int({ min: 2, max: 15 }),
     l: faker.number.int({ min: 5, max: 10 }),
   };
 
   const borderLight = {
     h: backgroundLight.h,
-    s: inputBaseDeviations.s,
-    l: backgroundLight.l - inputBaseDeviations.l,
+    s: borderDeviations.s,
+    l: backgroundLight.l - borderDeviations.l,
   };
 
   const borderDark = {
     h: backgroundDark.h,
-    s: inputBaseDeviations.s,
+    s: borderDeviations.s,
     l: faker.number.int({ min: 10, max: 15 }),
   };
 
@@ -606,7 +606,7 @@ export const createThemeConfig = (
       muted: mutedLight,
       mutedForeground: mutedForegroundLight,
       border: borderLight,
-      input: borderLight,
+      input: { ...borderLight, l: borderLight.l - 34 },
       ring: primaryLight,
       ...chartLight,
     },
@@ -633,7 +633,7 @@ export const createThemeConfig = (
       muted: mutedDark,
       mutedForeground: mutedForegroundDark,
       border: borderDark,
-      input: borderDark,
+      input: { ...borderDark, l: borderDark.l - 2 },
       ring: primaryDark,
       ...chartDark,
     },
