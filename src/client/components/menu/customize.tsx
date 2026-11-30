@@ -22,13 +22,16 @@ import { isMac } from "@/client/lib/is-mac";
 import { cssToTheme } from "@/client/lib/theme-to-styles";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import {
+  secondarySeedAtom,
   useActiveTheme,
+  useGenerateTheme,
   useSetThemeConfig,
 } from "@/client/lib/use-theme-config";
-import { createThemeConfig } from "@/shared/create-theme-config";
+import { primaryForeground } from "@/shared/create-theme-config";
 import { type Theme } from "@/shared/theme-config";
 
 import { useIsMobile } from "@jlns/hooks";
+import { useAtomValue, useSetAtom } from "jotai";
 import { RemoveScroll } from "react-remove-scroll";
 import { toast } from "sonner";
 
@@ -81,7 +84,11 @@ export const CustomizeThemePanel = ({
           Customize Theme
         </p>
       </div>
-      <div className={compact ? "flex justify-start pb-3" : "flex justify-center py-4"}>
+      <div
+        className={
+          compact ? "flex justify-start pb-3" : "flex justify-center py-4"
+        }
+      >
         <ThemeSwitch />
       </div>
 
@@ -212,6 +219,7 @@ const ThemeValue = ({
   const appTheme = useResolvedTheme();
 
   const activeTheme = useActiveTheme();
+  const setSecondarySeed = useSetAtom(secondarySeedAtom);
   const setConfig = useSetThemeConfig();
 
   if (!activeTheme) return null;
@@ -224,8 +232,12 @@ const ThemeValue = ({
   ) => {
     if (!appTheme) return;
 
+    if (key === "secondary") setSecondarySeed(value);
     const newActiveThemeConfig = {
       ...activeTheme,
+      ...(key === "primary"
+        ? { primaryForeground: primaryForeground(value) }
+        : {}),
       [key]: value,
     };
 
@@ -319,7 +331,8 @@ const PasteTheme = () => {
 
 const GenerateTheme = () => {
   const theme = useActiveTheme();
-  const setThemeConfig = useSetThemeConfig();
+  const generate = useGenerateTheme();
+  const secondary = useAtomValue(secondarySeedAtom);
 
   if (!theme) return null;
 
@@ -327,16 +340,13 @@ const GenerateTheme = () => {
     <div className="border border-dotted px-2 py-4">
       <p className="text-sm font-medium">Generate theme</p>
       <p className="text-xs text-muted-foreground">
-        Based on the primary color
+        {secondary
+          ? "Based on the primary and secondary colors"
+          : "Based on the primary color"}
       </p>
       <div className="flex items-center justify-between gap-1 py-2">
         <ThemeValue label="Primary" themeKey="primary" />
-        <Button
-          className="h-auto px-4 py-1 text-sm"
-          onClick={() => {
-            setThemeConfig(createThemeConfig(theme.primary));
-          }}
-        >
+        <Button className="h-auto px-4 py-1 text-sm" onClick={generate}>
           Generate
         </Button>
       </div>

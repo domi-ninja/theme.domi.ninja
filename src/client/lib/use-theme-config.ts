@@ -2,7 +2,7 @@
 
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { createThemeConfig } from "@/shared/create-theme-config";
-import { type ThemeConfig } from "@/shared/theme-config";
+import { type Hsl, type ThemeConfig } from "@/shared/theme-config";
 
 import { atom, useAtomValue, useSetAtom } from "jotai";
 
@@ -101,3 +101,15 @@ export const useActiveTheme = () => {
 
   return config[appTheme];
 };
+
+export const secondarySeedAtom = atom<Hsl | null>(null);
+
+export function useGenerateTheme() {
+  const theme = useActiveTheme();
+  const secondary = useAtomValue(secondarySeedAtom);
+  const setTheme = useSetThemeConfig();
+  return () => {
+    if (theme)
+      setTheme(createThemeConfig(theme.primary, secondary ?? undefined));
+  };
+}

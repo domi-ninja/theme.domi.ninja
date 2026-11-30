@@ -1,10 +1,12 @@
-import { ChartKeys, type Hsl, type Theme } from "@/shared/theme-config";
+import type { ChartKeys, Hsl, Theme } from "@/shared/theme-config";
 
 import { Colord, extend } from "colord";
 import a11yPlugin from "colord/plugins/a11y";
 import harmoniesPlugin from "colord/plugins/harmonies";
+import mixPlugin from "colord/plugins/mix";
+import { wcagContrast } from "culori";
 
-extend([a11yPlugin, harmoniesPlugin]);
+extend([a11yPlugin, harmoniesPlugin, mixPlugin]);
 
 const faker = {
   number: {
@@ -208,27 +210,38 @@ export const createContrastHsl = (color: Hsl): Hsl => {
   return colordToHsl(createContrast(new Colord(color)));
 };
 
-export const createThemeConfig = (
-  primaryColor?: Hsl,
-  secondaryColor?: Hsl,
-) => {
+// Prefer white labels. On lighter fills, choose the lightest neutral that passes AA.
+export function primaryForeground(background: Hsl): Hsl {
+  const base = {
+    mode: "hsl",
+    h: background.h,
+    s: background.s / 100,
+    l: background.l / 100,
+  } as const;
+  for (let lightness = 100; lightness > 0; lightness--) {
+    if (
+      wcagContrast(base, { mode: "hsl", h: 0, s: 0, l: lightness / 100 }) >= 4.5
+    ) {
+      return { h: 0, s: 0, l: lightness };
+    }
+  }
+  return { h: 0, s: 0, l: 0 };
+}
+
+export const createThemeConfig = (primaryColor?: Hsl, secondaryColor?: Hsl) => {
   const primaryBase = new Colord(primaryColor ?? createPrimaryColor());
 
-  const primaryLightColord = primaryBase;
-  const primaryDarkColord = primaryBase;
-
-  const primaryLight = colordToHsl(primaryLightColord);
-  const primaryDark = colordToHsl(primaryDarkColord);
-  const primaryLightForeground = colordToHsl(
-    createContrast(primaryLightColord),
-  );
-  const primaryDarkForeground = colordToHsl(createContrast(primaryDarkColord));
-
-  const backgroundDark = createBackgroundDark(primaryBase.hue());
-  const backgroundLight = createBackgroundLight(primaryBase.hue());
-
-  const foregroundDark = createForegroundDark(primaryBase.hue());
-  const foregroundLight = createForegroundLight(primaryBase.hue());
+  const primaryLight = primaryColor ?? colordToHsl(primaryBase);
+  const primaryDark = primaryLight;
+  const primaryLightForeground = primaryForeground(primaryLight);
+  const primaryDarkForeground = primaryLightForeground;
+  const harmonyBase = secondaryColor
+    ? primaryBase.mix(secondaryColor, 0.5)
+    : primaryBase;
+  const backgroundDark = createBackgroundDark(harmonyBase.hue());
+  const backgroundLight = createBackgroundLight(harmonyBase.hue());
+  const foregroundDark = createForegroundDark(harmonyBase.hue());
+  const foregroundLight = createForegroundLight(harmonyBase.hue());
 
   const cardBoolean = faker.datatype.boolean();
 
@@ -266,7 +279,7 @@ export const createThemeConfig = (
   const shouldMatch = faker.datatype.boolean();
 
   const lightHarmonies = createColorHarmony(
-    primaryLightColord,
+    harmonyBase,
     harmonyMode,
     shouldMatch,
     false,
@@ -274,9 +287,8 @@ export const createThemeConfig = (
 
   const secondaryOverride = secondaryColor ? new Colord(secondaryColor) : null;
 
-  const secondaryLight = colordToHsl(
-    secondaryOverride ?? lightHarmonies.secondary,
-  );
+  const secondaryLight =
+    secondaryColor ?? colordToHsl(lightHarmonies.secondary);
   const secondaryLightForeground = colordToHsl(
     createContrast(secondaryOverride ?? lightHarmonies.secondary),
   );
@@ -287,15 +299,13 @@ export const createThemeConfig = (
   );
 
   const darkHarmonies = createColorHarmony(
-    primaryDarkColord,
+    harmonyBase,
     harmonyMode,
     shouldMatch,
     true,
   );
 
-  const secondaryDark = colordToHsl(
-    secondaryOverride ?? darkHarmonies.secondary,
-  );
+  const secondaryDark = secondaryColor ?? colordToHsl(darkHarmonies.secondary);
   const secondaryDarkForeground = colordToHsl(
     createContrast(secondaryOverride ?? darkHarmonies.secondary),
   );

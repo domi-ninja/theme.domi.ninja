@@ -70,11 +70,11 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
             mobileTab === "colors" ? "block" : "hidden",
           )}
         >
-          <div className="grid grid-cols-1 gap-6 p-4 pb-32 xl:grid-cols-[minmax(0,1fr)_248px] xl:gap-5 xl:p-5 xl:pb-32">
+          <div className="grid grid-cols-1 gap-6 p-4 pb-32 min-[1800px]:grid-cols-[minmax(0,1fr)_248px] xl:gap-5 xl:p-5 xl:pb-32">
             <div className="min-w-0">
               <OkhclThemePicker />
             </div>
-            <div className="min-w-0 border-t border-border pt-6 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+            <div className="min-w-0 border-t border-border pt-6 min-[1800px]:border-l min-[1800px]:border-t-0 min-[1800px]:pl-5 min-[1800px]:pt-0">
               <CustomizeThemePanel compact />
             </div>
           </div>

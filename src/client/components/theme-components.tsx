@@ -7,9 +7,11 @@ import {
   TabsTrigger,
 } from "@/client/components/ui/tabs";
 
+import { PreviewContrast } from "./preview-contrast";
+
 export const ThemeComponents = () => {
   return (
-    <>
+    <PreviewContrast>
       <Tabs defaultValue="components">
         <TabsList className="mb-10 grid w-full grid-cols-2">
           <TabsTrigger value="components">Components</TabsTrigger>
@@ -22,6 +24,6 @@ export const ThemeComponents = () => {
           <ChartCards />
         </TabsContent>
       </Tabs>
-    </>
+    </PreviewContrast>
   );
 };

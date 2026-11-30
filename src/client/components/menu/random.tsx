@@ -8,9 +8,15 @@ import {
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
 import { useSelectedThemeId } from "@/client/lib/use-selected-theme";
-import { useSetThemeConfig } from "@/client/lib/use-theme-config";
+import {
+  secondarySeedAtom,
+  useSetThemeConfig,
+} from "@/client/lib/use-theme-config";
+
+import { useSetAtom } from "jotai";
 
 export const Random = () => {
+  const clearSecondary = useSetAtom(secondarySeedAtom);
   const setThemeConfig = useSetThemeConfig();
   const [, setSelectedThemeId] = useSelectedThemeId();
 
@@ -25,6 +31,7 @@ export const Random = () => {
                 await import("@/shared/create-theme-config")
               ).createThemeConfig;
 
+              clearSecondary(null);
               setThemeConfig(createThemeConfig());
               setSelectedThemeId(undefined);
             }}
