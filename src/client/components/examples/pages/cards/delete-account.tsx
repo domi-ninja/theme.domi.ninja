@@ -118,10 +118,6 @@ export const DeleteAccount = () => {
                 Delete Account
               </Button>
             </div>
-            <p className="text-right text-xs text-muted-foreground">
-              Don&apos;t worry, nothing will happen if you click the button
-              above.
-            </p>
           </form>
         </Form>
       </CardContent>
