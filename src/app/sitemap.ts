@@ -6,7 +6,7 @@ import { themes } from "@/server/db/schema";
 import { asc, count, eq } from "drizzle-orm";
 import pMap from "p-map";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 // SQLite CURRENT_TIMESTAMP format: "YYYY-MM-DD HH:MM:SS" (UTC)
 const parseSqliteTimestamp = (value: string) => {

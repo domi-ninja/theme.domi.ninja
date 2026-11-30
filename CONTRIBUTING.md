@@ -4,13 +4,13 @@ I appreciate that you are trying help out and I apologize that this project is n
 
 ## Installation
 
-We use [bun](https://bun.sh/) as our package manager.
+We use [pnpm](https://pnpm.io/) as our package manager.
 
 ```bash
 git clone git@github.com:ui.jln.dev/ui.jln.dev.git
 cd ui.jln.dev
-bun install
-bun dev
+pnpm install
+pnpm dev
 ```
 
 ## Env Variables

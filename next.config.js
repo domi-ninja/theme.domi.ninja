@@ -4,6 +4,7 @@ await import("./src/env.js");
 
 /** @type {import("next").NextConfig} */
 const config = {
+  output: "standalone",
   typescript: { ignoreBuildErrors: process.env.NODE_ENV !== "production" },
   rewrites: async () => {
     return [

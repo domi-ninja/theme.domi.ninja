@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+dist
+.git
+.deploy
+.pp
+.env
+.env.*
+!.env.example
+*.local
+*.log
+*.tsbuildinfo
+.vercel

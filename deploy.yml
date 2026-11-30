@@ -1,0 +1,85 @@
+version: 1
+
+project:
+  name: theme-domi-ninja
+  environment: prod
+
+env:
+  source: .env
+  required:
+    - AUTH_SECRET
+    - DISCORD_CLIENT_ID
+    - DISCORD_CLIENT_SECRET
+    - GITHUB_CLIENT_ID
+    - GITHUB_CLIENT_SECRET
+
+builds:
+  web:
+    context: .
+    dockerfile: Dockerfile
+    target: runtime
+    tags:
+      - localhost/theme-domi-ninja:${release}
+
+hosts:
+  p3:
+    ssh: deploy@p3.domi.ninja
+    roles: [web, database]
+
+services:
+  libsql:
+    image: ghcr.io/tursodatabase/libsql-server@sha256:134f3a465ade779e417b258d8e4fbfa8ca0a3212a2dbe83457b2fa104b75d54a
+    pull: if_missing
+    phase: infra
+    hosts: [p3]
+    volumes:
+      - name: libsql-data
+        target: /var/lib/sqld
+    health:
+      command: ["bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; head -1 <&3 | grep -q ' 200 '"]
+      timeout_seconds: 90
+
+  web:
+    image: localhost/theme-domi-ninja:${release}
+    build: web
+    phase: frontend
+    hosts: [p3]
+    env:
+      source: .env
+      required:
+        - AUTH_SECRET
+        - DISCORD_CLIENT_ID
+        - DISCORD_CLIENT_SECRET
+        - GITHUB_CLIENT_ID
+        - GITHUB_CLIENT_SECRET
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      AUTH_SECRET: ${env.AUTH_SECRET}
+      AUTH_TRUST_HOST: "true"
+      AUTH_URL: https://theme.domi.ninja
+      NEXTAUTH_URL: https://theme.domi.ninja
+      TURSO_CONNECTION_URL: http://libsql:8080
+      TURSO_AUTH_TOKEN: local
+      DISCORD_CLIENT_ID: ${env.DISCORD_CLIENT_ID}
+      DISCORD_CLIENT_SECRET: ${env.DISCORD_CLIENT_SECRET}
+      GITHUB_CLIENT_ID: ${env.GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${env.GITHUB_CLIENT_SECRET}
+      NEXT_PUBLIC_LEGAL_COMPANY_NAME: domi.ninja
+      NEXT_PUBLIC_LEGAL_EMAIL: hello@domi.ninja
+    ports:
+      - host_ip: 127.0.0.1
+        published: auto
+        target: 3000
+    health:
+      command: ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      timeout_seconds: 90
+
+volumes:
+  libsql-data:
+    driver: local
+
+routes:
+  - host: theme.domi.ninja
+    service: web
