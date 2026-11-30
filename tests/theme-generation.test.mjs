@@ -173,3 +173,22 @@ test("a red primary edit can separate the destructive fill without replacing cus
   assert.notDeepEqual(next.destructive, primary);
   assert.equal(next.destructiveForeground, errorInk);
 });
+
+test("automatic light accents stay bright across every harmony and keep readable text", (t) => {
+  const random = t.mock.method(Math, "random");
+  for (const roll of [0.1, 0.3, 0.6, 0.8]) {
+    random.mock.mockImplementation(() => roll);
+    for (const primary of [
+      { h: 157, s: 31, l: 54 },
+      { h: 0, s: 0, l: 0 },
+      { h: 248, s: 100, l: 35 },
+      { h: 60, s: 100, l: 93 },
+    ]) {
+      const { light } = createThemeConfig(primary);
+      assert.ok(oklch(css(light.accent)).l >= 0.86 - 1e-6);
+      assert.ok(
+        wcagContrast(css(light.accent), css(light.accentForeground)) >= 4.5,
+      );
+    }
+  }
+});

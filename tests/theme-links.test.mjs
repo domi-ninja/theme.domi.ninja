@@ -16,6 +16,7 @@ import {
   setColorLink,
   studioThemeSchema,
 } from "../src/shared/theme-links.ts";
+import { converter } from "culori";
 
 const gray = (l) => ({ h: 0, s: 0, l });
 test("legacy palettes retain independent values and mode-specific surfaces never link", () => {
@@ -117,4 +118,33 @@ test("stored destructive foregrounds settle independently on their page and card
   }
   assert.notDeepEqual(result.light[ink], result.dark[ink]);
   assert.equal(repairThemeContrast(result, audit(result)), result);
+});
+
+test("generating a linked automatic accent from dark mode uses the light tint and respects an explicit pick", (t) => {
+  t.mock.method(Math, "random", () => 0.1);
+  const sample = { h: 337, s: 31, l: 54 };
+  const theme = setColorLink(
+    createThemeConfig({ h: 157, s: 31, l: 54 }, undefined, sample),
+    "light",
+    "accent",
+    true,
+  );
+  const generated = generateStudioTheme(theme, "dark", false, false, false);
+  const { h, s, l } = generated.light.accent;
+  assert.ok(
+    converter("oklch")({ mode: "hsl", h, s: s / 100, l: l / 100 }).l >=
+      0.86 - 1e-6,
+  );
+  assert.deepEqual(generated.dark.accent, generated.light.accent);
+  assert.ok(
+    contrastRatio(generated.dark.accent, generated.dark.accentForeground) >=
+      4.5,
+  );
+  const pinned = generateStudioTheme(theme, "dark", false, true, false);
+  assert.deepEqual(pinned.light.accent, sample);
+  assert.deepEqual(pinned.dark.accent, sample);
+  assert.notDeepEqual(
+    generateStudioTheme(theme, "dark", false, false, true).dark.accent,
+    generated.dark.accent,
+  );
 });

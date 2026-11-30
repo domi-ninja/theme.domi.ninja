@@ -223,6 +223,24 @@ const css = ({ h, s, l }: Hsl) => ({
   l: l / 100,
 });
 
+function inGamutHsl(color: Oklch): Hsl {
+  const mapped = toHsl(clampChroma(color, "oklch", "rgb"));
+  return {
+    h: mapped.h ?? 0,
+    s: Math.min(100, Math.max(0, mapped.s * 100)),
+    l: mapped.l * 100,
+  };
+}
+
+function lightAccent(harmony: Colord): Hsl {
+  const accent = colordToHsl(harmony);
+  const color = toOklch(css(accent));
+  const minLightness = 0.86;
+  return color.l >= minLightness
+    ? accent
+    : inGamutHsl({ ...color, l: minLightness });
+}
+
 function hueDistance(a: number, b: number) {
   const delta = Math.abs(a - b) % 360;
   return Math.min(delta, 360 - delta);
@@ -391,7 +409,7 @@ export const createThemeConfig = (
     createContrast(secondaryOverride ?? lightHarmonies.secondary),
   );
 
-  const accentLight = accentColor ?? colordToHsl(lightHarmonies.accent);
+  const accentLight = accentColor ?? lightAccent(lightHarmonies.accent);
   const accentLightForeground = createContrastHsl(accentLight);
 
   const darkHarmonies = createColorHarmony(
@@ -564,14 +582,7 @@ function buildChartTheme(
       seed ? Math.abs(value - seed.l) : 0,
     );
     const c = Math.max(0.12, Math.min(0.19, seed?.c ?? 0.15));
-    const color = toHsl(
-      clampChroma({ mode: "oklch", l, c, h }, "oklch", "rgb"),
-    );
-    return {
-      h: color.h ?? 0,
-      s: Math.min(100, Math.max(0, color.s * 100)),
-      l: color.l * 100,
-    };
+    return inGamutHsl({ mode: "oklch", l, c, h });
   }
   return {
     "chart-1": next(0),

@@ -112,6 +112,19 @@ export function generateStudioTheme(
   ) {
     generated[other] = generate(current[other])[other];
   }
+  // A shared automatic accent must meet the light-mode floor from either editor.
+  if (
+    !unlinkAll &&
+    !accentPinned &&
+    current.linkPreferences?.accent &&
+    !sameColor(generated.light.accent, generated.dark.accent)
+  ) {
+    generated.dark = updateThemeSeed(
+      generated.dark,
+      "accent",
+      generated.light.accent,
+    );
+  }
   const defaults = colorLinks(generated);
   const linkedColors = unlinkAll
     ? []
