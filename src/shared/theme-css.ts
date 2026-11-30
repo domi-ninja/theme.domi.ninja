@@ -79,15 +79,22 @@ export const configToCss = (
     );
   else if (appearance.borderWidth !== "1px")
     rules.push(`.border { border-width: ${appearance.borderWidth}; }`);
-  for (const [variant, on] of [
-    ["primary", appearance.primaryOutline],
-    ["secondary", appearance.secondaryOutline],
-  ] as const) {
-    if (on)
-      rules.push(
-        `:is(button, a, [data-slot="button"]).bg-${variant} { border: ${appearance.borderWidth} solid var(--foreground); }`,
-      );
-  }
+  const outlined = [];
+  if (appearance.primaryOutline)
+    outlined.push(':is(button, a, [data-slot="button"]).bg-primary');
+  if (appearance.secondaryOutline)
+    outlined.push(
+      ':is(button, a, [data-slot="button"]).bg-secondary',
+      ...["secondary", "success", "warning", "info", "destructive"].map(
+        (variant) => `.bg-${variant}.text-${variant}-foreground`,
+      ),
+      '[role="alert"].text-destructive',
+      ':is([data-slot="button"], [data-slot="badge"], [data-slot="alert"], [data-slot="toast"]):is([data-variant="secondary"], [data-variant="success"], [data-variant="warning"], [data-variant="info"], [data-variant="destructive"])',
+    );
+  if (outlined.length)
+    rules.push(
+      `${outlined.join(",\n")} { border: ${appearance.borderWidth} solid var(--foreground); }`,
+    );
   if (appearance.shadow === "soft") {
     const cards = ':is([data-slot="card"], .bg-card.rounded-lg)';
     rules.push(

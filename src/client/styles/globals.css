@@ -313,7 +313,16 @@ body:has([data-radius="2rem"]) .customizable {
   border-width: 3px;
 }
 [data-primary-outline="true"] .preview-primary-button,
-[data-secondary-outline="true"] .preview-secondary-button {
+[data-secondary-outline="true"]
+  :is(
+    .preview-secondary-button,
+    .bg-secondary.text-secondary-foreground,
+    .bg-success.text-success-foreground,
+    .bg-warning.text-warning-foreground,
+    .bg-info.text-info-foreground,
+    .bg-destructive.text-destructive-foreground,
+    [role="alert"].text-destructive
+  ) {
   border: var(--preview-stroke, 1px) solid hsl(var(--foreground));
 }
 [data-shadow="none"] .preview-card {
