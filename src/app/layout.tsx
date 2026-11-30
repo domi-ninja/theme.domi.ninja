@@ -3,8 +3,10 @@ import "@/client/styles/globals.css";
 import { type Metadata } from "next";
 
 import { ClientProviders } from "@/client/components/client-providers";
+import { ReloadOnDeploy } from "@/client/components/reload-on-deploy";
 import { ThemeProvider } from "@/client/components/theme-provider";
 import { auth } from "@/server/auth/auth";
+import { getBuildVersion } from "@/server/build-version";
 import { TRPCReactProvider } from "@/trpc/react";
 
 import { GeistSans } from "geist/font/sans";
@@ -52,6 +54,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
+  const version = await getBuildVersion();
 
   return (
     <html
@@ -67,6 +70,7 @@ export default async function RootLayout({
         disableTransitionOnChange
       >
         <body className="flex min-h-screen flex-col overflow-hidden overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-accent">
+          <ReloadOnDeploy version={version} />
           <SessionProvider session={session}>
             <TRPCReactProvider>
               <ClientProviders>{children}</ClientProviders>

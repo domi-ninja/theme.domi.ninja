@@ -69,7 +69,7 @@ export function ColorPlane({
     <div className="min-w-0">
       <div id={controlsId}>{control}</div>
       <div
-        className="relative h-40 cursor-crosshair select-none overflow-hidden rounded-md border border-border/80 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-44"
+        className="relative h-40 cursor-crosshair touch-none select-none overflow-hidden rounded-md border border-border/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-44"
         role="slider"
         aria-label={`${name} plane`}
         aria-describedby={controlsId}
@@ -118,14 +118,26 @@ export function ColorPlane({
           className="block h-full w-full"
           aria-label={`Browser rendered ${name} plane`}
         />
-        <span
-          className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.75)]"
-          style={{
-            left: `${xPct}%`,
-            top: `${yPct}%`,
-            background: cssColor({ ...color, a: 1 }),
-          }}
-        />
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <circle
+            cx={`${xPct}%`}
+            cy={`${yPct}%`}
+            r="8"
+            fill={cssColor({ ...color, a: 1 })}
+            stroke="black"
+          />
+          <circle
+            cx={`${xPct}%`}
+            cy={`${yPct}%`}
+            r="6.5"
+            fill="none"
+            stroke="white"
+            strokeWidth="2"
+          />
+        </svg>
         <div className="pointer-events-none absolute inset-x-2 bottom-1.5 z-10 flex justify-between gap-2 font-mono text-[11px] font-medium text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
           <span>{config[mapping.y].name} ↑</span>
           <span>{config[mapping.x].name} →</span>

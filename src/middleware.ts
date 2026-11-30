@@ -11,6 +11,7 @@ const publicRoutes: string[] = [
   "/feedback-colors-generator-for-shadcn-ui",
   "/theme/(.*)",
   "/legal/(.*)",
+  "/api/version",
   "/api/trpc/(.*)",
   "/api/auth/(.*)",
   "/api/webhooks/(.*)",

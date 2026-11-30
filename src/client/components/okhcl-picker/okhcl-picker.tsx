@@ -53,8 +53,9 @@ export function OkhclThemePicker() {
   const setThemeConfig = useSetThemeConfig();
   const [panels, setPanels] = useState<{ id: number; mode: PickerMode }[]>([
     { id: 0, mode: "OKHCL" },
+    { id: 1, mode: "RGB" },
   ]);
-  const nextPanelId = useRef(1);
+  const nextPanelId = useRef(2);
   const [slot, setSlot] = useState<ColorSlot>("primary");
   const [secondarySeed, setSecondarySeed] = useAtom(secondarySeedAtom);
   const useSecondary = secondarySeed !== null;
@@ -291,11 +292,12 @@ export function OkhclThemePicker() {
           </figure>
         ))}
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] items-start gap-3">
+      <div className="grid min-w-0 auto-cols-[minmax(10rem,1fr)] grid-flow-col items-start gap-3 overflow-x-auto p-1">
         {panels.map((panel) => (
           <PickerPanel
             key={panel.id}
             mode={panel.mode}
+            focusOnMount={panel.id >= 2}
             activeColor={activeColor}
             handleColorChange={handleColorChange}
             onMode={(mode) =>
@@ -313,12 +315,14 @@ export function OkhclThemePicker() {
 
 function PickerPanel({
   mode,
+  focusOnMount,
   activeColor,
   handleColorChange,
   onMode,
   onClose,
 }: {
   mode: PickerMode;
+  focusOnMount: boolean;
   activeColor: OklchColor;
   handleColorChange: (color: OklchColor) => void;
   onMode: (mode: PickerMode) => void;
@@ -344,7 +348,7 @@ function PickerPanel({
 
     return (
       <div
-        className="mb-2 grid grid-cols-[68px_minmax(0,1fr)_64px_56px] items-center gap-1.5 text-xs"
+        className="picker-channel mb-2 grid items-center gap-1.5 text-xs"
         key={channel.name}
       >
         <label
@@ -418,9 +422,13 @@ function PickerPanel({
   });
 
   return (
-    <section aria-label={mode + " picker"} className="grid min-w-0 gap-3">
+    <section
+      aria-label={mode + " picker"}
+      className="grid min-w-0 gap-3 @container"
+    >
       <div className="flex items-center justify-between">
         <select
+          autoFocus={focusOnMount}
           aria-label="Picker type"
           className="rounded border bg-background px-2 py-1 text-sm"
           value={mode}
@@ -457,7 +465,7 @@ function PickerPanel({
         ))}
       </div>
 
-      <div className="rounded-md border border-border bg-muted/30 px-2.5 py-2 font-mono text-xs tabular-nums text-foreground">
+      <div className="break-words rounded-md border border-border bg-muted/30 px-2.5 py-2 font-mono text-xs tabular-nums text-foreground">
         {coordinateCss(
           [round(values[0], 3), round(values[1], 3), round(values[2], 3)],
           mode,

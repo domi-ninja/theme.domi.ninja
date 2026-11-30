@@ -115,6 +115,16 @@
   }
 }
 
+.picker-channel {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@container (min-width: 17rem) {
+  .picker-channel {
+    grid-template-columns: 68px minmax(0, 1fr) 64px 56px;
+  }
+}
+
 .okhcl-range {
   appearance: none;
   width: 100%;
