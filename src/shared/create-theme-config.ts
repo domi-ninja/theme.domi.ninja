@@ -85,11 +85,14 @@ const createBackgroundLight = (hue: number): Hsl => {
   };
 };
 
+// HSL lightness of the charcoal endpoint, rgb(40, 40, 40).
+const maxDarkSurfaceLightness = (40 / 255) * 100;
+
 const createBackgroundDark = (hue: number): Hsl => {
   return {
     h: hue,
-    s: faker.number.int({ min: 30, max: 60 }),
-    l: faker.number.int({ min: 0, max: 4 }),
+    s: faker.helpers.arrayElement([0, 0, 0, 2, 4, 6]),
+    l: faker.number.float({ min: 0, max: maxDarkSurfaceLightness }),
   };
 };
 
@@ -450,7 +453,10 @@ export const createThemeConfig = (
     ? colordToHsl(new Colord(backgroundLight).darken(0.01))
     : backgroundLight;
   const cardDark = cardBoolean
-    ? colordToHsl(new Colord(backgroundDark).lighten(0.01))
+    ? {
+        ...backgroundDark,
+        l: Math.min(backgroundDark.l + 1, maxDarkSurfaceLightness),
+      }
     : backgroundDark;
 
   const cardLightForeground = cardBoolean
@@ -567,7 +573,7 @@ export const createThemeConfig = (
   const borderDark = {
     h: backgroundDark.h,
     s: borderDeviations.s,
-    l: faker.number.int({ min: 10, max: 15 }),
+    l: Math.max(faker.number.int({ min: 10, max: 15 }), cardDark.l + 6),
   };
 
   const chartLight = buildChartTheme({

@@ -209,3 +209,29 @@ test("automatic light accents stay bright across every harmony and keep readable
     }
   }
 });
+
+test("dark surfaces span black through charcoal, including neutral and lightly tinted grays", (t) => {
+  const random = t.mock.method(Math, "random");
+  const rgb = converter("rgb");
+  const shades = new Set();
+  for (const roll of [0, 0.25, 0.49, 0.75, 0.99999]) {
+    random.mock.mockImplementation(() => roll);
+    const { dark } = createThemeConfig({ h: 270, s: 100, l: 50 });
+    for (const [surface, ink] of [
+      [dark.background, dark.foreground],
+      [dark.card, dark.cardForeground],
+      [dark.popover, dark.popoverForeground],
+    ]) {
+      const { r, g, b } = rgb(css(surface));
+      const channels = [r, g, b].map((n) => Math.round(n * 255));
+      assert.ok(Math.max(...channels) <= 43);
+      assert.ok(Math.max(...channels) - Math.min(...channels) <= 5);
+      assert.ok(wcagContrast(css(surface), css(ink)) >= 4.5);
+    }
+    const { r, g, b } = rgb(css(dark.background));
+    if (r === g && g === b) shades.add(Math.round(g * 255));
+    if (roll > 0.99) assert.ok(Math.min(r, g, b) * 255 >= 37);
+  }
+  assert.ok(shades.has(0));
+  assert.ok([...shades].some((shade) => shade >= 16));
+});
