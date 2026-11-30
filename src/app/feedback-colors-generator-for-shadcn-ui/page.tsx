@@ -20,7 +20,7 @@ const ogUrl = "/_static/feedback/og.png";
 export const metadata: Metadata = {
   title,
   description,
-  metadataBase: new URL("https://ui.jln.dev"),
+  metadataBase: new URL("https://theme.domi.ninja"),
   openGraph: {
     type: "website",
     title,
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "https://ui.jln.dev/feedback-colors-generator-for-shadcn-ui",
+    canonical: "https://theme.domi.ninja/feedback-colors-generator-for-shadcn-ui",
   },
   twitter: {
     card: "summary_large_image",

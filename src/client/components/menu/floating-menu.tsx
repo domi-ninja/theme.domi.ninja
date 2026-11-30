@@ -7,12 +7,10 @@ import { AppTheme } from "@/client/components/menu/app-theme";
 import { CopyCode } from "@/client/components/menu/copy-code";
 import { Customize } from "@/client/components/menu/customize";
 import { Explore } from "@/client/components/menu/explore";
-import { GitHub } from "@/client/components/menu/github";
 import { GoBack } from "@/client/components/menu/go-back";
 import { Random } from "@/client/components/menu/random";
 import { Save } from "@/client/components/menu/save";
 import { SavedThemes } from "@/client/components/menu/saved-themes";
-import { Xcom } from "@/client/components/menu/xcom";
 import { Separator } from "@/client/components/ui/separator";
 
 const Menu = () => {
@@ -34,8 +32,6 @@ const Menu = () => {
           <SavedThemes />
           <Separator orientation="vertical" className="bg-accent" />
           <AppTheme />
-          <Xcom />
-          <GitHub />
           <div>
             <Account />
           </div>

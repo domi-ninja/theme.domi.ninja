@@ -6,14 +6,6 @@ await import("./src/env.js");
 const config = {
   output: "standalone",
   typescript: { ignoreBuildErrors: process.env.NODE_ENV !== "production" },
-  rewrites: async () => {
-    return [
-      {
-        source: "/u/:path*",
-        destination: "https://umami.jlnlabs.com/:path*",
-      },
-    ];
-  },
 };
 
 const plugins = [

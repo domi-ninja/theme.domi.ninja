@@ -45,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .offset(offset);
 
       return publicThemes.map((theme) => ({
-        url: `https://ui.jln.dev/theme/${theme.id}`,
+        url: `https://theme.domi.ninja/theme/${theme.id}`,
         lastModified: parseSqliteTimestamp(theme.createdAt),
         changeFrequency: "monthly" as const,
         priority: 0.5,
@@ -59,13 +59,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     {
-      url: "https://ui.jln.dev",
+      url: "https://theme.domi.ninja",
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 1,
     },
     {
-      url: "https://ui.jln.dev/feedback-colors-generator-for-shadcn-ui",
+      url: "https://theme.domi.ninja/feedback-colors-generator-for-shadcn-ui",
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 1,

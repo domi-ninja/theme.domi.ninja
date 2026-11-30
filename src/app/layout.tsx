@@ -3,29 +3,23 @@ import "@/client/styles/globals.css";
 import { type Metadata } from "next";
 
 import { ClientProviders } from "@/client/components/client-providers";
-import {
-  HireBanner,
-  HireBannerVariantScript,
-} from "@/client/components/hire-banner";
 import { ThemeProvider } from "@/client/components/theme-provider";
-import { Umami } from "@/client/components/umami";
 import { auth } from "@/server/auth/auth";
 import { TRPCReactProvider } from "@/trpc/react";
 
-import { Analytics } from "@vercel/analytics/react";
 import { GeistSans } from "geist/font/sans";
 import { SessionProvider } from "next-auth/react";
 
-const title = "10000+ Themes for shadcn/ui";
+const title = "Themes for shadcn/ui";
 const description =
-  "Explore 10000+ themes for shadcn/ui and easily copy them into your project. Or just create your own theme from scratch!";
+  "Customize and preview themes for shadcn/ui and copy them into your project.";
 
 const ogImage = "/_static/og.png";
 
 export const metadata: Metadata = {
   title,
   description,
-  metadataBase: new URL("https://ui.jln.dev"),
+  metadataBase: new URL("https://theme.domi.ninja"),
   openGraph: {
     type: "website",
     title,
@@ -65,10 +59,7 @@ export default async function RootLayout({
       className={`${GeistSans.className} dark`}
       suppressHydrationWarning
     >
-      <head>
-        <HireBannerVariantScript />
-        <Umami />
-      </head>
+      <head />
       <ThemeProvider
         attribute="class"
         defaultTheme="system"
@@ -78,11 +69,9 @@ export default async function RootLayout({
         <body className="flex min-h-screen flex-col overflow-hidden overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-accent">
           <SessionProvider session={session}>
             <TRPCReactProvider>
-              <HireBanner />
               <ClientProviders>{children}</ClientProviders>
             </TRPCReactProvider>
           </SessionProvider>
-          <Analytics />
         </body>
       </ThemeProvider>
     </html>

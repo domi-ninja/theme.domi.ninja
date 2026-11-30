@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/legal/*", "/api/*"],
     },
-    sitemap: "https://ui.jln.dev/sitemap.xml",
+    sitemap: "https://theme.domi.ninja/sitemap.xml",
   };
 }

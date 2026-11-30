@@ -1,7 +1,6 @@
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Headline } from "@/client/components/headline";
 import { HydrateTheme } from "@/client/components/hydrate-theme";
 import { ThemePage } from "@/client/components/theme-page";
 import { getMoreThemes } from "@/server/get-more-themes";
@@ -44,9 +43,9 @@ export async function generateMetadata({
   return {
     title,
     description,
-    metadataBase: new URL("https://ui.jln.dev"),
+    metadataBase: new URL("https://theme.domi.ninja"),
     alternates: {
-      canonical: "https://ui.jln.dev/theme/" + themeId,
+      canonical: "https://theme.domi.ninja/theme/" + themeId,
     },
     openGraph: {
       description,
@@ -76,8 +75,7 @@ const Page = async (props: Props) => {
 
   return (
     <div className="relative">
-      <Headline surface="theme-page" />
-      <div className="pt-10">
+      <div className="pt-6">
         <ThemePage
           details={
             <ThemeDetails

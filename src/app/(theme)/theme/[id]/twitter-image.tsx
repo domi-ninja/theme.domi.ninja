@@ -32,7 +32,7 @@ export default async function Image(props: Props) {
   });
 
   if (!theme) {
-    return redirect("https://ui.jln.dev/_static/og.png");
+    return redirect("https://theme.domi.ninja/_static/og.png");
   }
 
   const hslToHex = (hsl: Hsl) => {

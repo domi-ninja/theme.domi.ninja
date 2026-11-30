@@ -56,7 +56,7 @@ export const ThemeBanner = () => {
                   variant="secondary"
                   size="sm"
                   onClick={async () => {
-                    const host = "https://ui.jln.dev";
+                    const host = window.location.origin;
 
                     const url = host + routes.theme(theme.id);
 
