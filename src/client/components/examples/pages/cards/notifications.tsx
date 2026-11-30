@@ -1,89 +1,71 @@
 "use client";
 
-// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
+import { useId } from "react";
+
 import { Button } from "@/client/components/customizable/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/customizable/card";
+import { Card, CardTitle } from "@/client/components/customizable/card";
 import { Switch } from "@/client/components/customizable/switch";
-import * as Icons from "@/client/components/icons";
-import { cn } from "@/client/lib/cn";
 import { usePreviewControl } from "@/client/lib/workspace-state";
 
+import { Bell } from "lucide-react";
+
 const notifications = [
-  {
-    title: "Your call has been confirmed.",
-    description: "1 hour ago",
-  },
-  {
-    title: "You have a new message!",
-    description: "1 hour ago",
-  },
-  {
-    title: "Your subscription is expiring soon!",
-    description: "2 hours ago",
-  },
+  { title: "Call confirmed", age: "1 hour ago" },
+  { title: "New message from Olivia", age: "2 hours ago" },
 ];
 
-type CardProps = React.ComponentProps<typeof Card>;
-
-export function Notifications({ className, ...props }: CardProps) {
-  const [pushPreference, setNotifications] = usePreviewControl(
+export function Notifications() {
+  const pushId = useId();
+  const [push, setPush] = usePreviewControl(
     "notifications-notifications",
     "off",
   );
+  const [read, setRead] = usePreviewControl("notifications-read", "unread");
+  const unread = read === "unread";
+
   return (
-    <Card className={cn("w-[380px]", className)} {...props}>
-      <CardHeader>
-        <CardTitle>Notifications</CardTitle>
-        <CardDescription>You have 3 unread messages.</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <div className=" flex items-center space-x-4 rounded-md border p-4">
-          <Icons.Bell />
-          <div className="flex-1 space-y-1">
-            <p className="text-sm font-medium leading-none">
-              Push Notifications
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Send notifications to device.
-            </p>
-          </div>
-          <Switch
-            aria-label="Push notifications"
-            checked={pushPreference === "on"}
-            onCheckedChange={(on) => setNotifications(on ? "on" : "off")}
-          />
-        </div>
-        <div>
-          {notifications.map((notification, index) => (
-            <div
-              key={index}
-              className="mb-4 grid grid-cols-[25px_1fr] items-start pb-4 last:mb-0 last:pb-0"
-            >
-              <span className="flex h-2 w-2 translate-y-1 rounded-full bg-sky-500" />
-              <div className="space-y-1">
-                <p className="text-sm font-medium leading-none">
-                  {notification.title}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {notification.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-      <CardFooter>
-        <Button className="w-full">
-          <Icons.Check className="mr-2 h-4 w-4" /> Mark all as read
+    <Card className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <CardTitle className="text-lg">Notifications</CardTitle>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setRead(unread ? "read" : "unread")}
+        >
+          {unread ? "Mark all as read" : "Mark all as unread"}
         </Button>
-      </CardFooter>
+      </div>
+      <ul
+        className="my-2 grid gap-1.5"
+        aria-label={unread ? "Unread notifications" : "Read notifications"}
+      >
+        {notifications.map(({ title, age }) => (
+          <li key={title} className="flex items-baseline gap-2 text-sm">
+            <span
+              aria-hidden="true"
+              className={
+                unread
+                  ? "size-1.5 shrink-0 self-center rounded-full bg-primary"
+                  : "size-1.5 shrink-0"
+              }
+            />
+            <span className="flex-1">{title}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {age}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-center justify-between gap-2 border-t pt-2">
+        <label htmlFor={pushId} className="flex items-center gap-2 text-sm">
+          <Bell aria-hidden="true" className="size-4" /> Push notifications
+        </label>
+        <Switch
+          id={pushId}
+          checked={push === "on"}
+          onCheckedChange={(on) => setPush(on ? "on" : "off")}
+        />
+      </div>
     </Card>
   );
 }

@@ -2,7 +2,10 @@
 
 import * as React from "react";
 
-import { buttonVariants } from "@/client/components/customizable/button";
+import {
+  buttonVariants,
+  type ButtonProps,
+} from "@/client/components/customizable/button";
 import { cn } from "@/client/lib/cn";
 
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
@@ -101,11 +104,12 @@ AlertDialogDescription.displayName =
 
 const AlertDialogAction = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action> &
+    Pick<ButtonProps, "variant">
+>(({ className, variant, ...props }, ref) => (
   <AlertDialogPrimitive.Action
     ref={ref}
-    className={cn(buttonVariants(), className)}
+    className={cn(buttonVariants({ variant }), className)}
     {...props}
   />
 ));

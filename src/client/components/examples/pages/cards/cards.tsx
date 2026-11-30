@@ -13,6 +13,7 @@ import { Invoices } from "@/client/components/examples/pages/cards/invoices";
 import { Notifications } from "@/client/components/examples/pages/cards/notifications";
 import { ReportIssue } from "@/client/components/examples/pages/cards/report-issue";
 import { ShareDocument } from "@/client/components/examples/pages/cards/share-document";
+import { StatusMessages } from "@/client/components/examples/pages/cards/status-messages";
 import { PopoverDemo } from "@/client/components/examples/popover";
 import { TabsDemo } from "@/client/components/examples/tabs";
 import { cn } from "@/client/lib/cn";
@@ -36,6 +37,9 @@ export const Cards = () => {
           </DemoContainer>
           <DemoContainer>
             <AccordionDemo />
+          </DemoContainer>
+          <DemoContainer>
+            <StatusMessages />
           </DemoContainer>
         </div>
 

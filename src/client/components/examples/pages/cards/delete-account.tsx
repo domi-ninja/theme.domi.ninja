@@ -1,123 +1,60 @@
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck
-// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
-
 "use client";
 
-import { useEffect } from "react";
-
-import { Alert } from "@/client/components/customizable/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/client/components/customizable/alert-dialog";
 import { Button } from "@/client/components/customizable/button";
 import {
   Card,
-  CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from "@/client/components/customizable/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/client/components/customizable/form";
-import { Input } from "@/client/components/customizable/input";
 
-import { useZodForm } from "@jlns/hooks";
-import { z } from "zod";
+import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
-export const DeleteAccount = () => {
-  const form = useZodForm({
-    mode: "onChange",
-    reValidateMode: "onChange",
-    defaultValues: {
-      deleteConfirmation: "delete my",
-    },
-    schema: z.object({
-      deleteConfirmation: z.string().refine(
-        (val) => {
-          return val === "delete my account";
-        },
-        {
-          message: "Invalid confirmation",
-        },
-      ),
-    }),
-  });
-
-  const { trigger } = form;
-
-  // Trigger validation on mount so we can showcase the error message
-  useEffect(() => {
-    void trigger();
-  }, [trigger]);
-
+export function DeleteAccount() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Delete Account</CardTitle>
+    <Card className="grid justify-items-start gap-3 p-4">
+      <div className="space-y-1">
+        <CardTitle className="text-lg">Delete account</CardTitle>
         <CardDescription>
-          This will remove your account from the system.
+          Remove the demo account and its saved projects.
         </CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        <Alert variant="destructive">
-          <p className="text-sm font-medium">
-            Please be absolutely sure you want to delete your account. You will
-            not be able to recover your account after this.
-          </p>
-        </Alert>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(() => {
-              return;
-            })}
-            className="grid gap-4 pt-4"
-          >
-            <FormField
-              control={form.control}
-              name="deleteConfirmation"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="block leading-normal">
-                    Please type{" "}
-                    <code className="font-mono">delete my account</code> to
-                    confirm.
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      placeholder="Enter confirmation here..."
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => {
-                  form.reset({
-                    deleteConfirmation: "",
-                  });
-                }}
-              >
-                Cancel
-              </Button>
-
-              <Button type="submit" variant="destructive">
-                Delete Account
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
+      </div>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button size="sm" variant="destructive">
+            <Trash2 aria-hidden="true" className="mr-2 size-4" />
+            Delete account…
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-lg text-foreground">
+          <AlertDialogHeader className="text-left">
+            <AlertDialogTitle>Delete this demo account?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Its profile and saved projects will be permanently deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => toast.success("Demo account deleted.")}
+            >
+              Delete account
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
-};
+}
