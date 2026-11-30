@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import {
+  findPreviewElement,
   useRenderedContrast,
   type RenderedIssue,
 } from "@/client/lib/rendered-contrast";
@@ -37,9 +45,18 @@ type MirrorResult = {
 
 function useModeAudit(
   mode: Mode,
-  snapshot: Omit<MirrorRequest, "type" | "mode">,
+  palette: ThemeConfig[Mode],
+  preview: MirrorRequest["preview"],
   host: HTMLElement | null,
 ) {
+  const snapshot = useMemo(
+    () => ({
+      config: { light: palette, dark: palette },
+      preview,
+      id: JSON.stringify([palette, preview]),
+    }),
+    [palette, preview],
+  );
   const frame = useRef<HTMLIFrameElement>(null);
   const [result, setResult] = useState<MirrorResult>();
   useEffect(
@@ -134,22 +151,35 @@ function FloatingWarning({
   );
 }
 
+const narrowLayout = () => !matchMedia("(min-width: 1024px)").matches;
+function subscribeLayout(listener: () => void) {
+  const media = matchMedia("(min-width: 1024px)");
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
 export function PreviewContrast({ children }: { children: ReactNode }) {
   const controlsHost = useAtomValue(contrastControlsHostAtom);
   const config = useAtomValue(themeConfigAtom),
     setConfig = useSetAtom(themeConfigAtom);
   const preview = useAtomValue(previewAtom);
   const mode = useResolvedTheme() ?? "light";
-  const snapshot = useMemo(
-    () => ({ config, preview, id: JSON.stringify([config, preview]) }),
-    [config, preview],
+  const light = useModeAudit("light", config.light, preview, controlsHost);
+  const dark = useModeAudit("dark", config.dark, preview, controlsHost);
+  const activePalette = config[mode];
+  const liveRevision = useMemo(
+    () => ({ activePalette, preview, mode }),
+    [activePalette, preview, mode],
   );
-  // The shared report always has two independently rendered documents. The live
-  // audit also covers local interactions, and supplies focus targets for findings.
-  const light = useModeAudit("light", snapshot, controlsHost);
-  const dark = useModeAudit("dark", snapshot, controlsHost);
-  const liveRevision = useMemo(() => ({ snapshot, mode }), [snapshot, mode]);
-  const { ref, report } = useRenderedContrast(liveRevision, true);
+  const { ref, report } = useRenderedContrast(liveRevision);
+  const [mobileHost, setMobileHost] = useState<HTMLDivElement | null>(null);
+  const narrow = useSyncExternalStore(
+    subscribeLayout,
+    narrowLayout,
+    () => false,
+  );
+  const warningHost =
+    narrow && preview.mobile === "preview" ? mobileHost : controlsHost;
   const audits = useMemo(
     () =>
       (["light", "dark"] as const).map((m) => {
@@ -159,7 +189,10 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
           for (const issue of report?.issues ?? [])
             issuesByNode.set(issue.node, issue);
         }
-        const issues = Array.from(issuesByNode.values());
+        const issues = Array.from(issuesByNode.values(), (issue) => ({
+          ...issue,
+          element: issue.element ?? findPreviewElement(ref.current, issue),
+        }));
         const status = !result
           ? ("checking" as const)
           : result.failed
@@ -175,7 +208,36 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
           .filter((check) => !check.passes);
         return { mode: m, status, issues, targets, failed, palette };
       }),
-    [config, mode, report, light.result, dark.result],
+    [config, mode, report, light.result, dark.result, ref],
+  );
+  const callouts = useMemo(() => {
+    const byElement = new Map<HTMLElement, { node: string; modes: string[] }>();
+    for (const { mode, issues } of audits)
+      for (const issue of issues) {
+        if (!issue.element) continue;
+        const item = byElement.get(issue.element) ?? {
+          node: issue.node,
+          modes: [],
+        };
+        item.modes.push(mode === "light" ? "Light" : "Dark");
+        byElement.set(issue.element, item);
+      }
+    return Array.from(byElement, ([element, { node, modes }]) => ({
+      element,
+      node,
+      text: modes.join(" & ") + " · Low text contrast",
+    }));
+  }, [audits]);
+  useEffect(
+    function markBothModes() {
+      for (const { element } of callouts)
+        element.dataset.contrastWarning = "true";
+      return () => {
+        for (const { element } of callouts)
+          delete element.dataset.contrastWarning;
+      };
+    },
+    [callouts],
   );
   const pending = useRef<() => void>();
   useEffect(
@@ -232,7 +294,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
           )),
           controlsHost.ownerDocument.body,
         )}
-      {controlsHost &&
+      {warningHost &&
         createPortal(
           <ContrastWarningsDialog
             groups={audits.map((a) => ({
@@ -244,19 +306,13 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
               issues: a.issues,
             }))}
           />,
-          controlsHost,
+          warningHost,
         )}
+      <div ref={setMobileHost} className="mb-3 empty:hidden lg:hidden" />
       <div ref={ref}>{children}</div>
-      {report?.issues.map(
-        (issue, i) =>
-          issue.element && (
-            <FloatingWarning
-              key={i}
-              source={issue.element}
-              text={issue.badge}
-            />
-          ),
-      )}
+      {callouts.map(({ node, element, text }) => (
+        <FloatingWarning key={node} source={element} text={text} />
+      ))}
     </>
   );
 }

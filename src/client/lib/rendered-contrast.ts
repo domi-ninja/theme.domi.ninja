@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   cssToHsl,
-  measure,
   textPairs,
   type Ink,
   type Target,
@@ -13,8 +12,7 @@ import {
 export type RenderedIssue = {
   node: string;
   label: string;
-  reason: string;
-  badge: string;
+  contrast: string;
   target?: Target;
   element?: HTMLElement;
 };
@@ -52,11 +50,28 @@ function nodeKey(el: HTMLElement, root: HTMLElement) {
   return el.tagName + ":" + path.reverse().join(".");
 }
 
-export function useRenderedContrast(
-  revision: unknown,
-  mark: boolean,
-  enabled = true,
+function elementLabel(el: HTMLElement) {
+  return el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName;
+}
+
+export function findPreviewElement(
+  root: HTMLElement | null,
+  issue: RenderedIssue,
 ) {
+  const [tag, path] = issue.node.split(":");
+  if (!root || !path) return;
+  let node: Element | null = root;
+  for (const index of path.split("."))
+    node = node?.children.item(Number(index)) ?? null;
+  if (
+    node instanceof HTMLElement &&
+    node.tagName === tag &&
+    elementLabel(node) === issue.label
+  )
+    return node;
+}
+
+export function useRenderedContrast(revision: unknown, enabled = true) {
   const ref = useRef<HTMLDivElement>(null);
   const queue = useRef(Promise.resolve());
   const [report, setReport] = useState<{
@@ -70,13 +85,6 @@ export function useRenderedContrast(
       if (!root || !enabled) return;
       let seq = 0,
         timer: ReturnType<typeof setTimeout>;
-      let marked: HTMLElement[] = [];
-      function clear() {
-        for (const el of marked) {
-          delete el.dataset.contrastWarning;
-        }
-        marked = [];
-      }
       function schedule() {
         const id = ++seq;
         setReport(undefined);
@@ -90,12 +98,11 @@ export function useRenderedContrast(
               const result = await axe.run(root, {
                 runOnly: ["color-contrast"],
                 elementRef: true,
-                resultTypes: ["violations", "passes"],
+                resultTypes: ["violations"],
               });
               if (id !== seq) return;
-              clear();
               const issues: RenderedIssue[] = [];
-              for (const v of [...result.violations, ...result.passes])
+              for (const v of result.violations)
                 for (const n of v.nodes) {
                   const el = n.element;
                   if (!el?.isConnected) continue;
@@ -103,7 +110,6 @@ export function useRenderedContrast(
                   const data = check?.data as
                     | {
                         bgColor?: string;
-                        fgColor?: string;
                         contrastRatio?: number;
                         expectedContrastRatio?: string;
                       }
@@ -112,18 +118,6 @@ export function useRenderedContrast(
                     data?.expectedContrastRatio ?? "4.5",
                   );
                   const surface = data?.bgColor && cssToHsl(data.bgColor);
-                  const foreground = data?.fgColor && cssToHsl(data.fgColor);
-                  const lc =
-                    foreground && surface
-                      ? measure(foreground, surface).lc
-                      : null;
-                  const textStyle = getComputedStyle(el);
-                  const small = parseFloat(textStyle.fontSize) < 16;
-                  const lcTarget = ratio === 3 ? 45 : small ? 75 : 60;
-                  const perceptualFailure =
-                    lc !== null && Math.abs(lc) < lcTarget;
-                  const wcagFailure = result.violations.includes(v);
-                  if (!wcagFailure && !perceptualFailure) continue;
                   const ink = foregroundToken(el, root);
                   // Only repair an identified theme token when it actually painted this text.
                   const tokenColor =
@@ -147,31 +141,22 @@ export function useRenderedContrast(
                         Math.abs(tokenColor.h - actual.h),
                         360 - Math.abs(tokenColor.h - actual.h),
                       ) < 2);
-                  const badge = wcagFailure
-                    ? `Contrast ${data?.contrastRatio ?? "low"}:1 · needs ${Number.isFinite(ratio) ? ratio : 4.5}:1`
-                    : `Low contrast · APCA Lc ${lc?.toFixed(0)} · target |${lcTarget}|`;
-                  const label =
-                    el.getAttribute("aria-label") ||
-                    el.textContent?.trim() ||
-                    el.tagName;
-                  if (mark) {
-                    el.dataset.contrastWarning = "true";
-
-                    marked.push(el);
-                  }
+                  const contrast =
+                    data?.contrastRatio !== undefined
+                      ? `${data.contrastRatio}:1 (needs ${ratio}:1)`
+                      : `Needs ${ratio}:1`;
+                  const label = elementLabel(el);
                   issues.push({
                     node: nodeKey(el, root),
                     element: el,
                     label,
-                    reason: wcagFailure ? (check?.message ?? badge) : badge,
-                    badge,
+                    contrast,
                     target:
                       ink && surface && matches
                         ? {
                             ink,
                             surface,
                             ratio: Number.isFinite(ratio) ? ratio : 4.5,
-                            lc: lc === null ? 0 : lcTarget,
                           }
                         : undefined,
                   });
@@ -180,7 +165,6 @@ export function useRenderedContrast(
             })
             .catch(() => {
               if (id === seq) {
-                clear();
                 setReport({ revision, issues: [], failed: true });
               }
             });
@@ -222,10 +206,9 @@ export function useRenderedContrast(
         clearTimeout(timer);
         mutations.disconnect();
         resize.disconnect();
-        clear();
       };
     },
-    [revision, mark, enabled],
+    [revision, enabled],
   );
   return { ref, report: report?.revision === revision ? report : undefined };
 }

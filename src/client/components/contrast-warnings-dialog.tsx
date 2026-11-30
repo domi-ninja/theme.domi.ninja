@@ -18,7 +18,7 @@ export const contrastControlsHostAtom = atom<HTMLDivElement | null>(null);
 type WarningGroup = {
   mode: keyof ThemeConfig;
   status: "checking" | "unavailable" | "complete";
-  paletteWarnings: { target: Target; ratio: number; lc: number }[];
+  paletteWarnings: { target: Target; ratio: number }[];
   issues: RenderedIssue[];
 };
 
@@ -26,10 +26,6 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
   const [open, setOpen] = useAtom(contrastWarningsOpenAtom);
   const selectedElement = useRef<HTMLElement | undefined>(undefined);
   const title = useRef<HTMLHeadingElement>(null);
-  const count = groups.reduce(
-    (total, g) => total + g.paletteWarnings.length + g.issues.length,
-    0,
-  );
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -38,15 +34,25 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
           className="min-h-11 w-full justify-start gap-2"
         >
           <Contrast aria-hidden="true" className="size-4 shrink-0" />
-          {count
-            ? count === 1
-              ? "1 contrast warning"
-              : `${count} contrast warnings`
-            : groups.some((g) => g.status === "checking")
-              ? "Checking contrast…"
-              : groups.some((g) => g.status === "unavailable")
-                ? "Contrast check unavailable"
-                : "0 contrast warnings"}
+          <span className="flex flex-wrap items-baseline gap-x-2 text-left">
+            Contrast warnings
+            <span className="text-xs font-normal tabular-nums">
+              {groups
+                .map((g) => {
+                  const count = g.issues.length + g.paletteWarnings.length;
+                  const value =
+                    g.status === "complete"
+                      ? count
+                      : g.status === "checking"
+                        ? count
+                          ? count + "…"
+                          : "…"
+                        : "unavailable";
+                  return (g.mode === "light" ? "Light " : "Dark ") + value;
+                })
+                .join(" · ")}
+            </span>
+          </span>
           <ChevronRight
             aria-hidden="true"
             className="ml-auto size-4 shrink-0"
@@ -78,42 +84,51 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
           {groups.map(({ mode, status, paletteWarnings, issues }) => (
             <section key={mode} data-audit-status={status}>
               <h3 className="mb-2 font-semibold capitalize">{mode} mode</h3>
-              {status === "checking" && (
-                <p role="status">Checking rendered contrast…</p>
-              )}
+              {status === "checking" && <p role="status">Checking…</p>}
               {status === "unavailable" && (
-                <p role="status">Rendered contrast check unavailable.</p>
+                <p role="status">Check unavailable.</p>
               )}
               {status === "complete" &&
                 !paletteWarnings.length &&
-                !issues.length && <p>No contrast warnings.</p>}
+                !issues.length && <p>No warnings.</p>}
               <ul className="grid gap-2 tabular-nums">
-                {paletteWarnings.map(({ target, ratio, lc }) => (
-                  <li key={target.ink}>
-                    {target.ink} · {ratio.toFixed(2)}:1 (target{" "}
-                    {Number(target.ratio.toFixed(2))}:1) · APCA Lc{" "}
-                    {lc.toFixed(0)} (target |Lc| ≥ {target.lc})
+                {paletteWarnings.map(({ target, ratio }) => (
+                  <li
+                    key={target.ink}
+                    title={`${ratio.toFixed(2)}:1 (needs ${target.ratio}:1)`}
+                  >
+                    {target.ink
+                      .replace(/Foreground$/, "")
+                      .replace(/^./, (c) => c.toUpperCase())}{" "}
+                    text · Low contrast
                   </li>
                 ))}
-                {issues.map((issue, index) => (
-                  <li key={index}>
-                    {issue.element ? (
-                      <button
-                        type="button"
-                        className="text-left underline"
-                        onClick={() => {
-                          selectedElement.current = issue.element;
-                          setOpen(false);
-                        }}
-                      >
-                        {issue.label}
-                      </button>
-                    ) : (
-                      issue.label
-                    )}{" "}
-                    — {issue.reason}
-                  </li>
-                ))}
+                {issues.map((issue) => {
+                  const label = issue.label.replace(/\s+/g, " ").trim();
+                  const name =
+                    label.length > 52
+                      ? label.slice(0, 51).trimEnd() + "…"
+                      : label;
+                  const text = name + " · Low contrast";
+                  return (
+                    <li key={issue.node} title={label + " · " + issue.contrast}>
+                      {issue.element ? (
+                        <button
+                          type="button"
+                          className="text-left underline"
+                          onClick={() => {
+                            selectedElement.current = issue.element;
+                            setOpen(false);
+                          }}
+                        >
+                          {text}
+                        </button>
+                      ) : (
+                        text
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}

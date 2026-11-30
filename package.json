@@ -71,7 +71,6 @@
     "@trpc/server": "next",
     "@uiw/react-color": "^2.0.5",
     "@uiw/react-color-chrome": "^2.0.5",
-    "apca-w3": "^0.1.9",
     "axe-core": "4.14.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",

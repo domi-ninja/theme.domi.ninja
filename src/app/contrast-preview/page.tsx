@@ -35,7 +35,7 @@ export default function ContrastPreview() {
       parent.postMessage({ type: "audit-ready" }, location.origin);
     return () => window.removeEventListener("message", sync);
   }, [store]);
-  const { ref, report } = useRenderedContrast(request, false, !!request);
+  const { ref, report } = useRenderedContrast(request, !!request);
   useEffect(() => {
     if (!request) return;
     if (!report) {
