@@ -19,6 +19,7 @@ import { Sparkles } from "lucide-react";
 
 export function ThemeGeneration() {
   const unlinkSwitchId = useId();
+  const colorSummaryId = useId();
   const [generateUnlinked, setGenerateUnlinked] = useAtom(generateUnlinkedAtom);
   const secondary = useAtomValue(secondarySeedAtom);
   const accent = useAtomValue(accentSeedAtom);
@@ -66,23 +67,23 @@ export function ThemeGeneration() {
           Generate with all colors unlinked
         </label>
       </div>
-      <Button
-        type="button"
-        ref={generateButton}
-        aria-keyshortcuts="Control+Enter Meta+Enter"
-        onClick={generate}
-        className="h-auto min-h-10 w-full flex-wrap gap-x-2 gap-y-0.5 whitespace-normal font-medium"
-      >
-        <Sparkles className="size-4" />
-        <span>
-          Generate theme based on{" "}
-          {new Intl.ListFormat("en", {
-            style: "long",
-            type: "conjunction",
-          }).format(colors)}
-        </span>
-        <GenerateShortcut />
-      </Button>
+      <div className="grid gap-1.5">
+        <Button
+          type="button"
+          ref={generateButton}
+          aria-describedby={colorSummaryId}
+          aria-keyshortcuts="Control+Enter Meta+Enter"
+          onClick={generate}
+          className="h-auto min-h-11 w-full flex-wrap gap-x-2 gap-y-0.5"
+        >
+          <Sparkles className="size-4" aria-hidden="true" />
+          Generate theme
+          <GenerateShortcut />
+        </Button>
+        <p id={colorSummaryId} className="text-xs text-muted-foreground">
+          Based on {new Intl.ListFormat("en").format(colors)}.
+        </p>
+      </div>
       <div ref={setContrastControlsHost} className="empty:hidden" />
     </section>
   );
