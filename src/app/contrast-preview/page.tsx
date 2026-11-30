@@ -36,7 +36,14 @@ export default function ContrastPreview() {
   }, [store]);
   const { ref, report } = useRenderedContrast(request, false, !!request);
   useEffect(() => {
-    if (!request || !report) return;
+    if (!request) return;
+    if (!report) {
+      parent.postMessage(
+        { type: "audit-pending", id: request.id },
+        location.origin,
+      );
+      return;
+    }
     parent.postMessage(
       {
         type: "audit-result",
@@ -48,10 +55,16 @@ export default function ContrastPreview() {
     );
   }, [request, report]);
   if (!request) return null;
+  const { appearance } = request.preview;
   const colors = buttonTextColors(request.config[request.mode]);
   return (
     <div
       className="customizable bg-background p-4 text-foreground @container"
+      data-primary-outline={appearance.primaryOutline}
+      data-secondary-outline={appearance.secondaryOutline}
+      data-radius={appearance.radius}
+      data-stroke={appearance.borderWidth}
+      data-shadow={appearance.shadow}
       data-primary-ink={colors.filled}
       data-link-ink={colors.link}
     >

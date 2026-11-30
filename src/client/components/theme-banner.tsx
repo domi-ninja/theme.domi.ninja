@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
+import { currentWorkspaceUrl } from "@/client/components/workspace-url";
 import { useSelectedTheme } from "@/client/lib/use-selected-theme";
 import { useSetThemeConfig } from "@/client/lib/use-theme-config";
 
@@ -38,7 +39,7 @@ export const ThemeBanner = () => {
                   variant="secondary"
                   size="sm"
                   onClick={async () => {
-                    const url = window.location.href;
+                    const url = currentWorkspaceUrl();
 
                     await copy(url);
                     toast("Copied theme URL to clipboard", {

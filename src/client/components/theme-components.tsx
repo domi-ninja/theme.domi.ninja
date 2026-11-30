@@ -1,17 +1,11 @@
 "use client";
 
 import { Cards } from "@/client/components/examples/pages/cards/cards";
-import { ChartCards } from "@/client/components/examples/pages/cards/chart-cards";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/client/components/ui/tabs";
-import { previewAtom } from "@/client/lib/workspace-state";
 
+import BarChart from "./examples/pages/cards/charts/chart-bar-mixed";
+import LineChart from "./examples/pages/cards/charts/chart-line-multiple";
+import DonutChart from "./examples/pages/cards/charts/chart-pie-donut";
 import { PreviewContrast } from "./preview-contrast";
-import { useAtom } from "jotai";
 
 export const ThemeComponents = () => {
   return (
@@ -22,22 +16,17 @@ export const ThemeComponents = () => {
 };
 
 export function PreviewExamples() {
-  const [preview, setPreview] = useAtom(previewAtom);
   return (
-    <Tabs
-      value={preview.tab}
-      onValueChange={(value) => setPreview((p) => ({ ...p, tab: value }))}
-    >
-      <TabsList className="mb-10 grid w-full grid-cols-2">
-        <TabsTrigger value="components">Components</TabsTrigger>
-        <TabsTrigger value="charts">Charts</TabsTrigger>
-      </TabsList>
-      <TabsContent value="components">
-        <Cards />
-      </TabsContent>
-      <TabsContent value="charts">
-        <ChartCards />
-      </TabsContent>
-    </Tabs>
+    <>
+      <Cards />
+      <section
+        aria-label="Chart samples"
+        className="mt-6 grid items-start gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3"
+      >
+        <BarChart />
+        <LineChart />
+        <DonutChart />
+      </section>
+    </>
   );
 }

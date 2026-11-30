@@ -19,8 +19,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/customizable/select";
+import { usePreviewControl } from "@/client/lib/workspace-state";
 
 export function CreateProject() {
+  const [framework, setFramework] = usePreviewControl(
+    "create-project-framework",
+    "",
+  );
   return (
     <Card className="w-[350px]">
       <CardHeader>
@@ -36,7 +41,7 @@ export function CreateProject() {
             </div>
             <div className="flex flex-col space-y-1.5">
               <Label htmlFor="framework">Framework</Label>
-              <Select>
+              <Select value={framework} onValueChange={setFramework}>
                 <SelectTrigger id="framework">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>

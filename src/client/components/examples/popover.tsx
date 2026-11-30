@@ -10,10 +10,21 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/client/components/customizable/popover";
+import { usePreviewControl } from "@/client/lib/workspace-state";
 
 export const PopoverDemo = () => {
   const [open, setOpen] = useState(false);
 
+  const [width, setWidth] = usePreviewControl("popover-width", "100%");
+  const [maxwidth, setMaxwidth] = usePreviewControl(
+    "popover-maxwidth",
+    "300px",
+  );
+  const [height, setHeight] = usePreviewControl("popover-height", "25px");
+  const [maxheight, setMaxheight] = usePreviewControl(
+    "popover-maxheight",
+    "none",
+  );
   return (
     <Popover
       open={open}
@@ -37,7 +48,8 @@ export const PopoverDemo = () => {
               <Label htmlFor="width">Width</Label>
               <Input
                 id="width"
-                defaultValue="100%"
+                value={width}
+                onChange={(e) => setWidth(e.target.value)}
                 className="col-span-2 h-8"
               />
             </div>
@@ -45,7 +57,8 @@ export const PopoverDemo = () => {
               <Label htmlFor="maxWidth">Max. width</Label>
               <Input
                 id="maxWidth"
-                defaultValue="300px"
+                value={maxwidth}
+                onChange={(e) => setMaxwidth(e.target.value)}
                 className="col-span-2 h-8"
               />
             </div>
@@ -53,7 +66,8 @@ export const PopoverDemo = () => {
               <Label htmlFor="height">Height</Label>
               <Input
                 id="height"
-                defaultValue="25px"
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
                 className="col-span-2 h-8"
               />
             </div>
@@ -61,7 +75,8 @@ export const PopoverDemo = () => {
               <Label htmlFor="maxHeight">Max. height</Label>
               <Input
                 id="maxHeight"
-                defaultValue="none"
+                value={maxheight}
+                onChange={(e) => setMaxheight(e.target.value)}
                 className="col-span-2 h-8"
               />
             </div>

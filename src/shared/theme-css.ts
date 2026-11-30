@@ -6,6 +6,7 @@ import {
   type ThemeConfig,
 } from "@/shared/theme-config";
 
+import { defaultAppearance, type ThemeAppearance } from "./theme-appearance";
 import { HSL_to_XYZ_D50, XYZ_D50_to_OKLCH } from "@csstools/color-helpers";
 import { keys } from "remeda";
 
@@ -45,7 +46,10 @@ const hslToOklch = (hsl: Hsl): string => {
   return `${formatValue(oklch[0])} ${formatValue(oklch[1])} ${formatValue(oklch[2])}`;
 };
 
-export const configToCss = (config: ThemeConfig) => {
+export const configToCss = (
+  config: ThemeConfig,
+  appearance: ThemeAppearance = defaultAppearance,
+) => {
   const order = keys.strict(variables);
   const lightTheme = backfillCharts(config.light, [...chartKeys]);
   const darkTheme = backfillCharts(config.dark, [...chartKeys]);
@@ -66,14 +70,29 @@ export const configToCss = (config: ThemeConfig) => {
     })
     .join("\n");
 
+  const rules: string[] = [];
+  if (appearance.borderWidth !== "1px")
+    rules.push(`.border { border-width: ${appearance.borderWidth}; }`);
+  for (const [variant, on] of [
+    ["primary", appearance.primaryOutline],
+    ["secondary", appearance.secondaryOutline],
+  ] as const) {
+    if (on)
+      rules.push(
+        `:is(button, a, [data-slot="button"]).bg-${variant} { border: ${appearance.borderWidth} solid var(--foreground); }`,
+      );
+  }
+  if (appearance.shadow !== "soft")
+    rules.push(
+      `:is([data-slot="card"], .bg-card.rounded-lg) { box-shadow: ${appearance.shadow === "none" ? "none" : "0 4px 12px rgb(0 0 0 / 0.18)"}; }`,
+    );
   return `:root {
-  --radius: 0.5rem;
+  --radius: ${appearance.radius};
 ${light}
 }
 
 .dark {
-  --radius: 0.5rem;
 ${dark}
 }
-`;
+${rules.join("\n")}`;
 };

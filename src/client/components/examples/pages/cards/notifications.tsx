@@ -1,5 +1,6 @@
-// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
+"use client";
 
+// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
 import { Button } from "@/client/components/customizable/button";
 import {
   Card,
@@ -12,6 +13,7 @@ import {
 import { Switch } from "@/client/components/customizable/switch";
 import * as Icons from "@/client/components/icons";
 import { cn } from "@/client/lib/cn";
+import { usePreviewControl } from "@/client/lib/workspace-state";
 
 const notifications = [
   {
@@ -31,6 +33,10 @@ const notifications = [
 type CardProps = React.ComponentProps<typeof Card>;
 
 export function Notifications({ className, ...props }: CardProps) {
+  const [pushPreference, setNotifications] = usePreviewControl(
+    "notifications-notifications",
+    "off",
+  );
   return (
     <Card className={cn("w-[380px]", className)} {...props}>
       <CardHeader>
@@ -48,7 +54,11 @@ export function Notifications({ className, ...props }: CardProps) {
               Send notifications to device.
             </p>
           </div>
-          <Switch />
+          <Switch
+            aria-label="Push notifications"
+            checked={pushPreference === "on"}
+            onCheckedChange={(on) => setNotifications(on ? "on" : "off")}
+          />
         </div>
         <div>
           {notifications.map((notification, index) => (

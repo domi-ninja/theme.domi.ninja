@@ -1,6 +1,12 @@
 "use client";
 
-import { ThemeConfigSchema } from "@/shared/theme-config";
+import { backfillCharts } from "@/shared/create-theme-config";
+import { appearanceSchema, defaultAppearance } from "@/shared/theme-appearance";
+import {
+  chartKeys,
+  ThemeConfigSchema,
+  type ThemeConfig,
+} from "@/shared/theme-config";
 
 import { selectedThemeAtomId } from "./use-selected-theme";
 import {
@@ -10,7 +16,7 @@ import {
   themeStackAtom,
 } from "./use-theme-config";
 import { addDays, format, startOfMonth } from "date-fns";
-import { atom } from "jotai";
+import { atom, useAtom } from "jotai";
 import { z } from "zod";
 
 const slot = z.enum(["primary", "secondary", "accent"]);
@@ -28,11 +34,11 @@ const pick = z.object({
     a: z.number().min(0).max(1),
   }),
 });
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const date = z.string().date();
 const preview = z.object({
+  appearance: appearanceSchema.default(defaultAppearance),
+  controls: z.record(z.string(), z.string()).default({}),
   mobile: z.enum(["colors", "preview"]),
-  tab: z.string(),
-  chart: z.string(),
   accountTab: z.string(),
   functional: z.boolean(),
   performance: z.boolean(),
@@ -41,19 +47,15 @@ const preview = z.object({
   from: date.nullable(),
   to: date.nullable(),
   month: date.nullable(),
-  chartMonth: z.string(),
-  chartDays: z.string(),
-  barSeries: z.enum(["desktop", "mobile"]),
-  lineSeries: z.enum(["desktop", "mobile"]),
   explore: z.string(),
   sort: z.enum(["createdAt", "stars"]),
   query: z.string(),
 });
 const monthStart = startOfMonth(new Date());
 export const previewAtom = atom<z.infer<typeof preview>>({
+  appearance: defaultAppearance,
+  controls: {},
   mobile: "colors",
-  tab: "components",
-  chart: "area-chart",
   accountTab: "account",
   functional: true,
   performance: false,
@@ -62,14 +64,19 @@ export const previewAtom = atom<z.infer<typeof preview>>({
   from: format(addDays(monthStart, 7), "yyyy-MM-dd"),
   to: format(addDays(monthStart, 11), "yyyy-MM-dd"),
   month: format(monthStart, "yyyy-MM-dd"),
-  chartMonth: "january",
-  chartDays: "90d",
-  barSeries: "desktop",
-  lineSeries: "desktop",
   explore: "community",
   sort: "createdAt",
   query: "",
 });
+// Only named preview controls are shared. Passwords and payment details never enter this store.
+export function usePreviewControl(key: string, fallback: string) {
+  const [state, setState] = useAtom(previewAtom);
+  return [
+    state.controls[key] ?? fallback,
+    (value: string) =>
+      setState((p) => ({ ...p, controls: { ...p.controls, [key]: value } })),
+  ] as const;
+}
 export const panelsAtom = atom<z.infer<typeof picker>[]>([
   { id: 0, mode: "OKHCL" },
   { id: 1, mode: "RGB" },
@@ -92,11 +99,19 @@ export const workspaceSchema = z.object({
   preview,
   appearance: z.enum(["system", "light", "dark"]),
 });
+// Older gallery presets predate chart tokens. Give shared links the same chart
+// colors as the preview before validating them on another device.
+function shareableTheme(config: ThemeConfig) {
+  return {
+    light: backfillCharts(config.light, [...chartKeys]),
+    dark: backfillCharts(config.dark, [...chartKeys]),
+  };
+}
 export const workspaceAtom = atom(
   (get) => ({
     version: 1 as const,
-    theme: get(themeConfigAtom),
-    history: get(themeStackAtom),
+    theme: shareableTheme(get(themeConfigAtom)),
+    history: get(themeStackAtom).map(shareableTheme),
     selected: get(selectedThemeAtomId) ?? null,
     secondary: get(secondarySeedAtom),
     accent: get(accentSeedAtom),

@@ -1,5 +1,6 @@
-// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
+"use client";
 
+// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
 import { Button } from "@/client/components/customizable/button";
 import {
   Card,
@@ -23,8 +24,13 @@ import {
   SelectValue,
 } from "@/client/components/customizable/select";
 import * as Icons from "@/client/components/icons";
+import { usePreviewControl } from "@/client/lib/workspace-state";
 
 export function PaymentMethod() {
+  const [method, setMethod] = usePreviewControl(
+    "payment-method-method",
+    "card",
+  );
   return (
     <Card>
       <CardHeader>
@@ -34,7 +40,11 @@ export function PaymentMethod() {
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
-        <RadioGroup defaultValue="card" className="grid grid-cols-3 gap-4">
+        <RadioGroup
+          value={method}
+          onValueChange={setMethod}
+          className="grid grid-cols-3 gap-4"
+        >
           <div>
             <RadioGroupItem value="card" id="card" className="peer sr-only" />
             <Label

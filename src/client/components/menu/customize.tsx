@@ -3,7 +3,6 @@
 import { useCallback, useEffect } from "react";
 
 import { ColorPicker } from "@/client/components/color-picker";
-import { GenerateShortcut } from "@/client/components/generate-shortcut";
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
 import { ThemeSwitch } from "@/client/components/theme-switch";
@@ -26,7 +25,6 @@ import {
   accentSeedAtom,
   secondarySeedAtom,
   useActiveTheme,
-  useGenerateTheme,
   useSetThemeConfig,
 } from "@/client/lib/use-theme-config";
 import { updateThemeSeed } from "@/shared/create-theme-config";
@@ -102,9 +100,6 @@ export const CustomizeThemePanel = ({
 
       <div className="pt-4">
         <PasteTheme />
-      </div>
-      <div className="pt-4">
-        <GenerateTheme />
       </div>
     </div>
   );
@@ -324,30 +319,6 @@ const PasteTheme = () => {
       <p className="mx-auto flex rounded-pill font-mono text-sm text-muted-foreground">
         {isMac() ? "⌘" : "Ctrl"} + V
       </p>
-    </div>
-  );
-};
-
-const GenerateTheme = () => {
-  const theme = useActiveTheme();
-  const generate = useGenerateTheme();
-
-  if (!theme) return null;
-
-  return (
-    <div className="border border-dotted px-2 py-4">
-      <p className="text-sm font-medium">Generate theme</p>
-
-      <div className="flex items-center justify-between gap-1 py-2">
-        <ThemeValue label="Primary" themeKey="primary" />
-        <Button
-          className="h-auto px-4 py-1 text-sm"
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          onClick={generate}
-        >
-          Generate <GenerateShortcut />
-        </Button>
-      </div>
     </div>
   );
 };

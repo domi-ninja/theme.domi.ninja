@@ -25,9 +25,11 @@ import {
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
 import { useThemeConfig } from "@/client/lib/use-theme-config";
+import { previewAtom } from "@/client/lib/workspace-state";
 import { configToCss } from "@/shared/theme-css";
 
 import { useIsMobile } from "@jlns/hooks";
+import { useAtomValue } from "jotai";
 import { RemoveScroll } from "react-remove-scroll";
 
 const title = "Copy code";
@@ -86,7 +88,8 @@ export const CopyCode = () => {
 const Content = () => {
   const config = useThemeConfig();
 
-  const themeTemplate = configToCss(config);
+  const { appearance } = useAtomValue(previewAtom);
+  const themeTemplate = configToCss(config, appearance);
 
   return (
     <div className="relative grid min-h-0 rounded-md border bg-muted">

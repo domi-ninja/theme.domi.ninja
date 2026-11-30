@@ -66,15 +66,18 @@ export function assess(color: Hsl, target: Target) {
 // every surface sharing this foreground. If impossible, retain the best score.
 export function repairInk(current: Hsl, targets: Target[], floor = 0) {
   const base = oklch(css(current));
-  const score = (c: Hsl) =>
-    Math.min(
-      ...targets.map((t) => {
-        const m = measure(c, t.surface);
-        return Math.min(1, m.ratio / t.ratio, t.lc ? Math.abs(m.lc) / t.lc : 1);
-      }),
-    );
-  let best = current,
-    bestScore = score(current),
+  function score(c: Hsl) {
+    let wcag = 1,
+      apca = 1;
+    for (const t of targets) {
+      const m = measure(c, t.surface);
+      wcag = Math.min(wcag, m.ratio / t.ratio);
+      if (t.lc) apca = Math.min(apca, Math.abs(m.lc) / t.lc);
+    }
+    return { wcag, apca };
+  }
+  let best = current.l < floor ? { ...current, l: floor } : current,
+    bestScore = score(best),
     distance = 0;
   for (let i = 0; i <= 100; i++) {
     const l = i / 100;
@@ -85,21 +88,15 @@ export function repairInk(current: Hsl, targets: Target[], floor = 0) {
       l: Math.max(0, Math.min(100, c.l * 100)),
     };
     if (candidate.l + 1e-7 < floor) continue;
-    if (
-      targets.some(
-        (t) =>
-          t.ink === "primaryForeground" &&
-          t.lc > 0 &&
-          wcagContrast(css(candidate), css(t.surface)) + 1e-8 <
-            Math.min(t.ratio, wcagContrast(css(current), css(t.surface))),
-      )
-    )
-      continue;
     const value = score(candidate),
       delta = Math.abs(l - base.l);
+    // Prefer WCAG-conforming text if a fixed surface cannot meet both targets.
+    const equalRatio = Math.abs(value.wcag - bestScore.wcag) < 1e-7;
     if (
-      value > bestScore + 1e-6 ||
-      (Math.abs(value - bestScore) < 1e-6 && delta < distance)
+      value.wcag > bestScore.wcag + 1e-7 ||
+      (equalRatio &&
+        (value.apca > bestScore.apca + 1e-7 ||
+          (Math.abs(value.apca - bestScore.apca) < 1e-7 && delta < distance)))
     ) {
       best = candidate;
       bestScore = value;

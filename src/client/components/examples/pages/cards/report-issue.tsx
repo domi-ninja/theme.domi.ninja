@@ -21,8 +21,17 @@ import {
   SelectValue,
 } from "@/client/components/customizable/select";
 import { Textarea } from "@/client/components/customizable/textarea";
+import { usePreviewControl } from "@/client/lib/workspace-state";
 
 export function ReportIssue() {
+  const [category, setCategory] = usePreviewControl(
+    "report-issue-category",
+    "billing",
+  );
+  const [severity, setSeverity] = usePreviewControl(
+    "report-issue-severity",
+    "2",
+  );
   return (
     <Card>
       <CardHeader>
@@ -35,7 +44,7 @@ export function ReportIssue() {
         <div className="grid grid-cols-2 gap-4">
           <div className="grid gap-2">
             <Label htmlFor="area">Area</Label>
-            <Select defaultValue="billing">
+            <Select value={category} onValueChange={setCategory}>
               <SelectTrigger id="area">
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
@@ -50,7 +59,7 @@ export function ReportIssue() {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="security-level">Security Level</Label>
-            <Select defaultValue="2">
+            <Select value={severity} onValueChange={setSeverity}>
               <SelectTrigger
                 id="security-level"
                 className="line-clamp-1 flex w-[160px] items-center truncate"

@@ -24,9 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import { previewAtom } from "@/client/lib/workspace-state";
 
-import { useAtom } from "jotai";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
 export const description = "An interactive area chart";
@@ -140,10 +138,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function Component() {
-  const [{ chartDays: timeRange }, setPreview] = useAtom(previewAtom);
-  const setTimeRange = (value: string) => {
-    setPreview((p) => ({ ...p, chartDays: value }));
-  };
+  const [timeRange, setTimeRange] = React.useState("90d");
 
   const filteredData = chartData.filter((item) => {
     const date = new Date(item.date);

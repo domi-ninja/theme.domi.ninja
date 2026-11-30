@@ -207,7 +207,12 @@ const createColorHarmony = (
 };
 
 export const createContrastHsl = (color: Hsl): Hsl => {
-  return colordToHsl(createContrast(new Colord(color)));
+  const generated = colordToHsl(createContrast(new Colord(color)));
+  return contrast(color, generated) >= 4.5
+    ? generated
+    : strongestInk(color) === "white"
+      ? white
+      : black;
 };
 
 const black = { h: 0, s: 0, l: 0 };
@@ -242,8 +247,8 @@ export function primaryForeground(background: Hsl): Hsl {
   if (contrast(background, black) < 7)
     return strongestInk(background) === "white" ? white : black;
   // Keep the lightest neutral that still reaches the enhanced contrast target.
-  for (let l = 50; l > 0; l--) {
-    const candidate = { h: 0, s: 0, l };
+  for (let byte = 127; byte > 0; byte--) {
+    const candidate = { h: 0, s: 0, l: (byte / 255) * 100 };
     if (contrast(background, candidate) >= 7) return candidate;
   }
   return black;

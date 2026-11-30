@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
@@ -238,9 +238,18 @@ const VSCodeThemes = () => {
       query: z.string(),
     }),
     defaultValues: {
-      query: "",
+      query,
     },
   });
+
+  const lastQuery = useRef(query);
+  useEffect(
+    function restoreQuery() {
+      if (form.getValues("query") === lastQuery.current) form.reset({ query });
+      lastQuery.current = query;
+    },
+    [query, form],
+  );
 
   return (
     <div>

@@ -6,12 +6,15 @@ import { ThemeStyleSheet } from "@/client/components/theme-style-sheet";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { themeToStyles } from "@/client/lib/theme-to-styles";
 import { useActiveTheme } from "@/client/lib/use-theme-config";
+import { previewAtom } from "@/client/lib/workspace-state";
 import { buttonTextColors } from "@/shared/create-theme-config";
 
 import * as Portal from "@radix-ui/react-portal";
+import { useAtomValue } from "jotai";
 import { range } from "remeda";
 
 export const StyleProvider = ({ children }: { children: ReactNode }) => {
+  const { appearance } = useAtomValue(previewAtom);
   const activeTheme = useActiveTheme();
 
   if (!activeTheme)
@@ -28,6 +31,11 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
   const ink = buttonTextColors(activeTheme);
   return (
     <div
+      data-primary-outline={appearance.primaryOutline}
+      data-secondary-outline={appearance.secondaryOutline}
+      data-radius={appearance.radius}
+      data-stroke={appearance.borderWidth}
+      data-shadow={appearance.shadow}
       data-link-ink={ink.link}
       data-primary-ink={ink.filled}
       style={style}

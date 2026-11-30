@@ -23,9 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/customizable/select";
-import { previewAtom } from "@/client/lib/workspace-state";
 
-import { useAtom } from "jotai";
 import { Label, Pie, PieChart, Sector } from "recharts";
 import { type PieSectorDataItem } from "recharts/types/polar/Pie";
 
@@ -73,10 +71,7 @@ const chartConfig = {
 
 export default function Component() {
   const id = "pie-interactive";
-  const [{ chartMonth: activeMonth }, setPreview] = useAtom(previewAtom);
-  const setActiveMonth = (value: string) => {
-    setPreview((p) => ({ ...p, chartMonth: value }));
-  };
+  const [activeMonth, setActiveMonth] = React.useState(desktopData[0]?.month);
 
   const activeIndex = React.useMemo(
     () => desktopData.findIndex((item) => item.month === activeMonth),

@@ -1,13 +1,26 @@
+"use client";
+
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/client/components/customizable/accordion";
+import { usePreviewControl } from "@/client/lib/workspace-state";
 
 export function AccordionDemo() {
+  const [accordion, setAccordion] = usePreviewControl(
+    "accordion-accordion",
+    "",
+  );
   return (
-    <Accordion type="single" collapsible className="w-full">
+    <Accordion
+      value={accordion}
+      onValueChange={setAccordion}
+      type="single"
+      collapsible
+      className="w-full"
+    >
       <AccordionItem value="item-1">
         <AccordionTrigger>Is it accessible?</AccordionTrigger>
         <AccordionContent>

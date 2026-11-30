@@ -24,8 +24,18 @@ import {
   SelectValue,
 } from "@/client/components/customizable/select";
 import { Separator } from "@/client/components/customizable/separator";
+import { usePreviewControl } from "@/client/lib/workspace-state";
 
 export const ShareDocument = () => {
+  const [olivia, setOlivia] = usePreviewControl(
+    "share-document-olivia",
+    "edit",
+  );
+  const [isabella, setIsabella] = usePreviewControl(
+    "share-document-isabella",
+    "view",
+  );
+  const [sofia, setSofia] = usePreviewControl("share-document-sofia", "view");
   return (
     <Card>
       <CardHeader>
@@ -56,7 +66,7 @@ export const ShareDocument = () => {
                   <p className="text-sm text-muted-foreground">m@example.com</p>
                 </div>
               </div>
-              <Select defaultValue="edit">
+              <Select value={olivia} onValueChange={setOlivia}>
                 <SelectTrigger className="ml-auto w-[110px]">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
@@ -79,7 +89,7 @@ export const ShareDocument = () => {
                   <p className="text-sm text-muted-foreground">b@example.com</p>
                 </div>
               </div>
-              <Select defaultValue="view">
+              <Select value={isabella} onValueChange={setIsabella}>
                 <SelectTrigger className="ml-auto w-[110px]">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
@@ -102,7 +112,7 @@ export const ShareDocument = () => {
                   <p className="text-sm text-muted-foreground">p@example.com</p>
                 </div>
               </div>
-              <Select defaultValue="view">
+              <Select value={sofia} onValueChange={setSofia}>
                 <SelectTrigger className="ml-auto w-[110px]">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 
 import { GenerateShortcut } from "@/client/components/generate-shortcut";
+import { ThemeAppearanceControls } from "@/client/components/theme-appearance-controls";
 import { Button } from "@/client/components/ui/button";
 import { cn } from "@/client/lib/cn";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
@@ -210,6 +211,7 @@ export function OkhclThemePicker() {
         })}
       </div>
 
+      <ThemeAppearanceControls />
       <Button
         type="button"
         ref={generateButton}
@@ -219,11 +221,11 @@ export function OkhclThemePicker() {
       >
         <Sparkles className="size-4" />
         <span>
-          Generate Theme from{" "}
-          {slots
-            .filter(enabled)
-            .map((name) => labels[name])
-            .join(" + ")}
+          Generate theme based on{" "}
+          {new Intl.ListFormat("en", {
+            style: "long",
+            type: "conjunction",
+          }).format(slots.filter(enabled))}
         </span>
         <GenerateShortcut />
       </Button>

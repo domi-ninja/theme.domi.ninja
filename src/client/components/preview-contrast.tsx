@@ -30,6 +30,45 @@ type MirrorResult = {
   failed: boolean;
 };
 
+function FloatingWarning({
+  source,
+  text,
+}: {
+  source: HTMLElement;
+  text: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const label = ref.current;
+    if (
+      !label ||
+      !source.isConnected ||
+      !label.showPopover ||
+      !CSS.supports("position-area", "inline-end center")
+    )
+      return;
+    // The source option creates a native CSS anchor, including for inputs and buttons.
+    (
+      label as HTMLElement & {
+        showPopover(options: { source: HTMLElement }): void;
+      }
+    ).showPopover({ source });
+    return () => {
+      if (label.matches(":popover-open")) label.hidePopover();
+    };
+  }, [source]);
+  return (
+    <span
+      ref={ref}
+      popover="manual"
+      className="contrast-callout"
+      aria-hidden="true"
+    >
+      {text}
+    </span>
+  );
+}
+
 export function PreviewContrast({ children }: { children: ReactNode }) {
   const config = useAtomValue(themeConfigAtom),
     setConfig = useSetAtom(themeConfigAtom);
@@ -55,7 +94,13 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
     [revision, other, config, preview],
   );
   useEffect(() => {
-    function receive(e: MessageEvent<MirrorResult | { type: "audit-ready" }>) {
+    function receive(
+      e: MessageEvent<
+        | MirrorResult
+        | { type: "audit-ready" }
+        | { type: "audit-pending"; id: string }
+      >,
+    ) {
       if (
         e.origin !== location.origin ||
         e.source !== frame.current?.contentWindow
@@ -65,6 +110,8 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         setReady(true);
         frame.current?.contentWindow?.postMessage(request, location.origin);
       }
+      if (e.data?.type === "audit-pending" && e.data.id === request.id)
+        setMirror(undefined);
       if (e.data?.type === "audit-result" && e.data.id === request.id)
         setMirror(e.data);
     }
@@ -78,14 +125,15 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
     () =>
       (["light", "dark"] as const).map((m) => {
         const issues = (m === mode ? report : remote)?.issues ?? [];
+        const palette = paletteTargets(config[m]);
         const targets = [
-          ...paletteTargets(config[m]),
+          ...palette,
           ...issues.flatMap((i) => (i.target ? [i.target] : [])),
         ];
         const failed = targets
           .map((t) => ({ target: t, ...assess(config[m][t.ink], t) }))
           .filter((check) => !check.passes);
-        return { mode: m, issues, targets, failed };
+        return { mode: m, issues, targets, failed, palette };
       }),
     [config, mode, report, remote],
   );
@@ -151,7 +199,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
                   <h4 className="mt-2 font-medium capitalize">{a.mode} mode</h4>
                   <ul className="grid gap-1">
                     {a.failed
-                      .filter((f) => f.target.lc > 0)
+                      .filter((f) => a.palette.includes(f.target))
                       .map((f) => (
                         <li key={f.target.ink}>
                           {f.target.ink} · {f.ratio.toFixed(2)}:1 (target{" "}
@@ -183,6 +231,16 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         </section>
       )}
       <div ref={ref}>{children}</div>
+      {report?.issues.map(
+        (issue, i) =>
+          issue.element && (
+            <FloatingWarning
+              key={i}
+              source={issue.element}
+              text={issue.badge}
+            />
+          ),
+      )}
     </>
   );
 }

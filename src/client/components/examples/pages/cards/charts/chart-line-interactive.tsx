@@ -15,9 +15,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/client/components/customizable/chart";
-import { previewAtom } from "@/client/lib/workspace-state";
 
-import { useAtom } from "jotai";
 import { CartesianGrid, Line, LineChart, XAxis } from "recharts";
 
 export const description = "An interactive line chart";
@@ -131,11 +129,8 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function Component() {
-  const [{ lineSeries: activeChart }, setPreview] = useAtom(previewAtom);
-  const setActiveChart = (value: keyof typeof chartConfig) => {
-    if (value === "desktop" || value === "mobile")
-      setPreview((p) => ({ ...p, lineSeries: value }));
-  };
+  const [activeChart, setActiveChart] =
+    React.useState<keyof typeof chartConfig>("desktop");
 
   const total = React.useMemo(
     () => ({

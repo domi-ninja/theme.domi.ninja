@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   cssToHsl,
+  measure,
   textPairs,
   type Ink,
   type Target,
@@ -32,6 +33,7 @@ function foregroundToken(
     }
     if (e === root) break;
   }
+  return "foreground";
 }
 
 export function useRenderedContrast(
@@ -56,12 +58,12 @@ export function useRenderedContrast(
       function clear() {
         for (const el of marked) {
           delete el.dataset.contrastWarning;
-          delete el.dataset.contrastLabel;
         }
         marked = [];
       }
       function schedule() {
         const id = ++seq;
+        setReport(undefined);
         clearTimeout(timer);
         timer = setTimeout(() => {
           queue.current = queue.current
@@ -72,12 +74,12 @@ export function useRenderedContrast(
               const result = await axe.run(root, {
                 runOnly: ["color-contrast"],
                 elementRef: true,
-                resultTypes: ["violations"],
+                resultTypes: ["violations", "passes"],
               });
               if (id !== seq) return;
               clear();
               const issues: RenderedIssue[] = [];
-              for (const v of result.violations)
+              for (const v of [...result.violations, ...result.passes])
                 for (const n of v.nodes) {
                   const el = n.element;
                   if (!el?.isConnected) continue;
@@ -94,6 +96,18 @@ export function useRenderedContrast(
                     data?.expectedContrastRatio ?? "4.5",
                   );
                   const surface = data?.bgColor && cssToHsl(data.bgColor);
+                  const foreground = data?.fgColor && cssToHsl(data.fgColor);
+                  const lc =
+                    foreground && surface
+                      ? measure(foreground, surface).lc
+                      : null;
+                  const textStyle = getComputedStyle(el);
+                  const small = parseFloat(textStyle.fontSize) < 16;
+                  const lcTarget = ratio === 3 ? 45 : small ? 75 : 60;
+                  const perceptualFailure =
+                    lc !== null && Math.abs(lc) < lcTarget;
+                  const wcagFailure = result.violations.includes(v);
+                  if (!wcagFailure && !perceptualFailure) continue;
                   const ink = foregroundToken(el, root);
                   // Only repair an identified theme token when it actually painted this text.
                   const tokenColor =
@@ -117,20 +131,22 @@ export function useRenderedContrast(
                         Math.abs(tokenColor.h - actual.h),
                         360 - Math.abs(tokenColor.h - actual.h),
                       ) < 2);
-                  const badge = `Contrast ${data?.contrastRatio ?? "low"}:1 · needs ${Number.isFinite(ratio) ? ratio : 4.5}:1`;
+                  const badge = wcagFailure
+                    ? `Contrast ${data?.contrastRatio ?? "low"}:1 · needs ${Number.isFinite(ratio) ? ratio : 4.5}:1`
+                    : `Low contrast · APCA Lc ${lc?.toFixed(0)} · target |${lcTarget}|`;
                   const label =
                     el.getAttribute("aria-label") ||
                     el.textContent?.trim() ||
                     el.tagName;
                   if (mark) {
                     el.dataset.contrastWarning = "true";
-                    el.dataset.contrastLabel = badge;
+
                     marked.push(el);
                   }
                   issues.push({
                     element: el,
                     label,
-                    reason: check?.message ?? badge,
+                    reason: wcagFailure ? (check?.message ?? badge) : badge,
                     badge,
                     target:
                       ink && surface && matches
@@ -138,7 +154,7 @@ export function useRenderedContrast(
                             ink,
                             surface,
                             ratio: Number.isFinite(ratio) ? ratio : 4.5,
-                            lc: 0,
+                            lc: lc === null ? 0 : lcTarget,
                           }
                         : undefined,
                   });

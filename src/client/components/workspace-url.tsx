@@ -10,6 +10,10 @@ import { useStore } from "jotai";
 import { useTheme } from "next-themes";
 
 const prefix = "#studio=";
+export function currentWorkspaceUrl() {
+  window.dispatchEvent(new Event("studio:flush"));
+  return window.location.href;
+}
 function readWorkspace(hash: string) {
   if (!hash.startsWith(prefix) || hash.length > 2_000_000) return;
   try {
@@ -37,11 +41,22 @@ export function WorkspaceUrl() {
       let restoring = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let previous = "";
+      let restoredAppearance: string | undefined;
+      let lastWrite = 0;
       function flush() {
         clearTimeout(timer);
         timer = undefined;
         if (restoring || location.pathname !== path) return;
-        const appearance = localStorage.getItem("theme") ?? "system";
+        let appearance =
+          restoredAppearance ??
+          (document.documentElement.classList.contains("dark")
+            ? "dark"
+            : "light");
+        try {
+          appearance = localStorage.getItem("theme") ?? appearance;
+        } catch {
+          /* Storage may be disabled. */
+        }
         const json = JSON.stringify({
           ...store.get(workspaceAtom),
           appearance,
@@ -60,6 +75,7 @@ export function WorkspaceUrl() {
           location.pathname + location.search + prefix + encoded,
         );
         previous = json;
+        lastWrite = performance.now();
       }
       function restore() {
         clearTimeout(timer);
@@ -68,6 +84,7 @@ export function WorkspaceUrl() {
         if (state) {
           restoring = true;
           store.set(workspaceAtom, state);
+          restoredAppearance = state.appearance;
           setTheme(state.appearance);
           restoring = false;
         }
@@ -75,7 +92,10 @@ export function WorkspaceUrl() {
         flush();
       }
       function schedule() {
-        if (!restoring && !timer) timer = setTimeout(flush, 125);
+        if (restoring || timer) return;
+        const delay = 125 - (performance.now() - lastWrite);
+        if (delay <= 0) flush();
+        else timer = setTimeout(flush, delay);
       }
       restore();
       const unsub = store.sub(workspaceAtom, schedule);
@@ -86,6 +106,7 @@ export function WorkspaceUrl() {
       });
       window.addEventListener("hashchange", restore);
       window.addEventListener("pagehide", flush);
+      window.addEventListener("studio:flush", flush);
       document.addEventListener("visibilitychange", flush);
       return () => {
         unsub();
@@ -93,6 +114,7 @@ export function WorkspaceUrl() {
         clearTimeout(timer);
         window.removeEventListener("hashchange", restore);
         window.removeEventListener("pagehide", flush);
+        window.removeEventListener("studio:flush", flush);
         document.removeEventListener("visibilitychange", flush);
       };
     },
