@@ -195,7 +195,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         }));
         const status = !result
           ? ("checking" as const)
-          : result.failed
+          : result.failed || (m === mode && report?.failed)
             ? ("unavailable" as const)
             : ("complete" as const);
         const palette = paletteTargets(config[m]);
