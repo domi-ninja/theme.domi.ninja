@@ -12,9 +12,11 @@ import {
 import ChromeColorPicker from "@uiw/react-color-chrome";
 
 export const ColorPicker = ({
+  id,
   color,
   onColorChange,
 }: {
+  id: string;
   color: HslColor;
   onColorChange: (color: ColorResult) => void;
 }) => {
@@ -27,11 +29,14 @@ export const ColorPicker = ({
     <Popover>
       <PopoverTrigger asChild>
         <button
-          className="size-6 flex-shrink-0 rounded border"
-          style={{
-            backgroundColor: hsvaToHex(hsva),
-          }}
-        ></button>
+          id={id}
+          type="button"
+          className="size-6 flex-shrink-0 overflow-hidden rounded border"
+        >
+          <svg className="size-full" aria-hidden="true">
+            <rect width="100%" height="100%" fill={hsvaToHex(hsva)} />
+          </svg>
+        </button>
       </PopoverTrigger>
       <PopoverContent className="isolate z-50">
         <ChromeColorPicker color={hsva} onChange={onColorChange} />

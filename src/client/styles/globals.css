@@ -86,16 +86,16 @@
     --destructive-foreground: 360 100% 45%;
     --destructive-border: 359 100% 94%;
 
-    --warning: 49 100% 97%;
-    --warning-foreground: 31 92% 45%;
+    --warning: 46 98% 87%;
+    --warning-foreground: 30 88% 16%;
     --warning-border: 49 91% 91%;
 
-    --info: 208 100% 97%;
-    --info-foreground: 210 92% 45%;
+    --info: 209 96% 92%;
+    --info-foreground: 216 78% 21%;
     --info-border: 221 91% 91%;
 
-    --success: 143 85% 96%;
-    --success-foreground: 140 100% 27%;
+    --success: 144 65% 91%;
+    --success-foreground: 154 80% 15%;
     --success-border: 145 92% 91%;
   }
 
@@ -104,17 +104,29 @@
     --destructive-foreground: 358 100% 81%;
     --destructive-border: 357 89% 16%;
 
-    --warning: 64 100% 6%;
-    --warning-foreground: 46 87% 65%;
+    --warning: 32 75% 14%;
+    --warning-foreground: 46 98% 83%;
     --warning-border: 60 100% 12%;
 
-    --info: 215 100% 6%;
-    --info-foreground: 216 87% 65%;
+    --info: 218 58% 17%;
+    --info-foreground: 207 90% 85%;
     --info-border: 223 100% 12%;
 
-    --success: 150 100% 6%;
-    --success-foreground: 150 86% 65%;
+    --success: 154 57% 13%;
+    --success-foreground: 144 72% 83%;
     --success-border: 147 100% 12%;
+  }
+}
+
+/* Read the palette from the preview so descendants inherit the selected mode's tokens. */
+@supports (color: attr(data-color type(<color>))) {
+  [data-success] {
+    --success: attr(data-success type(*));
+    --success-foreground: attr(data-success-foreground type(*));
+    --warning: attr(data-warning type(*));
+    --warning-foreground: attr(data-warning-foreground type(*));
+    --info: attr(data-info type(*));
+    --info-foreground: attr(data-info-foreground type(*));
   }
 }
 

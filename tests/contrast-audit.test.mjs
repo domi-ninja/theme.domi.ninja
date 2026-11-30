@@ -28,3 +28,25 @@ test("repairs honor the destructive text lightness floor even when black passes"
     ).l >= 10,
   );
 });
+
+test("old themes gain legible feedback colors in both modes without replacing custom values", async () => {
+  const { createThemeConfig } =
+    await import("../src/shared/create-theme-config.ts");
+  const { feedbackVariables, ThemeConfigSchema, withFeedbackDefaults } =
+    await import("../src/shared/theme-config.ts");
+  const old = createThemeConfig();
+  for (const mode of ["light", "dark"]) {
+    for (const key of Object.keys(feedbackVariables)) delete old[mode][key];
+  }
+  old.light.info = { h: 212, s: 92, l: 94 };
+  const normalized = withFeedbackDefaults(old);
+  assert.deepEqual(ThemeConfigSchema.parse(old), normalized);
+  assert.deepEqual(normalized.light.info, old.light.info);
+  for (const mode of ["light", "dark"]) {
+    for (const role of ["success", "warning", "info"]) {
+      const palette = normalized[mode];
+      const score = measure(palette[role + "Foreground"], palette[role]);
+      assert.ok(score.ratio >= 7 && Math.abs(score.lc) >= 75);
+    }
+  }
+});

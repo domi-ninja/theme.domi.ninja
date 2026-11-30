@@ -2,7 +2,11 @@ import { CopyButton } from "@/client/components/copy-button";
 import { hslToCssValue } from "@/client/lib/hsl-to-variable-value";
 import { type getMoreThemes } from "@/server/get-more-themes";
 import { routes } from "@/shared/routes";
-import { type Theme, type ThemeConfig } from "@/shared/theme-config";
+import {
+  withFeedbackDefaults,
+  type Theme,
+  type ThemeConfig,
+} from "@/shared/theme-config";
 import { configToCss } from "@/shared/theme-css";
 import {
   describeTheme,
@@ -27,6 +31,12 @@ const paletteTokens: { key: keyof Theme; label: string }[] = [
   { key: "mutedForeground", label: "Muted foreground" },
   { key: "accent", label: "Accent" },
   { key: "accentForeground", label: "Accent foreground" },
+  { key: "success", label: "Success" },
+  { key: "successForeground", label: "Success Foreground" },
+  { key: "warning", label: "Warning" },
+  { key: "warningForeground", label: "Warning Foreground" },
+  { key: "info", label: "Info" },
+  { key: "infoForeground", label: "Info Foreground" },
   { key: "destructive", label: "Destructive" },
   { key: "destructiveForeground", label: "Destructive foreground" },
   { key: "border", label: "Border" },
@@ -40,7 +50,12 @@ type Props = {
   moreThemes: Awaited<ReturnType<typeof getMoreThemes>>;
 };
 
-export const ThemeDetails = ({ name, config, moreThemes }: Props) => {
+export const ThemeDetails = ({
+  name,
+  config: storedConfig,
+  moreThemes,
+}: Props) => {
+  const config = withFeedbackDefaults(storedConfig);
   const css = configToCss(config);
 
   return (

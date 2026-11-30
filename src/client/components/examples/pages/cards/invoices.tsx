@@ -1,5 +1,7 @@
-// Big shoutout to https://x.com/shadcn/ for creating this component or is the inspiration for this component
+"use client";
 
+import { Badge, type BadgeProps } from "@/client/components/customizable/badge";
+import { Button } from "@/client/components/customizable/button";
 import {
   Card,
   CardContent,
@@ -9,95 +11,162 @@ import {
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/client/components/customizable/table";
+import { invoiceStatusFilter, previewAtom } from "@/client/lib/workspace-state";
+
+import { useAtom } from "jotai";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+const variants = {
+  Paid: "success",
+  Pending: "warning",
+  Unpaid: "destructive",
+  Sent: "info",
+} satisfies Record<
+  Exclude<keyof typeof invoiceStatusFilter.enum, "All">,
+  NonNullable<BadgeProps["variant"]>
+>;
 
 const invoices = [
-  {
-    invoice: "INV001",
-    paymentStatus: "Paid",
-    totalAmount: "$250.00",
-    paymentMethod: "Credit Card",
-  },
-  {
-    invoice: "INV002",
-    paymentStatus: "Pending",
-    totalAmount: "$150.00",
-    paymentMethod: "PayPal",
-  },
-  {
-    invoice: "INV003",
-    paymentStatus: "Unpaid",
-    totalAmount: "$350.00",
-    paymentMethod: "Bank Transfer",
-  },
-  {
-    invoice: "INV004",
-    paymentStatus: "Paid",
-    totalAmount: "$450.00",
-    paymentMethod: "Credit Card",
-  },
-  {
-    invoice: "INV005",
-    paymentStatus: "Paid",
-    totalAmount: "$550.00",
-    paymentMethod: "PayPal",
-  },
-  {
-    invoice: "INV006",
-    paymentStatus: "Pending",
-    totalAmount: "$200.00",
-    paymentMethod: "Bank Transfer",
-  },
-  {
-    invoice: "INV007",
-    paymentStatus: "Unpaid",
-    totalAmount: "$300.00",
-    paymentMethod: "Credit Card",
-  },
-];
+  { id: "INV001", status: "Paid", amount: 250, method: "Credit Card" },
+  { id: "INV002", status: "Pending", amount: 150, method: "PayPal" },
+  { id: "INV003", status: "Unpaid", amount: 350, method: "Bank Transfer" },
+  { id: "INV004", status: "Paid", amount: 450, method: "Credit Card" },
+  { id: "INV005", status: "Sent", amount: 550, method: "PayPal" },
+  { id: "INV006", status: "Pending", amount: 200, method: "Bank Transfer" },
+] as const;
+const pageSize = 3;
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
 
 export function Invoices() {
+  const [
+    {
+      invoices: { status, page: selectedPage },
+    },
+    setPreview,
+  ] = useAtom(previewAtom);
+  const filtered = invoices.filter(
+    (invoice) => status === "All" || invoice.status === status,
+  );
+  const pages = Math.ceil(filtered.length / pageSize);
+  const page = Math.min(selectedPage, pages);
+  const start = (page - 1) * pageSize;
+  function changePage(page: number) {
+    setPreview((p) => ({ ...p, invoices: { ...p.invoices, page } }));
+  }
   return (
-    <Card>
-      <CardHeader>
+    <Card role="region" aria-label="Invoices" className="min-w-0 @container">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4">
         <CardTitle>Invoices</CardTitle>
+        <label className="flex items-center gap-2 text-sm">
+          Status
+          <select
+            value={status}
+            className="h-9 rounded-md border bg-background px-2 text-foreground"
+            onChange={(e) => {
+              const result = invoiceStatusFilter.safeParse(e.target.value);
+              if (result.success)
+                setPreview((p) => ({
+                  ...p,
+                  invoices: { status: result.data, page: 1 },
+                }));
+            }}
+          >
+            {invoiceStatusFilter.options.map((value) => (
+              <option key={value} value={value}>
+                {value === "All" ? "All statuses" : value}
+              </option>
+            ))}
+          </select>
+        </label>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableCaption>A list of your recent invoices.</TableCaption>
+      <CardContent className="px-3 pb-3">
+        <Table aria-label="Invoices">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[100px]">Invoice</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Method</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="h-9 px-1.5">Invoice</TableHead>
+              <TableHead className="h-9 px-1.5">Status</TableHead>
+              <TableHead className="hidden h-9 px-1.5 @md:table-cell">
+                Method
+              </TableHead>
+              <TableHead className="h-9 px-1.5 text-right">Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {invoices.map((invoice) => (
-              <TableRow key={invoice.invoice}>
-                <TableCell className="font-medium">{invoice.invoice}</TableCell>
-                <TableCell>{invoice.paymentStatus}</TableCell>
-                <TableCell>{invoice.paymentMethod}</TableCell>
-                <TableCell className="text-right">
-                  {invoice.totalAmount}
+            {filtered.slice(start, start + pageSize).map((invoice) => (
+              <TableRow key={invoice.id}>
+                <TableCell className="px-1.5 py-2 font-medium">
+                  {invoice.id}
+                  <span className="block text-xs font-normal text-muted-foreground @md:hidden">
+                    {invoice.method}
+                  </span>
+                </TableCell>
+                <TableCell className="px-1.5 py-2">
+                  <Badge variant={variants[invoice.status]}>
+                    {invoice.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="hidden px-1.5 py-2 @md:table-cell">
+                  {invoice.method}
+                </TableCell>
+                <TableCell className="px-1.5 py-2 text-right tabular-nums">
+                  {currency.format(invoice.amount)}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
           <TableFooter>
             <TableRow>
-              <TableCell colSpan={3}>Total</TableCell>
-              <TableCell className="text-right">$2,500.00</TableCell>
+              <TableCell className="px-1.5 py-2" colSpan={2}>
+                {status === "All" ? "Total" : "Filtered total"}
+              </TableCell>
+              <TableCell className="hidden @md:table-cell" />
+              <TableCell className="px-1.5 py-2 text-right tabular-nums">
+                {currency.format(
+                  filtered.reduce((sum, invoice) => sum + invoice.amount, 0),
+                )}
+              </TableCell>
             </TableRow>
           </TableFooter>
         </Table>
+        <nav
+          aria-label="Invoice pages"
+          className="mt-3 flex items-center justify-between gap-2"
+        >
+          <span role="status" className="px-1.5 text-xs tabular-nums">
+            Page {page} of {pages}
+          </span>
+          <div className="flex gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Previous invoice page"
+              disabled={page <= 1}
+              onClick={() => changePage(page - 1)}
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Next invoice page"
+              disabled={page >= pages}
+              onClick={() => changePage(page + 1)}
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </nav>
       </CardContent>
     </Card>
   );

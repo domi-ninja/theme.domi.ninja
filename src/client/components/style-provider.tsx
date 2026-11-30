@@ -4,7 +4,10 @@ import { type ReactNode } from "react";
 
 import { ThemeStyleSheet } from "@/client/components/theme-style-sheet";
 import { Skeleton } from "@/client/components/ui/skeleton";
-import { themeToStyles } from "@/client/lib/theme-to-styles";
+import {
+  feedbackAttributes,
+  themeToStyles,
+} from "@/client/lib/theme-to-styles";
 import { useActiveTheme } from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
 import { buttonTextColors } from "@/shared/create-theme-config";
@@ -31,6 +34,7 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
   const ink = buttonTextColors(activeTheme);
   return (
     <div
+      {...feedbackAttributes(activeTheme)}
       data-primary-outline={appearance.primaryOutline}
       data-secondary-outline={appearance.secondaryOutline}
       data-radius={appearance.radius}

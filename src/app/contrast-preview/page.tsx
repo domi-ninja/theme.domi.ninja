@@ -6,6 +6,7 @@ import type { MirrorRequest } from "@/client/components/preview-contrast";
 import { PreviewExamples } from "@/client/components/theme-components";
 import { ThemeStyleSheet } from "@/client/components/theme-style-sheet";
 import { useRenderedContrast } from "@/client/lib/rendered-contrast";
+import { feedbackAttributes } from "@/client/lib/theme-to-styles";
 import { themeConfigAtom } from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
 import { buttonTextColors } from "@/shared/create-theme-config";
@@ -49,7 +50,7 @@ export default function ContrastPreview() {
         type: "audit-result",
         id: request.id,
         failed: report.failed,
-        issues: report.issues.map(({ element, ...issue }) => issue),
+        issues: report.issues.map(({ element: _element, ...issue }) => issue),
       },
       location.origin,
     );
@@ -60,6 +61,7 @@ export default function ContrastPreview() {
   return (
     <div
       className="customizable bg-background p-4 text-foreground @container"
+      {...feedbackAttributes(request.config[request.mode])}
       data-primary-outline={appearance.primaryOutline}
       data-secondary-outline={appearance.secondaryOutline}
       data-radius={appearance.radius}

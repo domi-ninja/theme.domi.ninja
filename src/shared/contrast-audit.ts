@@ -23,6 +23,9 @@ export const textPairs = [
   ["secondaryForeground", "secondary"],
   ["accentForeground", "accent"],
   ["destructiveForeground", "destructive"],
+  ["successForeground", "success"],
+  ["warningForeground", "warning"],
+  ["infoForeground", "info"],
   ["mutedForeground", "muted"],
 ] as const;
 export type Ink = (typeof textPairs)[number][0];

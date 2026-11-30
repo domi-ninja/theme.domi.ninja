@@ -35,7 +35,21 @@ const pick = z.object({
   }),
 });
 const date = z.string().date();
+export const invoiceStatusFilter = z.enum([
+  "All",
+  "Paid",
+  "Pending",
+  "Unpaid",
+  "Sent",
+]);
+const defaultInvoices = { status: invoiceStatusFilter.enum.All, page: 1 };
 const preview = z.object({
+  invoices: z
+    .object({
+      status: invoiceStatusFilter,
+      page: z.number().int().positive().safe(),
+    })
+    .default(defaultInvoices),
   appearance: appearanceSchema.default(defaultAppearance),
   controls: z.record(z.string(), z.string()).default({}),
   mobile: z.enum(["colors", "preview"]),
@@ -53,6 +67,7 @@ const preview = z.object({
 });
 const monthStart = startOfMonth(new Date());
 export const previewAtom = atom<z.infer<typeof preview>>({
+  invoices: defaultInvoices,
   appearance: defaultAppearance,
   controls: {},
   mobile: "colors",

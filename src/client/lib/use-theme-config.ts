@@ -2,12 +2,18 @@
 
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { createThemeConfig } from "@/shared/create-theme-config";
-import { type Hsl, type ThemeConfig } from "@/shared/theme-config";
+import {
+  feedbackDefaults,
+  withFeedbackDefaults,
+  type Hsl,
+  type ThemeConfig,
+} from "@/shared/theme-config";
 
 import { atom, useAtomValue, useSetAtom } from "jotai";
 
 export const defaultConfig: ThemeConfig = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 224, s: 71.4, l: 4.1 },
     card: { h: 0, s: 0, l: 100 },
@@ -34,6 +40,7 @@ export const defaultConfig: ThemeConfig = {
     "chart-5": { h: 220, s: 17.3, l: 95.9 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 224, s: 71.4, l: 4.1 },
     foreground: { h: 210, s: 20, l: 98 },
     card: { h: 224, s: 71.4, l: 4.1 },
@@ -61,7 +68,19 @@ export const defaultConfig: ThemeConfig = {
   },
 };
 
-export const themeConfigAtom = atom<ThemeConfig>(createThemeConfig());
+const currentThemeAtom = atom<ThemeConfig>(createThemeConfig());
+export const themeConfigAtom = atom(
+  (get) => get(currentThemeAtom),
+  (
+    get,
+    set,
+    update: ThemeConfig | ((previous: ThemeConfig) => ThemeConfig),
+  ) => {
+    const config =
+      typeof update === "function" ? update(get(currentThemeAtom)) : update;
+    set(currentThemeAtom, withFeedbackDefaults(config));
+  },
+);
 export const themeStackAtom = atom<ThemeConfig[]>([]);
 
 const STACK_MAX_SIZE = 100;

@@ -12,6 +12,9 @@ const buttonVariants = cva(
       variant: {
         default:
           "preview-primary-button bg-primary text-[color:var(--button-ink)] hover:shadow-inner",
+        success: "bg-success text-success-foreground hover:shadow-inner",
+        warning: "bg-warning text-warning-foreground hover:shadow-inner",
+        info: "bg-info text-info-foreground hover:shadow-inner",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:

@@ -1,6 +1,7 @@
 import { backfillCharts } from "@/shared/create-theme-config";
 import {
   chartKeys,
+  feedbackVariables,
   type Hsl,
   type Theme,
   type ThemeConfig,
@@ -11,6 +12,7 @@ import { HSL_to_XYZ_D50, XYZ_D50_to_OKLCH } from "@csstools/color-helpers";
 import { keys } from "remeda";
 
 const variables: Record<keyof Theme, string> = {
+  ...feedbackVariables,
   background: "background",
   foreground: "foreground",
   muted: "muted",
@@ -86,7 +88,14 @@ export const configToCss = (
     rules.push(
       `:is([data-slot="card"], .bg-card.rounded-lg) { box-shadow: ${appearance.shadow === "none" ? "none" : "0 4px 12px rgb(0 0 0 / 0.18)"}; }`,
     );
-  return `:root {
+  const feedbackUtilities = Object.values(feedbackVariables)
+    .map((name) => `  --color-${name}: var(--${name});`)
+    .join("\n");
+  return `@theme inline {
+${feedbackUtilities}
+}
+
+:root {
   --radius: ${appearance.radius};
 ${light}
 }

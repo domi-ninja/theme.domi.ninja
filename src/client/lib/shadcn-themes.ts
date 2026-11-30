@@ -1,7 +1,8 @@
-import { type ThemeConfig } from "@/shared/theme-config";
+import { feedbackDefaults, type ThemeConfig } from "@/shared/theme-config";
 
 const zinc: ThemeConfig = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 240, s: 10, l: 3.9 },
     card: { h: 0, s: 0, l: 100 },
@@ -28,6 +29,7 @@ const zinc: ThemeConfig = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 240, s: 10, l: 3.9 },
     foreground: { h: 0, s: 0, l: 98 },
     card: { h: 240, s: 10, l: 3.9 },
@@ -58,6 +60,7 @@ const zinc: ThemeConfig = {
 const slate: ThemeConfig = {
   // @ts-expect-error idc
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 222.2, s: 84, l: 4.9 },
     card: { h: 0, s: 0, l: 100 },
@@ -80,6 +83,7 @@ const slate: ThemeConfig = {
   },
   // @ts-expect-error idc
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 222.2, s: 84, l: 4.9 },
     foreground: { h: 210, s: 40, l: 98 },
     card: { h: 222.2, s: 84, l: 4.9 },
@@ -105,6 +109,7 @@ const slate: ThemeConfig = {
 const stone: ThemeConfig = {
   // @ts-expect-error idc
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 20, s: 14.3, l: 4.1 },
     card: { h: 0, s: 0, l: 100 },
@@ -127,6 +132,7 @@ const stone: ThemeConfig = {
   },
   // @ts-expect-error idc
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 20, s: 14.3, l: 4.1 },
     foreground: { h: 60, s: 9.1, l: 97.8 },
     card: { h: 20, s: 14.3, l: 4.1 },
@@ -152,6 +158,7 @@ const stone: ThemeConfig = {
 const gray: ThemeConfig = {
   // @ts-expect-error idc
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 224, s: 71.4, l: 4.1 },
     card: { h: 0, s: 0, l: 100 },
@@ -174,6 +181,7 @@ const gray: ThemeConfig = {
   },
   // @ts-expect-error idc
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 224, s: 71.4, l: 4.1 },
     foreground: { h: 210, s: 20, l: 98 },
     card: { h: 224, s: 71.4, l: 4.1 },
@@ -199,6 +207,7 @@ const gray: ThemeConfig = {
 const neutral: ThemeConfig = {
   // @ts-expect-error idc
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 0, s: 0, l: 3.9 },
     card: { h: 0, s: 0, l: 100 },
@@ -221,6 +230,7 @@ const neutral: ThemeConfig = {
   },
   // @ts-expect-error idc
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 0, s: 0, l: 3.9 },
     foreground: { h: 0, s: 0, l: 98 },
     card: { h: 0, s: 0, l: 3.9 },
@@ -245,6 +255,7 @@ const neutral: ThemeConfig = {
 
 const red = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 0, s: 0, l: 3.9 },
     card: { h: 0, s: 0, l: 100 },
@@ -271,6 +282,7 @@ const red = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 0, s: 0, l: 3.9 },
     foreground: { h: 0, s: 0, l: 98 },
     card: { h: 0, s: 0, l: 3.9 },
@@ -300,6 +312,7 @@ const red = {
 
 const rose = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 240, s: 10, l: 3.9 },
     card: { h: 0, s: 0, l: 100 },
@@ -326,6 +339,7 @@ const rose = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 20, s: 14.3, l: 4.1 },
     foreground: { h: 0, s: 0, l: 95 },
     card: { h: 24, s: 9.8, l: 10 },
@@ -355,6 +369,7 @@ const rose = {
 
 const orange = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 20, s: 14.3, l: 4.1 },
     card: { h: 0, s: 0, l: 100 },
@@ -381,6 +396,7 @@ const orange = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 20, s: 14.3, l: 4.1 },
     foreground: { h: 60, s: 9.1, l: 97.8 },
     card: { h: 20, s: 14.3, l: 4.1 },
@@ -410,6 +426,7 @@ const orange = {
 
 const green = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 240, s: 10, l: 3.9 },
     card: { h: 0, s: 0, l: 100 },
@@ -436,6 +453,7 @@ const green = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 20, s: 14.3, l: 4.1 },
     foreground: { h: 0, s: 0, l: 95 },
     card: { h: 24, s: 9.8, l: 10 },
@@ -465,6 +483,7 @@ const green = {
 
 const blue = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 222.2, s: 84, l: 4.9 },
     card: { h: 0, s: 0, l: 100 },
@@ -491,6 +510,7 @@ const blue = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 222.2, s: 84, l: 4.9 },
     foreground: { h: 210, s: 40, l: 98 },
     card: { h: 222.2, s: 84, l: 4.9 },
@@ -520,6 +540,7 @@ const blue = {
 
 const yellow = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 20, s: 14.3, l: 4.1 },
     card: { h: 0, s: 0, l: 100 },
@@ -546,6 +567,7 @@ const yellow = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 20, s: 14.3, l: 4.1 },
     foreground: { h: 60, s: 9.1, l: 97.8 },
     card: { h: 20, s: 14.3, l: 4.1 },
@@ -575,6 +597,7 @@ const yellow = {
 
 const violet = {
   light: {
+    ...feedbackDefaults.light,
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 224, s: 71.4, l: 4.1 },
     card: { h: 0, s: 0, l: 100 },
@@ -602,6 +625,7 @@ const violet = {
     "chart-5": { h: 27, s: 87, l: 67 },
   },
   dark: {
+    ...feedbackDefaults.dark,
     background: { h: 224, s: 71.4, l: 4.1 },
     foreground: { h: 210, s: 20, l: 98 },
     card: { h: 224, s: 71.4, l: 4.1 },

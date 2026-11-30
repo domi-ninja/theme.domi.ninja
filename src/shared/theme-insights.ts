@@ -74,6 +74,9 @@ const contrastPairs = [
   ["Muted text", "muted", "mutedForeground"],
   ["Accent", "accent", "accentForeground"],
   ["Destructive", "destructive", "destructiveForeground"],
+  ["Success", "success", "successForeground"],
+  ["Warning", "warning", "warningForeground"],
+  ["Info", "info", "infoForeground"],
 ] as const satisfies ReadonlyArray<readonly [string, keyof Theme, keyof Theme]>;
 
 export type ContrastCheck = {

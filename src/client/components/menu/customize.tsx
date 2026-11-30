@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useId } from "react";
 
 import { ColorPicker } from "@/client/components/color-picker";
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
 import { ThemeGeneration } from "@/client/components/theme-generation";
 import { ThemeSwitch } from "@/client/components/theme-switch";
-import { Button } from "@/client/components/ui/button";
 import {
   Drawer,
   DrawerContent,
@@ -168,6 +167,12 @@ const changeableThemeValues: Array<{ label: string; themeKey: keyof Theme }> = [
     label: "Accent Foreground",
     themeKey: "accentForeground",
   },
+  { themeKey: "success", label: "Success" },
+  { themeKey: "successForeground", label: "Success Foreground" },
+  { themeKey: "warning", label: "Warning" },
+  { themeKey: "warningForeground", label: "Warning Foreground" },
+  { themeKey: "info", label: "Info" },
+  { themeKey: "infoForeground", label: "Info Foreground" },
   {
     label: "Destructive",
     themeKey: "destructive",
@@ -220,6 +225,7 @@ const ThemeValue = ({
   const appTheme = useResolvedTheme();
 
   const activeTheme = useActiveTheme();
+  const pickerId = useId();
   const setAccentSeed = useSetAtom(accentSeedAtom);
   const setSecondarySeed = useSetAtom(secondarySeedAtom);
   const setConfig = useSetThemeConfig();
@@ -251,6 +257,7 @@ const ThemeValue = ({
   return (
     <div className="flex items-center gap-2">
       <ColorPicker
+        id={pickerId}
         color={color}
         onColorChange={(color) => {
           const hsl = color.hsl;
@@ -261,7 +268,9 @@ const ThemeValue = ({
           changeThemeValue(themeKey, { h, s, l });
         }}
       />
-      <Label className="flex-shrink-0">{label}</Label>
+      <Label htmlFor={pickerId} className="flex-shrink-0">
+        {label}
+      </Label>
     </div>
   );
 };

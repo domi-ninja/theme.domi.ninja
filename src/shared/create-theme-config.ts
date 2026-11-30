@@ -1,4 +1,9 @@
-import type { ChartKeys, Hsl, Theme } from "@/shared/theme-config";
+import {
+  feedbackDefaults,
+  type ChartKeys,
+  type Hsl,
+  type Theme,
+} from "@/shared/theme-config";
 
 import { Colord, extend } from "colord";
 import a11yPlugin from "colord/plugins/a11y";
@@ -488,6 +493,7 @@ export const createThemeConfig = (
 
   return {
     light: {
+      ...feedbackDefaults.light,
       background: backgroundLight,
       foreground: foregroundLight,
       card: cardLight,
@@ -510,6 +516,7 @@ export const createThemeConfig = (
       ...chartLight,
     },
     dark: {
+      ...feedbackDefaults.dark,
       background: backgroundDark,
       foreground: foregroundDark,
       card: cardDark,
