@@ -177,7 +177,7 @@ export function OkhclThemePicker() {
           besideSwatches
         />
       </div>
-      <div className="grid min-w-0 auto-cols-[minmax(10rem,1fr)] grid-flow-col items-start gap-3 overflow-x-auto p-1">
+      <div className="grid min-w-0 auto-cols-[minmax(10rem,1fr)] grid-flow-col items-start gap-3 overflow-x-auto p-1 xl:auto-cols-[minmax(9.625rem,1fr)] xl:gap-2">
         {panels.map((panel, index) => (
           <PickerPanel
             key={panel.id}

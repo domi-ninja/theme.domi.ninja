@@ -58,14 +58,14 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
           if (view.success)
             setPreview((state) => ({ ...state, mobile: view.data }));
         }}
-        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_16.5rem_minmax(0,50%)]"
+        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_min(60%,40.5rem)] xl:grid-cols-[clamp(22rem,27%,36rem)_16.5rem_minmax(0,1fr)]"
       >
         <ThemeToolbar />
 
         <TabsContent
           forceMount
           value="colors"
-          className="mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:data-[state=inactive]:block xl:px-3 xl:py-5"
+          className="mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:data-[state=inactive]:block xl:px-2 xl:py-5"
         >
           <OkhclThemePicker />
         </TabsContent>
