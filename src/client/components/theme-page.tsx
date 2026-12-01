@@ -47,6 +47,13 @@ export const ThemePage = ({
                   shadcn
                 </Link>
               </Button>
+              . Based on{" "}
+              <a
+                href="https://github.com/jln13x/ui.jln.dev"
+                className="inline-flex min-h-11 touch-manipulation items-center font-bold underline underline-offset-4"
+              >
+                jln13x/ui.jln.dev
+              </a>
               .
             </p>
 
