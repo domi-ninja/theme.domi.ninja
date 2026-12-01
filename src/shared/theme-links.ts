@@ -116,7 +116,7 @@ export function editColor(
   const links = colorLinks(theme);
   const palette =
     key === "primary" || key === "secondary" || key === "accent"
-      ? updateThemeSeed(theme[mode], key, value)
+      ? updateThemeSeed(theme[mode], key, value, { adjustForeground: false })
       : { ...theme[mode], [key]: value };
   const other = otherMode(mode);
   let opposite = theme[other];

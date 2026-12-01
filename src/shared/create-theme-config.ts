@@ -839,8 +839,13 @@ export function updateThemeSeed(
   theme: Theme,
   key: "primary" | "secondary" | "accent",
   value: Hsl,
+  { adjustForeground = true } = {},
 ): Theme {
   let next = { ...theme, [key]: value };
+  if (adjustForeground) {
+    next[`${key}Foreground`] =
+      key === "primary" ? primaryForeground(value) : createContrastHsl(value);
+  }
   if (key === "primary") {
     next.ring = value;
     next = alignDestructiveWithPrimary(next);

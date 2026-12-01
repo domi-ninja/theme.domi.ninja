@@ -9,7 +9,10 @@ import {
   contrastLc,
   paletteTargets,
 } from "../src/shared/contrast-audit.ts";
-import { createThemeConfig } from "../src/shared/create-theme-config.ts";
+import {
+  createThemeConfig,
+  updateThemeSeed,
+} from "../src/shared/create-theme-config.ts";
 import {
   applyGenerateUnlinkedToggle,
   canLink,
@@ -262,7 +265,7 @@ function assertPassingPalette(theme) {
   }
 }
 
-test("hand-picking a fill leaves a conflicting foreground available for manual adjustment", () => {
+test("manual fill edits keep the chosen foreground and generation still derives a legible one", () => {
   const theme = createThemeConfig();
   theme.light.primaryForeground = gray(100);
   const picked = gray(99);
@@ -276,6 +279,11 @@ test("hand-picking a fill leaves a conflicting foreground available for manual a
   assert.ok(
     contrastLc(edited.light.primaryForeground, edited.light.primary) <
       APCA_TEXT_MIN,
+  );
+  const generated = updateThemeSeed(theme.light, "primary", picked);
+  assert.ok(
+    contrastLc(generated.primaryForeground, generated.primary) >=
+      APCA_ENHANCED_MIN,
   );
 });
 
