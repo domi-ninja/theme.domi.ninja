@@ -21,8 +21,11 @@ import { cn } from "@/client/lib/cn";
 export const Cards = () => {
   return (
     <div>
-      <div className="grid grid-cols-1 items-start gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
-        <div className="flex flex-col gap-6">
+      <div
+        data-demo-cards
+        className="grid grid-cols-1 items-start gap-6 @2xl:block @2xl:columns-2 @5xl:grid @5xl:columns-auto @5xl:grid-cols-3"
+      >
+        <div className="flex flex-col gap-6 @2xl:contents @5xl:flex">
           <DemoContainer>
             <Notifications />
           </DemoContainer>
@@ -43,7 +46,7 @@ export const Cards = () => {
           </DemoContainer>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 @2xl:contents @5xl:flex">
           <DemoContainer>
             <ShareDocument />
           </DemoContainer>
@@ -56,11 +59,11 @@ export const Cards = () => {
           <DemoContainer>
             <CreateProject />
           </DemoContainer>
-          <DemoContainer className="py-12">
+          <DemoContainer className="py-12 @2xl:py-4 @5xl:py-12">
             <PopoverDemo />
           </DemoContainer>
         </div>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 @2xl:contents @5xl:flex">
           <DemoContainer>
             <Chat />
           </DemoContainer>
@@ -89,7 +92,7 @@ function DemoContainer({
   return (
     <div
       className={cn(
-        "flex items-center justify-center [&>div]:w-full",
+        "flex items-center justify-center @2xl:mb-6 @2xl:break-inside-avoid @5xl:mb-0 [&>div]:w-full",
         className,
       )}
       {...props}

@@ -191,6 +191,35 @@ async function compareDemos(studio, exported, testInfo) {
   expect(differences / (a.width * height)).toBeLessThan(0.035);
 }
 
+async function expectTwoColumnFlow(demo) {
+  const { columnCount, largestGap } = await demo
+    .locator("[data-demo-cards] > div > div")
+    .evaluateAll((cards) => {
+      const columns = new Map();
+      for (const card of cards) {
+        const bounds = card.getBoundingClientRect();
+        const left = Math.round(bounds.left);
+        const column = columns.get(left) ?? [];
+        column.push(bounds);
+        columns.set(left, column);
+      }
+
+      let largestGap = 0;
+      for (const column of columns.values()) {
+        column.sort((a, b) => a.top - b.top);
+        for (let i = 1; i < column.length; i++) {
+          largestGap = Math.max(
+            largestGap,
+            column[i].top - column[i - 1].bottom,
+          );
+        }
+      }
+      return { columnCount: columns.size, largestGap };
+    });
+  expect(columnCount).toBe(2);
+  expect(largestGap).toBeLessThan(30);
+}
+
 test("the preview scrolls inside the workspace while export stays in view", async ({
   page,
 }) => {
@@ -394,6 +423,10 @@ for (const [colorScheme, width] of [
           }, `Matching ${property} for ${selector}`).toPass({ timeout: 5000 });
         }
         await compareDemos(studioDemo, exportedDemo, testInfo);
+        if (width === 720) {
+          await expectTwoColumnFlow(studioDemo);
+          await expectTwoColumnFlow(exportedDemo);
+        }
 
         await darkMode.click();
         await expect(darkMode).toHaveAttribute(
