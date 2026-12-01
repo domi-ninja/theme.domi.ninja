@@ -191,6 +191,34 @@ async function compareDemos(studio, exported, testInfo) {
   expect(differences / (a.width * height)).toBeLessThan(0.035);
 }
 
+test("the preview scrolls inside the workspace while export stays in view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 430, height: 780 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  const preview = page.getByRole("tabpanel", { name: "Preview", exact: true });
+  await visibleThemeDemo(page);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const root = document.documentElement;
+        return root.scrollHeight - root.clientHeight;
+      }),
+    )
+    .toBe(0);
+
+  await preview.hover();
+  await page.mouse.wheel(0, 800);
+  await expect
+    .poll(() => preview.evaluate((panel) => panel.scrollTop))
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(
+    page.getByRole("button", { name: "Export", exact: true }),
+  ).toBeInViewport();
+});
+
 test("the CSS export keeps a low-contrast manual pick until it is adjusted", async ({
   page,
 }) => {

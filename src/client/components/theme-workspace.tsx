@@ -65,7 +65,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
         <TabsContent
           forceMount
           value="colors"
-          className="mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:data-[state=inactive]:block xl:px-2 xl:py-5"
+          className="relative mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:data-[state=inactive]:block xl:px-2 xl:py-5"
         >
           <OkhclThemePicker />
         </TabsContent>
@@ -73,7 +73,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
         <TabsContent
           forceMount
           value="customize"
-          className="mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-r xl:px-3 xl:py-5 xl:data-[state=inactive]:block"
+          className="relative mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-r xl:px-3 xl:py-5 xl:data-[state=inactive]:block"
         >
           <CustomizeThemePanel />
         </TabsContent>
@@ -82,7 +82,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
           forceMount
           value="preview"
           className={cn(
-            "mt-0 min-h-0 min-w-0 data-[state=inactive]:hidden lg:col-start-2 xl:col-start-3",
+            "relative mt-0 min-h-0 min-w-0 data-[state=inactive]:hidden lg:col-start-2 xl:col-start-3",
             showBoth
               ? "overflow-hidden"
               : "overflow-y-auto @container scrollbar-thin",
@@ -94,7 +94,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
         <TabsContent
           forceMount
           value="editor"
-          className="mt-0 min-w-0 overflow-y-auto px-2 py-3 data-[state=inactive]:hidden lg:col-start-2 lg:px-6 xl:col-start-3"
+          className="relative mt-0 min-w-0 overflow-y-auto px-2 py-3 data-[state=inactive]:hidden lg:col-start-2 lg:px-6 xl:col-start-3"
         >
           <ThemeEditor />
         </TabsContent>

@@ -4,7 +4,7 @@ import { ThemeBanner } from "@/client/components/theme-banner";
 
 const Layout = ({ children }: PropsWithChildren) => {
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden">
+    <div className="relative flex h-dvh w-full flex-col overflow-clip">
       <ThemeBanner />
       {children}
     </div>

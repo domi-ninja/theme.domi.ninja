@@ -69,7 +69,7 @@ export const ThemePage = ({
       <div className="grid h-full min-h-0 grid-cols-[2fr_1fr] divide-x divide-border">
         <div
           aria-label="Light mode preview"
-          className="min-h-0 min-w-0 overflow-y-auto @container scrollbar-thin"
+          className="relative min-h-0 min-w-0 overflow-y-auto @container scrollbar-thin"
         >
           <StyleProvider mode="light" includeStyleSheet={!activeDark}>
             <div className="min-h-full p-4 lg:p-6">
@@ -81,7 +81,7 @@ export const ThemePage = ({
         </div>
         <div
           aria-label="Dark mode preview"
-          className="min-h-0 min-w-0 overflow-y-auto @container scrollbar-thin"
+          className="relative min-h-0 min-w-0 overflow-y-auto @container scrollbar-thin"
         >
           <StyleProvider mode="dark" includeStyleSheet={activeDark}>
             <div className="min-h-full p-4 lg:p-6">

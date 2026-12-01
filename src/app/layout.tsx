@@ -68,7 +68,7 @@ export default async function RootLayout({
         enableSystem
         disableTransitionOnChange
       >
-        <body className="flex min-h-screen flex-col overflow-hidden overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-accent">
+        <body className="flex min-h-dvh flex-col overflow-hidden overflow-y-auto scrollbar-thin scrollbar-track-background scrollbar-thumb-accent">
           <ReloadOnDeploy version={version} />
           <TRPCReactProvider>
             <ClientProviders>{children}</ClientProviders>
