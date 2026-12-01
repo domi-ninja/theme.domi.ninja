@@ -210,31 +210,50 @@ function hasBalancedBlocks(css: string) {
 // Read the theme variables from ordinary shadcn CSS or the studio's export.
 // Other CSS rules are never applied to the preview.
 export function cssToTheme(css: string) {
-  const light: Partial<Theme> = {};
-  const dark: Partial<Theme> = {};
-  const style: Partial<Record<keyof ThemeAppearance, string>> = {};
-  const errors = new Set<string>();
+  const declarations = {
+    light: new Map<string, { value: string; important: boolean }>(),
+    dark: new Map<string, { value: string; important: boolean }>(),
+  };
+  const priority = /!\s*important\s*$/i;
   const blocks = css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .matchAll(/(?:^|(?<=[{};]))\s*([^{};]+)\{([^{}]*)\}/g);
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .matchAll(/(?:^|(?<=[{};]))([^{};]+)\{([^{}]*)\}/g);
   for (const [, selector, body] of blocks) {
     const scope = selector?.trim();
     if (scope !== ":root" && scope !== ".dark") continue;
-    const palette = scope === ".dark" ? dark : light;
+    const values = declarations[scope === ".dark" ? "dark" : "light"];
     for (const declaration of body?.split(";") ?? []) {
       const colon = declaration.indexOf(":");
       const property = (
         colon === -1 ? declaration : declaration.slice(0, colon)
       ).trim();
-      if (!property) continue;
-      const value = colon === -1 ? "" : declaration.slice(colon + 1).trim();
+      if (!property.startsWith("--")) continue;
+      const rawValue = colon === -1 ? "" : declaration.slice(colon + 1);
+      const important = priority.test(rawValue);
+      if (important || !values.get(property)?.important) {
+        values.set(property, {
+          value: rawValue.replace(priority, "").trim(),
+          important,
+        });
+      }
+    }
+  }
+
+  const palettes: { light: Partial<Theme>; dark: Partial<Theme> } = {
+    light: {},
+    dark: {},
+  };
+  const style: Partial<Record<keyof ThemeAppearance, string>> = {};
+  const errors = new Set<string>();
+  for (const mode of ["light", "dark"] as const) {
+    for (const [property, { value }] of declarations[mode]) {
       const key = paletteTokens.get(property);
       if (key) {
         const color = readColor(value);
-        if (color) palette[key] = color;
+        if (color) palettes[mode][key] = color;
         else errors.add(property);
       } else if (
-        scope === ":root" &&
+        mode === "light" &&
         Object.hasOwn(appearanceTokens, property)
       ) {
         const styleKey =
@@ -252,8 +271,7 @@ export function cssToTheme(css: string) {
   }
   // Absent variables should keep their current values when applying a partial theme.
   return {
-    light,
-    dark,
+    ...palettes,
     appearance: appearance.success
       ? (Object.fromEntries(
           Object.entries(appearance.data).filter(
@@ -264,8 +282,8 @@ export function cssToTheme(css: string) {
     errors: [...errors],
     balanced: hasBalancedBlocks(css),
     found: Boolean(
-      Object.keys(light).length ||
-      Object.keys(dark).length ||
+      Object.keys(palettes.light).length ||
+      Object.keys(palettes.dark).length ||
       Object.keys(style).length,
     ),
   };

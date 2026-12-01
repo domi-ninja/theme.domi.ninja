@@ -91,7 +91,8 @@ export function ThemeEditor() {
         aria-describedby={error ? "theme-css-error" : undefined}
         value={draft ?? css}
         onChange={(event) => {
-          setDraft(event.target.value);
+          const value = event.target.value;
+          setDraft(value === css ? null : value);
           setError("");
         }}
         onKeyDown={(event) => {

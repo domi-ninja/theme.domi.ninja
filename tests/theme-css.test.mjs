@@ -58,3 +58,25 @@ test("generate keeps the existing style and randomize includes a valid style", (
       .success,
   );
 });
+
+test("import uses the winning theme declarations in each mode", () => {
+  const parsed = cssToTheme(`
+    :root {
+      --radius: 10px !important;
+      --primary: red !important;
+      --secondary: green;
+    }
+    :root {
+      --radius: 1rem;
+      --primary: blue ! IMPORTANT;
+      --primary: green;
+      --secondary: red;
+    }
+    .dark { --primary: red; }
+  `);
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.appearance.radius, "0.625rem");
+  assert.equal(parsed.light.primary.h, 240);
+  assert.equal(parsed.light.secondary.h, 0);
+  assert.equal(parsed.dark.primary.h, 0);
+});
