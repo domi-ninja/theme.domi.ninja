@@ -16,11 +16,14 @@ export function ThemeAppearanceControls() {
     }));
   }
   return (
-    <fieldset className="grid gap-3 rounded-lg border p-3">
-      <legend className="px-1 text-xs font-semibold">Component style</legend>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+    <fieldset className="grid min-w-0 max-w-md flex-[1_1_17rem] gap-2">
+      <legend className="text-xs font-semibold">Component style</legend>
+      <div className="flex flex-wrap gap-x-5">
         {(["primaryOutline", "secondaryOutline"] as const).map((key) => (
-          <label className="inline-flex items-center gap-2 text-xs" key={key}>
+          <label
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs lg:min-h-9"
+            key={key}
+          >
             <Switch
               checked={appearance[key]}
               onCheckedChange={(v) => change({ [key]: v })}
@@ -29,7 +32,7 @@ export function ThemeAppearanceControls() {
           </label>
         ))}
       </div>
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {(
           [
             [
@@ -45,7 +48,7 @@ export function ThemeAppearanceControls() {
             {label}
             <select
               aria-label={label}
-              className="rounded-md border bg-background px-2 py-1"
+              className="min-h-11 w-full min-w-0 rounded-md border bg-background px-2 text-base sm:text-sm lg:min-h-9"
               value={appearance[key]}
               onChange={(e) => {
                 const value = appearanceSchema.shape[key].safeParse(

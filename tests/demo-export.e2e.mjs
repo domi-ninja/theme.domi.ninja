@@ -260,16 +260,27 @@ for (const [colorScheme, width] of [
         await studio
           .getByRole("button", { name: "Randomize", exact: true })
           .click();
-        await studio
-          .getByRole("button", { name: "Component style", exact: true })
-          .click();
+        const optionsToggle = studio.getByRole("button", {
+          name: "Theme options",
+          exact: true,
+        });
+        const options = studio.getByRole("group", {
+          name: "Theme options",
+          exact: true,
+        });
+        await expect(optionsToggle).toHaveAttribute("aria-expanded", "false");
+        await optionsToggle.click();
+        await expect(
+          options.getByRole("switch", { name: "Generate unlinked" }),
+        ).toBeVisible();
         for (const name of ["Primary outline", "Secondary outline"]) {
-          await studio.getByRole("switch", { name, exact: true }).check();
+          await options.getByRole("switch", { name, exact: true }).check();
         }
-        await studio
+        await options
           .getByRole("combobox", { name: "Border width" })
           .selectOption("2px");
-        await studio.keyboard.press("Escape");
+        await optionsToggle.click();
+        await expect(options).toBeHidden();
         await waitForStudioTheme(studio);
         const studioDemo = await visibleThemeDemo(studio);
 
