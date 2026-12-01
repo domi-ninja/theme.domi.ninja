@@ -1,7 +1,7 @@
 import {
   backfillCharts,
   buttonTextColors,
-  destructiveLabel,
+  destructiveText,
 } from "@/shared/create-theme-config";
 import {
   chartKeys,
@@ -97,13 +97,9 @@ ${dark}
 }`;
   if (format === "editor") return tokens;
 
-  const onFill = (theme: Theme) => {
-    const ink = destructiveLabel(theme);
-    return ink === "foreground" ? "var(--destructive-foreground)" : ink;
-  };
   const rules = [
-    ".text-destructive { color: var(--destructive-foreground); }",
-    ".bg-destructive.text-destructive-foreground { color: var(--destructive-on-fill); }",
+    ".text-destructive { color: var(--destructive-text, var(--destructive)); }",
+    '[data-slot="button"][data-variant="destructive"] { color: var(--destructive-foreground); }',
   ];
   if (appearance.borderWidth === "0px")
     rules.push(
@@ -141,15 +137,14 @@ ${dark}
       ];
       if (variant === "secondary")
         selectors.push(':is(button, a, [data-slot="button"]).bg-secondary');
-      const ink =
-        variant === "destructive"
-          ? "var(--destructive-on-fill)"
-          : `var(--${variant}-foreground)`;
-      setBorder(selectors.join(", "), tintedOutline(variant, ink));
+      setBorder(
+        selectors.join(", "),
+        tintedOutline(variant, `var(--${variant}-foreground)`),
+      );
     }
     setBorder(
-      '[role="alert"]:is(.text-destructive, .text-destructive-foreground):not(.bg-destructive)',
-      tintedOutline("card", "var(--destructive-foreground)"),
+      '[role="alert"].text-destructive:not(.bg-destructive)',
+      tintedOutline("card", "currentColor"),
     );
   }
   if (appearance.shadow === "soft") {
@@ -166,13 +161,14 @@ ${dark}
     .map((name) => `  --color-${name}: var(--${name});`)
     .join("\n");
   return `@theme inline {
+  --color-destructive-foreground: var(--destructive-foreground);
 ${feedbackUtilities}
 }
 
 ${tokens}
 
-:root { --destructive-on-fill: ${onFill(lightTheme)}; }
-.dark { --destructive-on-fill: ${onFill(darkTheme)}; }
+:root { --destructive-text: oklch(${hslToOklch(destructiveText(lightTheme))}); }
+.dark { --destructive-text: oklch(${hslToOklch(destructiveText(darkTheme))}); }
 ${rules.join("\n")}`;
 };
 

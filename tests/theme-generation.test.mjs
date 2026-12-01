@@ -5,12 +5,11 @@ import {
   APCA_ENHANCED_MIN,
   APCA_TEXT_MIN,
   contrastLc,
-  cssToHsl,
 } from "../src/shared/contrast-audit.ts";
 import {
   buttonTextColors,
   createThemeConfig,
-  destructiveLabel,
+  destructiveText,
   primaryForeground,
   updateThemeSeed,
 } from "../src/shared/create-theme-config.ts";
@@ -94,16 +93,13 @@ test("generated destructive fills and labels respect saturation, lightness and c
       assert.equal(theme.destructive.s, 100);
       assert.ok(converter("oklch")(css(theme.destructive)).c >= 0.15);
       assert.ok(theme.destructiveForeground.l >= 10);
-      for (const surface of [theme.background, theme.card]) {
-        assert.ok(
-          contrastLc(theme.destructiveForeground, surface) >= APCA_TEXT_MIN,
-        );
+      for (const surface of [theme.background, theme.card, theme.popover]) {
+        assert.ok(contrastLc(destructiveText(theme), surface) >= APCA_TEXT_MIN);
       }
-      const label = destructiveLabel(theme);
-      const labelColor =
-        label === "foreground" ? theme.destructiveForeground : cssToHsl(label);
-      assert.ok(labelColor);
-      assert.ok(contrastLc(labelColor, theme.destructive) >= APCA_TEXT_MIN);
+      assert.ok(
+        contrastLc(theme.destructiveForeground, theme.destructive) >=
+          APCA_TEXT_MIN,
+      );
     }
   }
 });

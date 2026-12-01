@@ -81,6 +81,7 @@ test("filled button outlines use semantic inks and the outline variant uses the 
     "success",
     "warning",
     "info",
+    "destructive",
   ]) {
     assert.ok(
       css.includes(
@@ -93,6 +94,11 @@ test("filled button outlines use semantic inks and the outline variant uses the 
     /\.preview-outline-button \{ border: \d+px solid var\(--input\);/,
   );
   assert.doesNotMatch(css, /solid var\(--foreground\)/);
+  assert.match(
+    css,
+    /\[data-slot="button"\]\[data-variant="destructive"\] \{ color: var\(--destructive-foreground\); \}/,
+  );
+  assert.doesNotMatch(css, /--destructive-on-fill/);
 });
 
 test("import uses the winning theme declarations in each mode", () => {

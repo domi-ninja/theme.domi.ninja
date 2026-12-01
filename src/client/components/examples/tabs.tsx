@@ -87,10 +87,7 @@ export function TabsDemo() {
                   className="aria-[invalid=true]:border-destructive"
                 />
                 {invalidUsername && (
-                  <p
-                    id="username-error"
-                    className="text-sm text-destructive-foreground"
-                  >
+                  <p id="username-error" className="text-sm text-destructive">
                     Invalid username. Use letters, numbers, or underscores, with
                     an optional @ at the start.
                   </p>

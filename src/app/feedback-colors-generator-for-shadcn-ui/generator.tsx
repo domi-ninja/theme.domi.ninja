@@ -525,7 +525,7 @@ const Feedback = ({ name }: { name: Feedback }) => {
                   {contrast > 4.5 ? (
                     <Icons.Check className="size-3 text-success-foreground" />
                   ) : (
-                    <Icons.X className="size-3 text-destructive-foreground" />
+                    <Icons.X className="size-3 text-destructive" />
                   )}
                   {contrast.toFixed(2)}
                   <Info className="size-3" />

@@ -10,10 +10,7 @@ import {
 } from "@/client/lib/theme-to-styles";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { useThemeConfig } from "@/client/lib/use-theme-config";
-import {
-  buttonTextColors,
-  destructiveLabel,
-} from "@/shared/create-theme-config";
+import { buttonTextColors } from "@/shared/create-theme-config";
 import { defaultAppearance } from "@/shared/theme-appearance";
 
 import * as Portal from "@radix-ui/react-portal";
@@ -49,7 +46,6 @@ export const StyleProvider = ({
     <div
       {...feedbackAttributes(activeTheme)}
       data-preview-mode={mode}
-      data-destructive-ink={destructiveLabel(activeTheme)}
       data-primary-outline={appearance.primaryOutline}
       data-secondary-outline={appearance.secondaryOutline}
       data-radius={appearance.radius}

@@ -1,5 +1,5 @@
 import { hslToVariableValue } from "@/client/lib/hsl-to-variable-value";
-import { backfillCharts } from "@/shared/create-theme-config";
+import { backfillCharts, destructiveText } from "@/shared/create-theme-config";
 import {
   chartKeys,
   feedbackVariables,
@@ -50,6 +50,10 @@ export const themeToStyles = (theme: Theme) => {
     ] as const;
   });
 
+  ordered.push([
+    "--destructive-text",
+    hslToVariableValue(destructiveText(theme)),
+  ]);
   return fromPairs.strict(ordered);
 };
 

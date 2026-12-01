@@ -405,31 +405,44 @@ export function buttonTextColors(
 }
 
 // Standalone error text follows the surfaces where forms and alerts appear.
-function destructiveText(background: Hsl, card: Hsl, hue: number): Hsl {
+export function destructiveText({
+  background,
+  card,
+  popover,
+  destructive,
+}: Pick<Theme, "background" | "card" | "popover" | "destructive">) {
   const dark = strongestInk(background) === "white";
-  const seed = { h: hue, s: 85, l: dark ? 73 : 36 };
+  const seed = { h: destructive.h, s: 85, l: dark ? 73 : 36 };
   return repairInk(
     seed,
-    [background, card].map((surface) => ({
+    [background, card, popover].map((surface) => ({
       ink: "destructiveForeground",
       surface,
-      minLc: APCA_TEXT_MIN,
+      minLc: APCA_TEXT_MIN + 1,
     })),
     10,
   );
 }
 
-export function destructiveLabel(
-  theme: Pick<Theme, "destructive" | "destructiveForeground">,
-) {
-  if (
-    contrastLc(theme.destructiveForeground, theme.destructive) >= APCA_TEXT_MIN
-  )
-    return "foreground";
-  if (contrastLc(white, theme.destructive) >= APCA_TEXT_MIN) return "white";
-  if (contrastLc(nearBlack, theme.destructive) >= APCA_TEXT_MIN)
-    return "#1a1a1a";
-  return strongestInk(theme.destructive);
+export function generatedDestructiveForeground(fill: Hsl) {
+  return contrastLc(white, fill) >= contrastLc(nearBlack, fill)
+    ? white
+    : nearBlack;
+}
+
+function supportsDestructiveForeground(fill: Hsl) {
+  return (
+    contrastLc(generatedDestructiveForeground(fill), fill) >= APCA_TEXT_MIN + 1
+  );
+}
+
+function repairDestructiveFill(fill: Hsl) {
+  if (supportsDestructiveForeground(fill)) return fill;
+  const adjusted = { ...fill };
+  while (adjusted.l > 0 && !supportsDestructiveForeground(adjusted)) {
+    adjusted.l = Math.max(0, adjusted.l - 1);
+  }
+  return adjusted;
 }
 
 function visibleRed(primary: Hsl) {
@@ -468,11 +481,12 @@ export function matchDestructiveHues(
     const original = theme[palette].destructive;
     const color = toOklch(css(original));
     const red = reds[palette];
-    for (const l of [color.l, 0.6, 0.7, 0.45, 0.8, 0.38, 0.32, 0.75]) {
-      if (red && Math.abs(l - red.l) < 0.18) continue;
+    for (const l of [color.l, 0.6, 0.7, 0.69, 0.45, 0.8, 0.38, 0.32, 0.75]) {
+      if (red && Math.abs(l - red.l) < 0.16) continue;
       const fill =
         l === color.l && color.h === h ? original : saturatedDanger(l, h);
-      if (toOklch(css(fill)).c >= 0.15) return fill;
+      if (toOklch(css(fill)).c >= 0.15 && supportsDestructiveForeground(fill))
+        return fill;
     }
   }
   // Keep destructive hues in red / crimson / vermilion instead of drifting into pink.
@@ -504,17 +518,15 @@ function separateDanger(primary: Hsl, fill: Hsl): Hsl {
     candidate.h !== undefined &&
     hueDistance(candidate.h, redHue) >= MIN_DANGER_HUE_GAP &&
     Math.abs(candidate.l - red.l) >= 0.16;
-  const legible = (candidate: Hsl) =>
-    Math.max(contrastLc(white, candidate), contrastLc(black, candidate)) >=
-    APCA_TEXT_MIN;
-  if (distinct(toOklch(css(fill))) && legible(fill)) return fill;
+  if (distinct(toOklch(css(fill))) && supportsDestructiveForeground(fill))
+    return fill;
   let fallback;
   for (const h of [fill.h, 344, 24, 340, 26, 338, 12, 4]) {
-    for (const l of [fill.l, 48, 38, 60, 32, 65, 26, 72]) {
+    for (const l of [fill.l, 48, 38, 60, 32, 65, 26, 72, 22]) {
       const candidate = { h, l, s: 100 };
       const color = toOklch(css(candidate));
-      if (distinct(color)) {
-        if (color.c >= 0.15 && legible(candidate)) return candidate;
+      if (distinct(color) && supportsDestructiveForeground(candidate)) {
+        if (color.c >= 0.15) return candidate;
         fallback ??= candidate;
       }
     }
@@ -626,11 +638,17 @@ export const createThemeConfig = (
   const accentDarkForeground = createContrastHsl(accentDark);
 
   const destructive = colordToHsl(createDestructive(faker));
-  const destructiveLight = separateDanger(primaryLight, destructive);
-  const destructiveDark = separateDanger(primaryDark, {
-    ...destructive,
-    l: faker.number.int({ min: 42, max: 52 }),
-  });
+  const destructiveLight = separateDanger(
+    primaryLight,
+    repairDestructiveFill(destructive),
+  );
+  const destructiveDark = separateDanger(
+    primaryDark,
+    repairDestructiveFill({
+      ...destructive,
+      l: faker.number.int({ min: 42, max: 52 }),
+    }),
+  );
 
   const mutedBaseDeviations = {
     s: faker.number.int({ min: 5, max: 40 }),
@@ -750,11 +768,7 @@ export const createThemeConfig = (
       accent: accentLight,
       accentForeground: accentLightForeground,
       destructive: destructiveLight,
-      destructiveForeground: destructiveText(
-        backgroundLight,
-        cardLight,
-        destructiveLight.h,
-      ),
+      destructiveForeground: generatedDestructiveForeground(destructiveLight),
       muted: mutedLight,
       mutedForeground: mutedForegroundLight,
       border: borderLight,
@@ -777,11 +791,7 @@ export const createThemeConfig = (
       accent: accentDark,
       accentForeground: accentDarkForeground,
       destructive: destructiveDark,
-      destructiveForeground: destructiveText(
-        backgroundDark,
-        cardDark,
-        destructiveDark.h,
-      ),
+      destructiveForeground: generatedDestructiveForeground(destructiveDark),
       muted: mutedDark,
       mutedForeground: mutedForegroundDark,
       border: borderDark,

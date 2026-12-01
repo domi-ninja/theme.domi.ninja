@@ -143,7 +143,24 @@ async function tintColors(demo) {
     success: await demo
       .getByRole("button", { name: "Success", exact: true })
       .evaluate((el) => getComputedStyle(el).borderTopColor),
+    destructive: await variants
+      .getByRole("button", { name: "Destructive", exact: true })
+      .evaluate((el) => getComputedStyle(el).borderTopColor),
   };
+}
+
+async function expectDestructiveForeground(demo) {
+  const button = demo
+    .getByRole("group", { name: "Button variants" })
+    .getByRole("button", { name: "Destructive", exact: true });
+  const { foreground, token } = await button.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      foreground: style.color,
+      token: style.getPropertyValue("--destructive-foreground").trim(),
+    };
+  });
+  expectSameColor(foreground, token.includes("(") ? token : `hsl(${token})`);
 }
 
 async function compareDemos(studio, exported, testInfo) {
@@ -255,9 +272,12 @@ test("the CSS export keeps a low-contrast manual pick until it is adjusted", asy
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await page.getByRole("tab", { name: "Theme editor", exact: true }).click();
-  await page
-    .getByRole("textbox", { name: "Theme CSS" })
-    .fill(":root { --popover: #ffffff; --popover-foreground: #000000; }");
+  await page.getByRole("textbox", { name: "Theme CSS" }).fill(`:root {
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --destructive: #141414;
+  --destructive-foreground: #213447;
+}`);
   await page.getByRole("button", { name: "Apply theme", exact: true }).click();
 
   const customize = page.getByRole("tab", { name: "Customize", exact: true });
@@ -278,6 +298,11 @@ test("the CSS export keeps a low-contrast manual pick until it is adjusted", asy
 
   await page.getByRole("tab", { name: "Preview", exact: true }).click();
   await waitForStudioTheme(page);
+  const demo = await visibleThemeDemo(page);
+  await expectDestructiveForeground(demo);
+  await expect(
+    demo.getByRole("button", { name: "Destructive", exact: true }),
+  ).toHaveCSS("color", "rgb(33, 52, 71)");
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const css = page.getByRole("dialog", { name: "Export theme" }).locator("pre");
   await expect(css).toContainText(
@@ -395,9 +420,11 @@ for (const [colorScheme, width] of [
           String(colorScheme === "dark"),
         );
 
-        // The four strokes use their own color rules in the studio and in the ZIP.
+        // The strokes use their own color rules in the studio and in the ZIP.
         const studioTints = await tintColors(studioDemo);
-        expect(new Set(Object.values(studioTints)).size).toBe(4);
+        expect(new Set(Object.values(studioTints)).size).toBe(5);
+        await expectDestructiveForeground(studioDemo);
+        await expectDestructiveForeground(exportedDemo);
         for (const [variant, actual] of Object.entries(
           await tintColors(exportedDemo),
         )) {

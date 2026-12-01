@@ -1,3 +1,4 @@
+import { destructiveText } from "@/shared/create-theme-config";
 import { type Hsl, type Theme, type ThemeConfig } from "@/shared/theme-config";
 
 import { Colord, extend } from "colord";
@@ -73,12 +74,15 @@ const contrastPairs = [
   ["Secondary button", "secondary", "secondaryForeground"],
   ["Muted text", "muted", "mutedForeground"],
   ["Accent", "accent", "accentForeground"],
-  ["Destructive text on background", "background", "destructiveForeground"],
-  ["Destructive text on card", "card", "destructiveForeground"],
+  ["Destructive button", "destructive", "destructiveForeground"],
+  ["Destructive text on background", "background", "destructiveText"],
+  ["Destructive text on card", "card", "destructiveText"],
   ["Success", "success", "successForeground"],
   ["Warning", "warning", "warningForeground"],
   ["Info", "info", "infoForeground"],
-] as const satisfies ReadonlyArray<readonly [string, keyof Theme, keyof Theme]>;
+] as const satisfies ReadonlyArray<
+  readonly [string, keyof Theme, keyof Theme | "destructiveText"]
+>;
 
 export type ContrastCheck = {
   label: string;
@@ -87,9 +91,10 @@ export type ContrastCheck = {
 };
 
 export const getContrastChecks = (theme: Theme): ContrastCheck[] => {
+  const colors = { ...theme, destructiveText: destructiveText(theme) };
   return contrastPairs.map(([label, backgroundKey, foregroundKey]) => {
     const background = new Colord(theme[backgroundKey]);
-    const foreground = new Colord(theme[foregroundKey]);
+    const foreground = new Colord(colors[foregroundKey]);
     const ratio = background.contrast(foreground);
 
     const rating =

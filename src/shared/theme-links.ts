@@ -12,6 +12,7 @@ import {
   alignDestructiveWithPrimary,
   createContrastHsl,
   createThemeConfig,
+  generatedDestructiveForeground,
   matchDestructiveHues,
   matchGeneratedHue,
   primaryForeground,
@@ -349,6 +350,11 @@ function finishGeneration(
       }
     }
   }
+  for (const palette of [generated.light, generated.dark]) {
+    palette.destructiveForeground = generatedDestructiveForeground(
+      palette.destructive,
+    );
+  }
   const result = { ...generated, linkedColors, linkPreferences: preferences };
   return repairThemeContrast(
     result,
@@ -511,7 +517,7 @@ const inkToSurface: Record<Ink, keyof Theme> = {
   primaryForeground: "primary",
   secondaryForeground: "secondary",
   accentForeground: "accent",
-  destructiveForeground: "background",
+  destructiveForeground: "destructive",
   successForeground: "success",
   warningForeground: "warning",
   infoForeground: "info",
@@ -577,6 +583,9 @@ export function rerollAffectedColors(
         next[mode].ring = replacement;
       }
       next[mode] = alignDestructiveWithPrimary(next[mode]);
+      next[mode].destructiveForeground = generatedDestructiveForeground(
+        next[mode].destructive,
+      );
       rerolled.add(`${mode}.primaryForeground`);
     } else if (surfaceKey === "secondary" || surfaceKey === "accent") {
       const fgKey = `${surfaceKey}Foreground` as const;
@@ -593,6 +602,9 @@ export function rerollAffectedColors(
           next[other].ring = replacement;
         }
         next[other] = alignDestructiveWithPrimary(next[other]);
+        next[other].destructiveForeground = generatedDestructiveForeground(
+          next[other].destructive,
+        );
       }
     }
   }

@@ -103,7 +103,7 @@ test("a dark-only warning repairs its own ink when unlinked and satisfies both s
     assert.ok(contrastLc(linked.light[ink], surface) >= APCA_LARGE_TEXT_MIN);
 });
 
-test("stored destructive foregrounds settle independently on their page and card, preserving custom fills", () => {
+test("destructive foreground repair uses each mode's own fill, preserving custom fills", () => {
   const theme = createThemeConfig();
   const ink = "destructiveForeground";
   for (const mode of ["light", "dark"]) {
@@ -124,7 +124,10 @@ test("stored destructive foregrounds settle independently on their page and card
     });
   const { theme: result } = repairThemeContrast(theme, audit(theme));
   for (const { mode, targets, failed } of audit(result)) {
-    assert.equal(targets.length, 2);
+    assert.deepEqual(
+      targets.map(({ surfaceToken }) => surfaceToken),
+      ["destructive"],
+    );
     assert.equal(failed.length, 0);
     assert.equal(result[mode].destructive, theme[mode].destructive);
   }

@@ -11,7 +11,7 @@ const alertVariants = cva(
       variant: {
         default: "bg-background text-foreground",
         destructive:
-          "border-destructive/50 text-destructive-foreground [[data-preview-mode='dark']_&]:border-destructive [&>svg]:text-destructive-foreground",
+          "border-destructive/50 text-destructive [[data-preview-mode='dark']_&]:border-destructive [&>svg]:text-current",
         success: "bg-success text-success-foreground",
         warning:
           "bg-warning text-warning-foreground border border-warning-foreground/10",
