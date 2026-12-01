@@ -1,17 +1,13 @@
-<h1 align="center">10,000+ Themes for shadcn/ui</h1>
+# theme.domi.ninja
 
-> Lets discuss your next project and other work. <a href="https://cal.com/jlndev/intro"> 🗓️ Book a Call</a> or <a href="https://dm.new/jln">✏️ Write me on X</a> or an <a href="mailto:ui@jln.dev">E-Mail</a>
+Build and preview shadcn/ui themes in your browser. This independent fork has no plans to sync with upstream. [Original repository](https://github.com/jln13x/ui.jln.dev)
 
-<p>
-  
-[![forthebadge made-with-python](https://img.shields.io/badge/jlndev-%23000000.svg?style=for-the-badge&logo=X&logoColor=white&url?url=https%3A%2F%2Ftwitter.com%2Fjlndev&)](https://twitter.com/jlndev)  &nbsp;&nbsp;
-[![BuyMeACoffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/jlndev)
-</p>
+## Use it
 
-https://github.com/Cauatn/ui.jln.dev/assets/39890456/16f15160-3ac2-4b59-8628-a4b6d835453b
+Pick a primary color, then select **Generate theme** under **Customize Theme**. Use **Copy code** to copy the theme CSS into your project. [Open theme.domi.ninja](https://theme.domi.ninja/)
 
-## Contributing
+![Dark-mode theme studio with side-by-side OKHCL and RGB pickers and shadcn/ui component previews](docs/theme-studio.webp)
 
-Read the [contribution guidelines](https://github.com/jln13x/ui.jln.dev/blob/main/CONTRIBUTING.md) before contributing.
+## Development
 
-</p>
+[Local environment setup](CONTRIBUTING.md#env-variables)
