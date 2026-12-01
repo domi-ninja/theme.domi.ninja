@@ -17,23 +17,36 @@ import {
 import { WorkspaceUrl } from "./workspace-url";
 import { useAtom, useAtomValue } from "jotai";
 
-const desktopLayout = "(min-width: 1024px)";
+// Match the lg and xl layout changes applied by Tailwind.
+const splitLayout = "(min-width: 1024px)";
+const inlineCustomizeLayout = "(min-width: 1280px)";
 
 function subscribeLayout(listener: () => void) {
-  const media = matchMedia(desktopLayout);
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
+  const queries = [splitLayout, inlineCustomizeLayout].map((query) =>
+    matchMedia(query),
+  );
+  queries.forEach((media) => media.addEventListener("change", listener));
+  return () =>
+    queries.forEach((media) => media.removeEventListener("change", listener));
+}
+
+function getLayout() {
+  if (matchMedia(inlineCustomizeLayout).matches) return "wide";
+  return matchMedia(splitLayout).matches ? "split" : "compact";
 }
 
 export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
   const [{ mobile: selectedView }, setPreview] = useAtom(previewAtom);
   const showBoth = useAtomValue(showBothModesAtom);
-  const desktop = useSyncExternalStore(
+  const layout = useSyncExternalStore(
     subscribeLayout,
-    () => matchMedia(desktopLayout).matches,
-    () => false,
+    getLayout,
+    () => "compact",
   );
-  const view = desktop && selectedView === "colors" ? "preview" : selectedView;
+  const alreadyVisible =
+    (selectedView === "colors" && layout !== "compact") ||
+    (selectedView === "customize" && layout === "wide");
+  const view = alreadyVisible ? "preview" : selectedView;
 
   return (
     <>
@@ -45,30 +58,31 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
           if (view.success)
             setPreview((state) => ({ ...state, mobile: view.data }));
         }}
-        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-2"
+        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_16.5rem_minmax(0,50%)]"
       >
         <ThemeToolbar />
 
         <TabsContent
           forceMount
           value="colors"
-          className="mt-0 min-w-0 overflow-y-auto scrollbar-thin data-[state=inactive]:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:data-[state=inactive]:block"
+          className="mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:data-[state=inactive]:block xl:px-3 xl:py-5"
         >
-          <div className="grid grid-cols-1 gap-6 p-4 xl:gap-5 xl:p-5 min-[1800px]:grid-cols-[minmax(0,1fr)_280px]">
-            <div className="min-w-0">
-              <OkhclThemePicker />
-            </div>
-            <div className="min-w-0 border-t border-border pt-6 min-[1800px]:border-l min-[1800px]:border-t-0 min-[1800px]:pl-5 min-[1800px]:pt-0">
-              <CustomizeThemePanel />
-            </div>
-          </div>
+          <OkhclThemePicker />
+        </TabsContent>
+
+        <TabsContent
+          forceMount
+          value="customize"
+          className="mt-0 min-w-0 overflow-y-auto p-4 scrollbar-thin data-[state=inactive]:hidden lg:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-r xl:px-3 xl:py-5 xl:data-[state=inactive]:block"
+        >
+          <CustomizeThemePanel />
         </TabsContent>
 
         <TabsContent
           forceMount
           value="preview"
           className={cn(
-            "mt-0 min-h-0 min-w-0 data-[state=inactive]:hidden lg:col-start-2",
+            "mt-0 min-h-0 min-w-0 data-[state=inactive]:hidden lg:col-start-2 xl:col-start-3",
             showBoth
               ? "overflow-hidden"
               : "overflow-y-auto @container scrollbar-thin",
@@ -80,7 +94,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
         <TabsContent
           forceMount
           value="editor"
-          className="mt-0 min-w-0 overflow-y-auto px-2 py-3 data-[state=inactive]:hidden lg:col-start-2 lg:px-6"
+          className="mt-0 min-w-0 overflow-y-auto px-2 py-3 data-[state=inactive]:hidden lg:col-start-2 lg:px-6 xl:col-start-3"
         >
           <ThemeEditor />
         </TabsContent>

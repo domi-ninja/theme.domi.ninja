@@ -25,7 +25,7 @@ export function ThemeToolbar() {
   return (
     <section
       aria-label="Theme controls"
-      className="z-40 grid max-h-[50dvh] min-w-0 gap-2 overflow-y-auto border-b bg-background p-3 scrollbar-thin lg:col-start-2 lg:row-start-1 lg:px-4"
+      className="z-40 grid max-h-[50dvh] min-w-0 gap-2 overflow-y-auto border-b bg-background p-3 scrollbar-thin lg:col-start-2 lg:row-start-1 lg:px-4 xl:col-start-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         <GoBack />
@@ -49,14 +49,32 @@ export function ThemeToolbar() {
         <GenerateThemeButton />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <TabsList aria-label="Studio views" className="h-auto">
-          <TabsTrigger value="colors" className="min-h-11 px-2 lg:hidden">
+        <TabsList
+          aria-label="Studio views"
+          className="h-auto max-w-full flex-wrap justify-start gap-y-0.5"
+        >
+          <TabsTrigger
+            value="colors"
+            className="min-h-11 px-1 sm:px-2 lg:hidden"
+          >
             Colors
           </TabsTrigger>
-          <TabsTrigger value="preview" className="min-h-11 px-2 lg:min-h-9">
+          <TabsTrigger
+            value="customize"
+            className="min-h-11 px-1 sm:px-2 lg:min-h-9 xl:hidden"
+          >
+            Customize
+          </TabsTrigger>
+          <TabsTrigger
+            value="preview"
+            className="min-h-11 px-1 sm:px-2 lg:min-h-9"
+          >
             Preview
           </TabsTrigger>
-          <TabsTrigger value="editor" className="min-h-11 px-2 lg:min-h-9">
+          <TabsTrigger
+            value="editor"
+            className="min-h-11 px-1 sm:px-2 lg:min-h-9"
+          >
             Theme editor
           </TabsTrigger>
         </TabsList>

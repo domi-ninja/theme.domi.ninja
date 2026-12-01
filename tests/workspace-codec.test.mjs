@@ -91,17 +91,16 @@ test("compact URL state omits undo history and defaults and stays small", () => 
       darkPicks: {},
       generateUnlinked: false,
       showBothModes: true,
-      preview: defaultPreview,
+      preview: { ...defaultPreview, mobile: "customize" },
       appearance: "dark",
       contrastWarningsOpen: false,
     },
     defaultPreview,
   );
   assert.equal(splitPayload.b, true);
-  assert.equal(
-    decodeWorkspacePayload(splitPayload, defaultPreview)?.showBothModes,
-    true,
-  );
+  const split = decodeWorkspacePayload(splitPayload, defaultPreview);
+  assert.equal(split?.showBothModes, true);
+  assert.equal(split?.preview.mobile, "customize");
 });
 
 test("legacy v1 URL payloads still decode cleanly", () => {

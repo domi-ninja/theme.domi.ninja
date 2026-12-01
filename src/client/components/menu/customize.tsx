@@ -24,11 +24,9 @@ export const CustomizeThemePanel = () => {
 
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="flex items-center justify-between gap-2 pb-3">
-        <p className="text-sm font-semibold leading-none tracking-tight">
-          Customize Theme
-        </p>
-      </div>
+      <h2 className="pb-3 text-sm font-semibold tracking-tight">
+        Customize Theme
+      </h2>
       <div className="flex justify-start pb-3">
         <ThemeSwitch />
       </div>

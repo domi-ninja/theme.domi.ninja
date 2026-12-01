@@ -12,7 +12,12 @@ export const defaultInvoices = {
   status: invoiceStatusFilter.enum.All,
   page: 1,
 };
-export const studioViewSchema = z.enum(["colors", "preview", "editor"]);
+export const studioViewSchema = z.enum([
+  "colors",
+  "customize",
+  "preview",
+  "editor",
+]);
 export const previewSchema = z.object({
   invoices: z
     .object({
