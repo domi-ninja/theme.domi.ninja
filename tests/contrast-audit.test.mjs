@@ -2,27 +2,52 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  APCA_ENHANCED_MIN,
+  APCA_LARGE_TEXT_MIN,
+  APCA_TEXT_MIN,
+  apcaContrast,
   assess,
-  contrastRatio,
+  contrastLc,
   cssToHsl,
   repairInk,
 } from "../src/shared/contrast-audit.ts";
+import { primaryForeground } from "../src/shared/create-theme-config.ts";
 
 const gray = (l) => ({ h: 0, s: 0, l });
-test("OKLCH repairs pass WCAG across both polarities, at every gray lightness", () => {
+
+test("OKLCH repairs pass APCA across both polarities whenever black or white can pass", () => {
   for (let l = 0; l <= 100; l++) {
     const surface = gray(l);
-    const target = { ink: "foreground", surface, ratio: 4.5 };
+    const target = { ink: "foreground", surface, minLc: APCA_TEXT_MIN };
     const fixed = repairInk(surface, [target]);
-    assert.ok(contrastRatio(fixed, surface) >= 4.5);
-    if ([gray(0), gray(100)].some((c) => assess(c, target).passes))
-      assert.ok(assess(fixed, target).passes);
+    const best = Math.max(
+      contrastLc(gray(0), surface),
+      contrastLc(gray(100), surface),
+    );
+    if (best >= APCA_TEXT_MIN) {
+      assert.ok(assess(fixed, target).passes, `gray(${l}) failed APCA`);
+    } else {
+      assert.ok(contrastLc(fixed, surface) >= best - 0.5);
+    }
     assert.equal(repairInk(fixed, [target]), fixed);
   }
 });
 
+test("bright orange-red rgb(240, 52, 0) chooses white text under APCA instead of unreadable black", () => {
+  const orange = cssToHsl("rgb(240, 52, 0)");
+  assert.ok(orange);
+  assert.ok(contrastLc(gray(100), orange) >= APCA_TEXT_MIN);
+  assert.ok(contrastLc(gray(0), orange) < 45);
+  assert.deepEqual(primaryForeground(orange), gray(100));
+  const repaired = repairInk(gray(0), [
+    { ink: "primaryForeground", surface: orange, minLc: APCA_TEXT_MIN },
+  ]);
+  assert.ok(repaired.l > 90);
+  assert.ok(contrastLc(repaired, orange) >= APCA_TEXT_MIN);
+});
+
 test("contrast repairs preserve the picker hue of neutral ink", () => {
-  const target = { ink: "foreground", surface: gray(100), ratio: 4.5 };
+  const target = { ink: "foreground", surface: gray(100), minLc: APCA_TEXT_MIN };
   const repaired = repairInk({ h: 281, s: 0, l: 95 }, [target]);
   assert.ok(assess(repaired, target).passes);
   assert.equal(repaired.s, 0);
@@ -33,7 +58,7 @@ test("repairs honor the destructive text lightness floor even when black passes"
   assert.ok(
     repairInk(
       gray(0),
-      [{ ink: "destructiveForeground", surface: gray(100), ratio: 4.5 }],
+      [{ ink: "destructiveForeground", surface: gray(100), minLc: APCA_TEXT_MIN }],
       10,
     ).l >= 10,
   );
@@ -56,30 +81,35 @@ test("old themes gain legible feedback colors in both modes without replacing cu
     for (const role of ["success", "warning", "info"]) {
       const palette = normalized[mode];
       assert.ok(
-        contrastRatio(palette[role + "Foreground"], palette[role]) >= 7,
+        contrastLc(palette[role + "Foreground"], palette[role]) >=
+          APCA_ENHANCED_MIN,
       );
     }
   }
 });
 
-test("rendered near-black on yellow keeps its WCAG contrast at the sRGB boundary", () => {
+test("APCA is polarity-sensitive and scores near-black on yellow high", () => {
   const ink = cssToHsl("rgb(26, 26, 0)");
   const surface = cssToHsl("#ffff4d");
-  const ratio = contrastRatio(ink, surface);
-  assert.ok(Math.abs(ratio - 16.5) < 0.01);
-  assert.equal(contrastRatio(surface, ink), ratio);
+  const darkOnLight = apcaContrast(ink, surface);
+  const lightOnDark = apcaContrast(surface, ink);
+  assert.ok(darkOnLight > 95);
+  assert.ok(lightOnDark < -95);
+  assert.notEqual(Math.abs(darkOnLight), Math.abs(lightOnDark));
 });
 
-test("normal and large WCAG text thresholds use the unrounded ratio", () => {
+test("normal and large APCA text thresholds use the unrounded Lc score", () => {
   const surface = gray(100);
-  const barelyFails = gray(46.54);
-  assert.equal(contrastRatio(barelyFails, surface).toFixed(2), "4.50");
+  const midGray = gray(56);
+  const lc = contrastLc(midGray, surface);
+  assert.ok(lc >= APCA_LARGE_TEXT_MIN && lc < APCA_TEXT_MIN, String(lc));
   assert.equal(
-    assess(barelyFails, { ink: "foreground", surface, ratio: 4.5 }).passes,
+    assess(midGray, { ink: "foreground", surface, minLc: APCA_TEXT_MIN }).passes,
     false,
   );
   assert.equal(
-    assess(barelyFails, { ink: "foreground", surface, ratio: 3 }).passes,
+    assess(midGray, { ink: "foreground", surface, minLc: APCA_LARGE_TEXT_MIN })
+      .passes,
     true,
   );
 });

@@ -18,7 +18,7 @@ export const contrastControlsHostAtom = atom<HTMLDivElement | null>(null);
 type WarningGroup = {
   mode: keyof ThemeConfig;
   status: "checking" | "unavailable" | "complete";
-  paletteWarnings: { target: Target; ratio: number }[];
+  paletteWarnings: { target: Target; lc: number }[];
   issues: RenderedIssue[];
 };
 
@@ -105,7 +105,7 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
                 !paletteWarnings.length &&
                 !issues.length && <p>No warnings.</p>}
               <ul className="grid gap-2 tabular-nums">
-                {paletteWarnings.map(({ target, ratio }) => (
+                {paletteWarnings.map(({ target, lc }) => (
                   <li key={target.ink + ":" + target.surfaceToken}>
                     {target.ink
                       .replace(/Foreground$/, "")
@@ -115,7 +115,7 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
                       ` on ${target.surfaceToken}`}{" "}
                     · Low contrast
                     {showDetails &&
-                      ` · ${ratio.toFixed(2)}:1 (needs ${target.ratio}:1)`}
+                      ` · Lc ${lc.toFixed(1)} (needs Lc ${target.minLc})`}
                   </li>
                 ))}
                 {issues.map((issue) => {

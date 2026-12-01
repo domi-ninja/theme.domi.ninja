@@ -1,14 +1,47 @@
 import type { Hsl, Theme } from "./theme-config";
-import { clampChroma, converter, wcagContrast } from "culori";
+import { APCAcontrast, sRGBtoY } from "apca-w3";
+import { clampChroma, converter } from "culori";
 
 const oklch = converter("oklch"),
-  hsl = converter("hsl");
+  hsl = converter("hsl"),
+  rgb = converter("rgb");
+
+export const APCA_TEXT_MIN = 60;
+export const APCA_LARGE_TEXT_MIN = 45;
+export const APCA_ENHANCED_MIN = 75;
+
 const css = (v: Hsl) => ({
   mode: "hsl" as const,
   h: v.h,
   s: v.s / 100,
   l: v.l / 100,
 });
+
+const clampByte = (value: number) =>
+  Math.max(0, Math.min(255, value * 255));
+
+export function hslToSrgb(v: Hsl): [number, number, number] {
+  const c = rgb(css(v));
+  return [clampByte(c.r), clampByte(c.g), clampByte(c.b)];
+}
+
+export function apcaFromRgb(
+  ink: readonly [number, number, number],
+  surface: readonly [number, number, number],
+) {
+  return Math.abs(APCAcontrast(sRGBtoY(ink), sRGBtoY(surface)));
+}
+
+// Signed APCA Lc (positive = dark text on light surface, negative = light text on dark surface).
+export function apcaContrast(ink: Hsl, surface: Hsl) {
+  return APCAcontrast(sRGBtoY(hslToSrgb(ink)), sRGBtoY(hslToSrgb(surface)));
+}
+
+// Unsigned APCA Lc magnitude for a foreground ink painted on a background surface.
+export function contrastLc(ink: Hsl, surface: Hsl) {
+  return Math.abs(apcaContrast(ink, surface));
+}
+
 export const textPairs = [
   ["foreground", "background"],
   ["cardForeground", "card"],
@@ -23,32 +56,35 @@ export const textPairs = [
   ["infoForeground", "info"],
   ["mutedForeground", "muted"],
 ] as const;
+
 export type Ink = (typeof textPairs)[number][0];
-export function contrastRatio(ink: Hsl, surface: Hsl) {
-  return wcagContrast(css(ink), css(surface));
-}
+
 export function cssToHsl(value: string): Hsl | undefined {
   const c = hsl(value);
   if (c) return { h: c.h ?? 0, s: c.s * 100, l: c.l * 100 };
 }
+
 export type Target = {
   ink: Ink;
   surface: Hsl;
   surfaceToken?: keyof Theme;
-  ratio: number;
+  minLc: number;
 };
+
 export function paletteTargets(theme: Theme): Target[] {
   return textPairs.map(([ink, bg]) => ({
     ink,
     surface: theme[bg],
     surfaceToken: bg,
-    ratio: 4.5,
+    minLc: APCA_TEXT_MIN,
   }));
 }
+
 export function assess(color: Hsl, target: Target) {
-  const ratio = contrastRatio(color, target.surface);
-  return { ratio, passes: ratio >= target.ratio };
+  const lc = contrastLc(color, target.surface);
+  return { lc, passes: lc >= target.minLc };
 }
+
 // Search both polarities for the nearest in-gamut OKLCH lightness that passes
 // every surface sharing this foreground. If impossible, retain the best score.
 export function repairInk(current: Hsl, targets: Target[], floor = 0) {
@@ -56,7 +92,7 @@ export function repairInk(current: Hsl, targets: Target[], floor = 0) {
   const hue = base.c > 1e-7 ? (base.h ?? current.h) : current.h;
   function score(c: Hsl) {
     return targets.reduce(
-      (minimum, t) => Math.min(minimum, contrastRatio(c, t.surface) / t.ratio),
+      (minimum, t) => Math.min(minimum, contrastLc(c, t.surface) / t.minLc),
       1,
     );
   }

@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  APCA_LARGE_TEXT_MIN,
+  APCA_TEXT_MIN,
   assess,
-  contrastRatio,
+  contrastLc,
   paletteTargets,
 } from "../src/shared/contrast-audit.ts";
 import { createThemeConfig } from "../src/shared/create-theme-config.ts";
@@ -69,7 +71,7 @@ test("a dark-only warning repairs its own ink when unlinked and satisfies both s
   const ink = "secondaryForeground";
   const start = createThemeConfig();
   for (const mode of ["light", "dark"]) start[mode][ink] = gray(60);
-  const target = (l) => ({ ink, surface: gray(l), ratio: 4.5 });
+  const target = (l) => ({ ink, surface: gray(l), minLc: APCA_LARGE_TEXT_MIN });
   const dark = target(100),
     light = target(0);
   const audits = [
@@ -81,14 +83,16 @@ test("a dark-only warning repairs its own ink when unlinked and satisfies both s
     audits,
   );
   assert.equal(independent.light[ink], start.light[ink]);
-  assert.ok(contrastRatio(independent.dark[ink], dark.surface) >= 4.5);
+  assert.ok(
+    contrastLc(independent.dark[ink], dark.surface) >= APCA_LARGE_TEXT_MIN,
+  );
   const linked = repairThemeContrast(
     setColorLink(start, "light", ink, true),
     audits,
   );
   assert.deepEqual(linked.light[ink], linked.dark[ink]);
   for (const surface of [dark.surface, light.surface])
-    assert.ok(contrastRatio(linked.light[ink], surface) >= 4.5);
+    assert.ok(contrastLc(linked.light[ink], surface) >= APCA_LARGE_TEXT_MIN);
 });
 
 test("stored destructive foregrounds settle independently on their page and card, preserving custom fills", () => {
@@ -137,8 +141,8 @@ test("generating a linked automatic accent from dark mode uses the light tint an
   );
   assert.deepEqual(generated.dark.accent, generated.light.accent);
   assert.ok(
-    contrastRatio(generated.dark.accent, generated.dark.accentForeground) >=
-      4.5,
+    contrastLc(generated.dark.accentForeground, generated.dark.accent) >=
+      APCA_TEXT_MIN,
   );
   const pinned = generateStudioTheme(theme, "dark", false, true, false);
   assert.deepEqual(pinned.light.accent, sample);
@@ -236,7 +240,7 @@ test("matching a generated dark accent to a green light accent keeps its text le
   theme.linkPreferences = { accent: false };
   const generated = generateStudioTheme(theme, "light", false, false, false);
   for (const palette of [generated.light, generated.dark]) {
-    const ratio = contrastRatio(palette.accentForeground, palette.accent);
-    assert.ok(ratio >= 4.5, String(ratio));
+    const lc = contrastLc(palette.accentForeground, palette.accent);
+    assert.ok(lc >= APCA_TEXT_MIN, String(lc));
   }
 });

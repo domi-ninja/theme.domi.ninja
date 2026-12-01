@@ -2,15 +2,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  APCA_ENHANCED_MIN,
+  APCA_TEXT_MIN,
+  contrastLc,
+  cssToHsl,
+} from "../src/shared/contrast-audit.ts";
+import {
   buttonTextColors,
   createThemeConfig,
   destructiveLabel,
   primaryForeground,
   updateThemeSeed,
 } from "../src/shared/create-theme-config.ts";
-import { converter, wcagContrast } from "culori";
+import { converter } from "culori";
 
 const css = ({ h, s, l }) => ({ mode: "hsl", h, s: s / 100, l: l / 100 });
+const gray = (l) => ({ h: 0, s: 0, l });
 
 test("generated input borders are darker than dividers and distinct from their card", (t) => {
   const random = t.mock.method(Math, "random");
@@ -18,7 +25,7 @@ test("generated input borders are darker than dividers and distinct from their c
     random.mock.mockImplementation(() => roll);
     for (const h of [0, 60, 120, 240]) {
       const { light, dark } = createThemeConfig({ h, s: 80, l: 50 });
-      assert.ok(wcagContrast(css(light.card), css(light.input)) > 2);
+      assert.ok(contrastLc(light.input, light.card) > 30);
       for (const palette of [light, dark]) {
         assert.ok(palette.input.l < palette.border.l);
         assert.equal(palette.input.h, palette.border.h);
@@ -29,18 +36,18 @@ test("generated input borders are darker than dividers and distinct from their c
   }
 });
 
-test("primary labels reach 7:1 or the best achievable contrast for the chosen fill", () => {
+test("primary labels reach Lc 75 or the best achievable APCA contrast for the chosen fill", () => {
   for (const h of [0, 60, 120, 180, 240, 300]) {
     for (const s of [0, 50, 100]) {
       for (let l = 0; l <= 100; l++) {
         const bg = { h, s, l };
         const best = Math.max(
-          wcagContrast(css(bg), "white"),
-          wcagContrast(css(bg), "black"),
+          contrastLc(gray(100), bg),
+          contrastLc(gray(0), bg),
         );
         assert.ok(
-          wcagContrast(css(bg), css(primaryForeground(bg))) >=
-            Math.min(7, best),
+          contrastLc(primaryForeground(bg), bg) >=
+            Math.min(APCA_ENHANCED_MIN, best),
         );
       }
     }
@@ -89,16 +96,16 @@ test("generated destructive fills and labels respect saturation, lightness and c
       assert.ok(theme.destructiveForeground.l >= 10);
       for (const surface of [theme.background, theme.card]) {
         assert.ok(
-          wcagContrast(css(surface), css(theme.destructiveForeground)) >= 4.5,
+          contrastLc(theme.destructiveForeground, surface) >= APCA_TEXT_MIN,
         );
       }
       const label = destructiveLabel(theme);
-      assert.ok(
-        wcagContrast(
-          css(theme.destructive),
-          label === "foreground" ? css(theme.destructiveForeground) : label,
-        ) >= 4.5,
-      );
+      const labelColor =
+        label === "foreground"
+          ? theme.destructiveForeground
+          : cssToHsl(label);
+      assert.ok(labelColor);
+      assert.ok(contrastLc(labelColor, theme.destructive) >= APCA_TEXT_MIN);
     }
   }
 });
@@ -204,7 +211,7 @@ test("automatic light accents stay bright across every harmony and keep readable
       const { light } = createThemeConfig(primary);
       assert.ok(oklch(css(light.accent)).l >= 0.86 - 1e-6);
       assert.ok(
-        wcagContrast(css(light.accent), css(light.accentForeground)) >= 4.5,
+        contrastLc(light.accentForeground, light.accent) >= APCA_TEXT_MIN,
       );
     }
   }
@@ -226,7 +233,7 @@ test("dark surfaces span black through charcoal, including neutral and lightly t
       const channels = [r, g, b].map((n) => Math.round(n * 255));
       assert.ok(Math.max(...channels) <= 43);
       assert.ok(Math.max(...channels) - Math.min(...channels) <= 5);
-      assert.ok(wcagContrast(css(surface), css(ink)) >= 4.5);
+      assert.ok(contrastLc(ink, surface) >= APCA_TEXT_MIN);
     }
     const { r, g, b } = rgb(css(dark.background));
     if (r === g && g === b) shades.add(Math.round(g * 255));

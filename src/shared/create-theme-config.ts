@@ -6,20 +6,18 @@ import {
   type ThemeConfig,
 } from "@/shared/theme-config";
 
-import { repairInk } from "./contrast-audit";
+import {
+  APCA_ENHANCED_MIN,
+  APCA_TEXT_MIN,
+  contrastLc,
+  repairInk,
+} from "./contrast-audit";
 import { Colord, extend } from "colord";
-import a11yPlugin from "colord/plugins/a11y";
 import harmoniesPlugin from "colord/plugins/harmonies";
 import mixPlugin from "colord/plugins/mix";
-import {
-  clampChroma,
-  converter,
-  displayable,
-  wcagContrast,
-  type Oklch,
-} from "culori";
+import { clampChroma, converter, displayable, type Oklch } from "culori";
 
-extend([a11yPlugin, harmoniesPlugin, mixPlugin]);
+extend([harmoniesPlugin, mixPlugin]);
 
 const faker = {
   number: {
@@ -56,12 +54,13 @@ const createPrimaryColor = (): Hsl => {
 };
 
 const createContrast = (color: Colord) => {
-  const isLight = color.isLight();
+  const surface = colordToHsl(color);
+  const darken = strongestInk(surface) === "black";
   let opposite = color;
 
   let i = 0;
-  while (opposite.contrast(color) < 6) {
-    opposite = isLight ? opposite.darken(0.2) : opposite.lighten(0.2);
+  while (contrastLc(colordToHsl(opposite), surface) < APCA_ENHANCED_MIN) {
+    opposite = darken ? opposite.darken(0.2) : opposite.lighten(0.2);
     if (i++ > 10) break;
   }
   return opposite;
@@ -214,7 +213,7 @@ const createColorHarmony = (
 
 export const createContrastHsl = (color: Hsl): Hsl => {
   const generated = colordToHsl(createContrast(new Colord(color)));
-  return contrast(color, generated) >= 4.5
+  return contrastLc(generated, color) >= APCA_TEXT_MIN
     ? generated
     : strongestInk(color) === "white"
       ? white
@@ -222,6 +221,7 @@ export const createContrastHsl = (color: Hsl): Hsl => {
 };
 
 const black = { h: 0, s: 0, l: 0 };
+const nearBlack = { h: 0, s: 0, l: (0x1a / 255) * 100 };
 const white = { h: 0, s: 0, l: 100 };
 
 const toOklch = converter("oklch");
@@ -256,10 +256,6 @@ function hueDistance(a: number, b: number) {
   return Math.min(delta, 360 - delta);
 }
 
-function contrast(a: Hsl, b: Hsl) {
-  return wcagContrast(css(a), css(b));
-}
-
 // A neutral has no rendered hue. Keep its picker hue without tinting it.
 export function matchGeneratedHue(source: Hsl, target: Hsl): [Hsl, Hsl] {
   const a = toOklch(css(source));
@@ -280,19 +276,20 @@ export function matchGeneratedHue(source: Hsl, target: Hsl): [Hsl, Hsl] {
 }
 
 function strongestInk(background: Hsl) {
-  return contrast(background, white) >= contrast(background, black)
+  return contrastLc(white, background) >= contrastLc(black, background)
     ? "white"
     : "black";
 }
 
 export function primaryForeground(background: Hsl): Hsl {
-  if (contrast(background, white) >= 7) return white;
-  if (contrast(background, black) < 7)
+  if (contrastLc(white, background) >= APCA_ENHANCED_MIN) return white;
+  if (contrastLc(black, background) < APCA_ENHANCED_MIN)
     return strongestInk(background) === "white" ? white : black;
   // Keep the lightest neutral that still reaches the enhanced contrast target.
   for (let byte = 127; byte > 0; byte--) {
     const candidate = { h: 0, s: 0, l: (byte / 255) * 100 };
-    if (contrast(background, candidate) >= 7) return candidate;
+    if (contrastLc(candidate, background) >= APCA_ENHANCED_MIN)
+      return candidate;
   }
   return black;
 }
@@ -305,15 +302,15 @@ export function buttonTextColors(
 ) {
   const link =
     (["primary", "primaryForeground", "foreground"] as const).find(
-      (key) => contrast(theme.background, theme[key]) >= 4.5,
+      (key) => contrastLc(theme[key], theme.background) >= APCA_TEXT_MIN,
     ) ?? strongestInk(theme.background);
   const strongest = strongestInk(theme.primary);
   const target = Math.min(
-    7,
-    contrast(theme.primary, strongest === "white" ? white : black),
+    APCA_ENHANCED_MIN,
+    contrastLc(strongest === "white" ? white : black, theme.primary),
   );
   const filled =
-    contrast(theme.primary, theme.primaryForeground) >= target
+    contrastLc(theme.primaryForeground, theme.primary) >= target
       ? "primaryForeground"
       : strongest;
   return { link, filled };
@@ -328,7 +325,7 @@ function destructiveText(background: Hsl, card: Hsl, hue: number): Hsl {
     [background, card].map((surface) => ({
       ink: "destructiveForeground",
       surface,
-      ratio: 4.5,
+      minLc: APCA_TEXT_MIN,
     })),
     10,
   );
@@ -337,11 +334,12 @@ function destructiveText(background: Hsl, card: Hsl, hue: number): Hsl {
 export function destructiveLabel(
   theme: Pick<Theme, "destructive" | "destructiveForeground">,
 ) {
-  if (contrast(theme.destructive, theme.destructiveForeground) >= 4.5)
+  if (contrastLc(theme.destructiveForeground, theme.destructive) >= APCA_TEXT_MIN)
     return "foreground";
-  if (contrast(theme.destructive, white) >= 4.5) return "white";
-  if (wcagContrast(css(theme.destructive), "#1a1a1a") >= 4.5) return "#1a1a1a";
-  return "black";
+  if (contrastLc(white, theme.destructive) >= APCA_TEXT_MIN) return "white";
+  if (contrastLc(nearBlack, theme.destructive) >= APCA_TEXT_MIN)
+    return "#1a1a1a";
+  return strongestInk(theme.destructive);
 }
 
 function visibleRed(primary: Hsl) {
@@ -413,14 +411,17 @@ function separateDanger(primary: Hsl, fill: Hsl): Hsl {
     candidate.h !== undefined &&
     hueDistance(candidate.h, redHue) >= 30 &&
     Math.abs(candidate.l - red.l) >= 0.18;
-  if (distinct(toOklch(css(fill)))) return fill;
+  const legible = (candidate: Hsl) =>
+    Math.max(contrastLc(white, candidate), contrastLc(black, candidate)) >=
+    APCA_TEXT_MIN;
+  if (distinct(toOklch(css(fill))) && legible(fill)) return fill;
   let fallback;
   for (const h of [fill.h, 334, 34, 320, 40]) {
     for (const l of [fill.l, 48, 38, 60, 32, 65, 26, 15, 78]) {
       const candidate = { h, l, s: 100 };
       const color = toOklch(css(candidate));
       if (distinct(color)) {
-        if (color.c >= 0.15) return candidate;
+        if (color.c >= 0.15 && legible(candidate)) return candidate;
         fallback ??= candidate;
       }
     }
@@ -492,13 +493,9 @@ export const createThemeConfig = (
     false,
   );
 
-  const secondaryOverride = secondaryColor ? new Colord(secondaryColor) : null;
-
   const secondaryLight =
     secondaryColor ?? colordToHsl(lightHarmonies.secondary);
-  const secondaryLightForeground = colordToHsl(
-    createContrast(secondaryOverride ?? lightHarmonies.secondary),
-  );
+  const secondaryLightForeground = createContrastHsl(secondaryLight);
 
   const accentLight = accentColor ?? lightAccent(lightHarmonies.accent);
   const accentLightForeground = createContrastHsl(accentLight);
@@ -511,9 +508,7 @@ export const createThemeConfig = (
   );
 
   const secondaryDark = secondaryColor ?? colordToHsl(darkHarmonies.secondary);
-  const secondaryDarkForeground = colordToHsl(
-    createContrast(secondaryOverride ?? darkHarmonies.secondary),
-  );
+  const secondaryDarkForeground = createContrastHsl(secondaryDark);
 
   const accentDark = accentColor ?? colordToHsl(darkHarmonies.accent);
   const accentDarkForeground = createContrastHsl(accentDark);
@@ -522,7 +517,7 @@ export const createThemeConfig = (
   const destructiveLight = separateDanger(primaryLight, destructive);
   const destructiveDark = separateDanger(primaryDark, {
     ...destructive,
-    l: faker.number.int({ min: 45, max: 60 }),
+    l: faker.number.int({ min: 42, max: 52 }),
   });
 
   const mutedBaseDeviations = {
