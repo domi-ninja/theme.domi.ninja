@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
 
 import {
   Popover,
@@ -18,6 +18,7 @@ import {
 } from "./okhcl-picker/color";
 import { ColorPlane } from "./okhcl-picker/color-plane";
 import { NumericInput } from "./okhcl-picker/numeric-input";
+import { PickerContrast } from "./okhcl-picker/picker-contrast";
 import {
   channels,
   coordinates,
@@ -38,9 +39,11 @@ const inputClass =
 function HexField({
   hex,
   onChange,
+  inputRef,
 }: {
   hex: string;
   onChange: (color: OklchColor) => void;
+  inputRef: RefObject<HTMLInputElement>;
 }) {
   const id = useId();
   const [draft, setDraft] = useState<{
@@ -70,6 +73,7 @@ function HexField({
       </label>
       <input
         id={id}
+        ref={inputRef}
         value={current?.value ?? hex}
         className={inputClass}
         spellCheck={false}
@@ -148,6 +152,7 @@ function CompactEditor({
   mode?: "light" | "dark";
 }) {
   const [mode, setMode] = useAtom(compactPickerModeAtom);
+  const hexInput = useRef<HTMLInputElement>(null);
   const { theme, colorFor, changeColor } = useThemePickerColors(paletteMode);
   const actual = theme[themeKey];
   const picked = colorFor(themeKey);
@@ -196,7 +201,7 @@ function CompactEditor({
         />
       )}
       <div className="grid grid-cols-[1.4fr_repeat(3,minmax(0,1fr))] items-start gap-1">
-        <HexField hex={hex} onChange={change} />
+        <HexField hex={hex} onChange={change} inputRef={hexInput} />
         {channels[mode].map((channel, i) => {
           const displayed = round(values[i]!, -Math.log10(channel.step));
           return (
@@ -226,6 +231,11 @@ function CompactEditor({
           );
         })}
       </div>
+      <PickerContrast
+        colorKey={themeKey}
+        mode={paletteMode}
+        focusPicker={hexInput}
+      />
     </div>
   );
 }

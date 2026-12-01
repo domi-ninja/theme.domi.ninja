@@ -39,10 +39,14 @@ export const Random = () => {
           onClick={() => {
             clearSecondary(null);
             clearAccent(null);
-            setGeneratedAudit({ source: "randomize", attempts: 0 });
             setThemeConfig((current) =>
               randomStudioTheme(mode, unlinkAll, current.linkPreferences),
             );
+            setGeneratedAudit({
+              source: "randomize",
+              attempts: 0,
+              phase: "reroll",
+            });
             setSelectedThemeId(undefined);
             if (path !== "/") router.push("/", { scroll: false });
           }}

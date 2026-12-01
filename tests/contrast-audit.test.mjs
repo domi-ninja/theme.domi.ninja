@@ -10,10 +10,62 @@ import {
   contrastLc,
   cssToHsl,
   repairInk,
+  suggestContrastAdjustment,
 } from "../src/shared/contrast-audit.ts";
-import { primaryForeground } from "../src/shared/create-theme-config.ts";
+import {
+  createThemeConfig,
+  primaryForeground,
+} from "../src/shared/create-theme-config.ts";
 
 const gray = (l) => ({ h: 0, s: 0, l });
+
+test("a picker suggestion adjusts an ink or a surface without changing its pair", () => {
+  const { light } = createThemeConfig();
+  const palette = { ...light, primary: gray(96), primaryForeground: gray(96) };
+
+  const ink = suggestContrastAdjustment("primaryForeground", [{ palette }]);
+  const surface = suggestContrastAdjustment("primary", [{ palette }]);
+
+  assert.ok(ink?.color);
+  assert.ok(surface?.color);
+  assert.ok(contrastLc(ink.color, palette.primary) >= APCA_TEXT_MIN);
+  assert.ok(
+    contrastLc(palette.primaryForeground, surface.color) >= APCA_TEXT_MIN,
+  );
+  assert.deepEqual(palette.primary, gray(96));
+  assert.deepEqual(palette.primaryForeground, gray(96));
+  assert.equal(
+    suggestContrastAdjustment("primary", [
+      { palette: { ...palette, primary: surface.color } },
+    ]),
+    undefined,
+  );
+});
+
+test("a picker suggestion preserves passing uses across linked palettes and rendered text", () => {
+  const { light, dark } = createThemeConfig();
+  const bright = {
+    palette: { ...light, background: gray(100), foreground: gray(99) },
+  };
+  const dim = {
+    palette: { ...dark, background: gray(0), foreground: gray(99) },
+  };
+  assert.deepEqual(suggestContrastAdjustment("foreground", [bright, dim]), {
+    color: undefined,
+  });
+  assert.ok(suggestContrastAdjustment("foreground", [bright])?.color);
+  assert.deepEqual(
+    suggestContrastAdjustment("foreground", [
+      {
+        ...bright,
+        rendered: [
+          { ink: "foreground", surface: gray(0), minLc: APCA_TEXT_MIN },
+        ],
+      },
+    ]),
+    { color: undefined },
+  );
+});
 
 test("OKLCH repairs pass APCA across both polarities whenever black or white can pass", () => {
   for (let l = 0; l <= 100; l++) {

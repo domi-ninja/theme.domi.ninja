@@ -842,11 +842,8 @@ export function updateThemeSeed(
 ): Theme {
   let next = { ...theme, [key]: value };
   if (key === "primary") {
-    next.primaryForeground = primaryForeground(value);
     next.ring = value;
     next = alignDestructiveWithPrimary(next);
-  } else {
-    next[`${key}Foreground`] = createContrastHsl(value);
   }
   return { ...next, ...buildChartTheme(next) };
 }

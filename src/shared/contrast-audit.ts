@@ -94,6 +94,39 @@ export function assess(color: Hsl, target: Target) {
   return { lc, passes: lc >= target.minLc };
 }
 
+// Adjust the picked color while keeping its paired colors and all passing uses.
+export function suggestContrastAdjustment(
+  key: keyof Theme,
+  palettes: { palette: Theme; rendered?: Target[] }[],
+) {
+  const current = palettes[0]?.palette[key];
+  if (!current) return;
+  const checks = palettes.flatMap(({ palette, rendered = [] }) =>
+    [...paletteTargets(palette), ...rendered]
+      .filter((target) => target.ink === key || target.surfaceToken === key)
+      .map((target) => ({ target, ink: palette[target.ink] })),
+  );
+  const score = (color: Hsl) =>
+    checks.reduce((min, { target, ink }) => {
+      const { lc } = assess(
+        target.ink === key ? color : ink,
+        target.surfaceToken === key ? { ...target, surface: color } : target,
+      );
+      return Math.min(min, lc / target.minLc);
+    }, 1);
+  if (score(current) === 1) return;
+
+  const floor = key === "destructiveForeground" ? 10 : 0;
+  const candidate = checks.every(({ target }) => target.ink === key)
+    ? repairInk(
+        current,
+        checks.map(({ target }) => target),
+        floor,
+      )
+    : searchLightness(current, score, floor);
+  return { color: score(candidate) === 1 ? candidate : undefined };
+}
+
 function paintInk(
   ink: [number, number, number],
   surface: [number, number, number],

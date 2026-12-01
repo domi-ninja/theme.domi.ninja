@@ -5,20 +5,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/client/components/ui/button";
 import { Textarea } from "@/client/components/ui/textarea";
 import {
-  generatedThemeAuditAtom,
   useSetThemeConfig,
   useThemeConfig,
 } from "@/client/lib/use-theme-config";
 import { defaultAppearance } from "@/shared/theme-appearance";
 import { configToCss, cssToTheme } from "@/shared/theme-css";
 
-import { useSetAtom } from "jotai";
 import { toast } from "sonner";
 
 export function ThemeEditor() {
   const config = useThemeConfig();
   const setTheme = useSetThemeConfig();
-  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
   const css = useMemo(() => configToCss(config, "editor"), [config]);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -52,7 +49,6 @@ export function ThemeEditor() {
       input.current?.focus();
       return;
     }
-    setGeneratedAudit(null);
     setTheme((current) => ({
       ...current,
       light: { ...current.light, ...light },

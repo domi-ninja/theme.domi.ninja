@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   findPreviewElement,
+  renderedContrastTargetsAtom,
   useRenderedContrast,
   type RenderedIssue,
 } from "@/client/lib/rendered-contrast";
@@ -28,7 +29,7 @@ import {
   ContrastWarningsDialog,
   type ContrastReport,
 } from "./contrast-warnings-dialog";
-import { useAtom, useAtomValue, useStore } from "jotai";
+import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import type { ExtractAtomValue } from "jotai";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -153,6 +154,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
   const controlsHost = useAtomValue(contrastControlsHostAtom);
   const config = useAtomValue(themeConfigAtom);
   const [generatedAudit, setGeneratedAudit] = useAtom(generatedThemeAuditAtom);
+  const setRenderedTargets = useSetAtom(renderedContrastTargetsAtom);
   const [rerolling, setRerolling] = useState(false);
   const store = useStore();
   const preview = useAtomValue(previewAtom);
@@ -177,6 +179,30 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
     [activePalette, config.appearance, preview, mode],
   );
   const { ref, report } = useRenderedContrast(liveRevision);
+  const renderedTargets = useMemo(
+    () => ({
+      light: [
+        ...(light.result?.targets ?? []),
+        ...(mode === "light" ? (report?.targets ?? []) : []),
+      ],
+      dark: [
+        ...(dark.result?.targets ?? []),
+        ...(mode === "dark" ? (report?.targets ?? []) : []),
+      ],
+    }),
+    [dark.result, light.result, mode, report],
+  );
+  useEffect(
+    function publishPickerTargets() {
+      const snapshot = { config, targets: renderedTargets };
+      setRenderedTargets(snapshot);
+      return () =>
+        setRenderedTargets((current) =>
+          current === snapshot ? undefined : current,
+        );
+    },
+    [config, renderedTargets, setRenderedTargets],
+  );
   const audits = useMemo(
     () =>
       (["light", "dark"] as const).map((m) => {
@@ -196,17 +222,13 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
             ? ("unavailable" as const)
             : ("complete" as const);
         const palette = paletteTargets(config[m]);
-        const targets = [
-          ...palette,
-          ...(result?.targets ?? []),
-          ...(m === mode ? (report?.targets ?? []) : []),
-        ];
+        const targets = [...palette, ...renderedTargets[m]];
         const failed = targets
           .map((t) => ({ target: t, ...assess(config[m][t.ink], t) }))
           .filter((check) => !check.passes);
         return { mode: m, status, issues, targets, failed, palette };
       }),
-    [config, mode, report, light.result, dark.result, ref],
+    [config, mode, report, light.result, dark.result, ref, renderedTargets],
   );
   const callouts = useMemo(() => {
     const byElement = new Map<HTMLElement, { node: string; modes: string[] }>();
@@ -252,10 +274,14 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
   useEffect(
     function rerollGeneratedLowContrast() {
       if (
-        !generatedAudit ||
+        generatedAudit?.phase !== "reroll" ||
         audits.some((audit) => audit.status === "checking")
       )
         return;
+      const finishRerolls = () => {
+        setRerolling(false);
+        setGeneratedAudit({ ...generatedAudit, phase: "repair" });
+      };
       const failing = audits.flatMap(({ mode: auditMode, failed, issues }) => [
         ...failed.map((item) => ({
           mode: auditMode,
@@ -274,13 +300,11 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
           })),
       ]);
       if (!failing.length) {
-        setRerolling(false);
-        setGeneratedAudit(null);
+        finishRerolls();
         return;
       }
       if (generatedAudit.attempts >= 5) {
-        setRerolling(false);
-        setGeneratedAudit(null);
+        finishRerolls();
         console.warn(
           "Generated theme still had low contrast after reroll attempts",
           { source: generatedAudit.source, failing },
@@ -298,8 +322,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         },
       );
       if (next.theme === config) {
-        setRerolling(false);
-        setGeneratedAudit(null);
+        finishRerolls();
         return;
       }
       setRerolling(true);
@@ -307,10 +330,14 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         id: "contrast-reroll",
       });
       const timer = window.setTimeout(() => {
-        if (store.get(themeConfigAtom) !== config) return;
+        if (
+          store.get(themeConfigAtom) !== config ||
+          store.get(generatedThemeAuditAtom) !== generatedAudit
+        )
+          return;
         setRerolling(false);
         setGeneratedAudit({
-          source: generatedAudit.source,
+          ...generatedAudit,
           attempts: generatedAudit.attempts + 1,
         });
         store.set(themeConfigAtom, next.theme);
@@ -329,11 +356,15 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
       pending.current = () => {
         if (
           attempted ||
-          generatedAudit ||
+          generatedAudit?.phase !== "repair" ||
           audits.some((audit) => audit.status === "checking")
         )
           return;
-        if (store.get(themeConfigAtom) !== config) return;
+        if (
+          store.get(themeConfigAtom) !== config ||
+          store.get(generatedThemeAuditAtom) !== generatedAudit
+        )
+          return;
         attempted = true;
         const repair = repairThemeContrast(config, audits);
         const snapshot = (theme: StudioTheme) => ({
@@ -363,6 +394,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
           store.set(themeConfigAtom, repair.theme);
           session.current.config = store.get(themeConfigAtom);
         } else {
+          setGeneratedAudit(null);
           setOutcome({
             config,
             diagnostics: repair.diagnostics.filter(
@@ -380,7 +412,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         }
       };
     },
-    [audits, config, generatedAudit, mode, preview, store],
+    [audits, config, generatedAudit, mode, preview, setGeneratedAudit, store],
   );
   useEffect(function runRepairsOncePerSecond() {
     const interval = window.setInterval(() => pending.current?.(), 1000);

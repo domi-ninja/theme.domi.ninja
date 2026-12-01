@@ -22,6 +22,7 @@ import {
 import { ColorEditors } from "./color-editors";
 import { ColorPlane } from "./color-plane";
 import { NumericInput } from "./numeric-input";
+import { PickerContrast } from "./picker-contrast";
 import {
   channels,
   coordinateCss,
@@ -45,6 +46,7 @@ export function OkhclThemePicker() {
   const focusPanel = useRef<number | null>(null);
   const pickerGroupId = useId();
   const addPickerButton = useRef<HTMLButtonElement>(null);
+  const activeSlotButton = useRef<HTMLButtonElement>(null);
   const [slot, setSlot] = useAtom(slotAtom);
   const [secondarySeed, setSecondarySeed] = useAtom(secondarySeedAtom);
   const [accentSeed, setAccentSeed] = useAtom(accentSeedAtom);
@@ -114,6 +116,7 @@ export function OkhclThemePicker() {
             >
               <button
                 type="button"
+                ref={name === selectedSlot ? activeSlotButton : undefined}
                 aria-pressed={name === selectedSlot}
                 onClick={() => setSlot(name)}
                 className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
@@ -150,22 +153,29 @@ export function OkhclThemePicker() {
         })}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        {[
-          ["sRGB", sampleColor(cssColor(activeColor)).rgb],
-          ["Display P3", colorGamut(activeColor).p3Css],
-        ].map(([label, fill]) => (
-          <figure key={label}>
-            <svg
-              aria-hidden="true"
-              className="h-12 w-full rounded border"
-              width="100%"
-            >
-              <rect width="100%" height="100%" fill={fill} />
-            </svg>
-            <figcaption className="text-xs">{label}</figcaption>
-          </figure>
-        ))}
+      <div className="flex items-start gap-2">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+          {[
+            ["sRGB", sampleColor(cssColor(activeColor)).rgb],
+            ["Display P3", colorGamut(activeColor).p3Css],
+          ].map(([label, fill]) => (
+            <figure key={label}>
+              <svg
+                aria-hidden="true"
+                className="h-12 w-full rounded border"
+                width="100%"
+              >
+                <rect width="100%" height="100%" fill={fill} />
+              </svg>
+              <figcaption className="text-xs">{label}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <PickerContrast
+          colorKey={selectedSlot}
+          focusPicker={activeSlotButton}
+          besideSwatches
+        />
       </div>
       <div className="grid min-w-0 auto-cols-[minmax(10rem,1fr)] grid-flow-col items-start gap-3 overflow-x-auto p-1">
         {panels.map((panel, index) => (

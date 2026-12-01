@@ -1,7 +1,10 @@
 "use client";
 
 import { selectedThemeAtomId } from "@/client/lib/use-selected-theme";
-import { themeConfigAtom } from "@/client/lib/use-theme-config";
+import {
+  generatedThemeAuditAtom,
+  themeConfigAtom,
+} from "@/client/lib/use-theme-config";
 import { type DatabaseTheme } from "@/server/db/schema";
 import { api } from "@/trpc/react";
 
@@ -10,6 +13,7 @@ import { useHydrateAtoms } from "jotai/utils";
 export const HydrateTheme = ({ theme }: { theme: DatabaseTheme }) => {
   useHydrateAtoms([
     [selectedThemeAtomId, theme.id],
+    [generatedThemeAuditAtom, null],
     [themeConfigAtom, theme.config],
   ]);
 

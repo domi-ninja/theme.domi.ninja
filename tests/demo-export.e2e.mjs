@@ -191,6 +191,52 @@ async function compareDemos(studio, exported, testInfo) {
   expect(differences / (a.width * height)).toBeLessThan(0.035);
 }
 
+test("the CSS export keeps a low-contrast manual pick until it is adjusted", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 430, height: 900 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Theme editor", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Theme CSS" })
+    .fill(":root { --popover: #ffffff; --popover-foreground: #000000; }");
+  await page.getByRole("button", { name: "Apply theme", exact: true }).click();
+
+  const customize = page.getByRole("tab", { name: "Customize", exact: true });
+  const swatch = page.getByRole("button", {
+    name: "Popover Foreground",
+    exact: true,
+  });
+  const picker = page.getByRole("dialog", {
+    name: "Popover Foreground color picker",
+  });
+  const hex = picker.getByRole("textbox", { name: "Hex", exact: true });
+  const adjust = picker.getByRole("button", { name: "Adjust color" });
+  await customize.click();
+  await swatch.click();
+  await hex.fill("#ffffff");
+  await expect(adjust).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  await waitForStudioTheme(page);
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const css = page.getByRole("dialog", { name: "Export theme" }).locator("pre");
+  await expect(css).toContainText(
+    /:root\s*\{[^}]*--popover-foreground: oklch\(1 0 [\d.]+\);/,
+  );
+  await page.keyboard.press("Escape");
+
+  await customize.click();
+  await swatch.click();
+  await expect(hex).toHaveValue("#ffffff");
+  await adjust.click();
+  await expect(hex).not.toHaveValue("#ffffff");
+  await expect(adjust).toBeHidden();
+  await expect(hex).toBeFocused();
+});
+
 for (const [colorScheme, width] of [
   ["light", 430],
   ["dark", 720],

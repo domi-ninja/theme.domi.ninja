@@ -11,10 +11,12 @@ import {
   type ThemeConfig,
 } from "@/shared/theme-config";
 import {
+  canLink,
   colorLinks,
   editColor,
   generateStudioTheme,
   randomStudioTheme,
+  setColorLink,
   type StudioTheme,
 } from "@/shared/theme-links";
 
@@ -112,11 +114,13 @@ export const useSetThemeConfig = () => {
   const activeThemeConfig = useThemeConfig();
   const setThemeConfig = useSetAtom(themeConfigAtom);
   const setStack = useSetAtom(themeStackAtom);
+  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
 
   const set = (
     value: StudioTheme | ((v: StudioTheme) => StudioTheme),
     addToStack = true,
   ) => {
+    setGeneratedAudit(null);
     setThemeConfig(value);
 
     if (activeThemeConfig && addToStack) {
@@ -149,21 +153,30 @@ export const generateUnlinkedAtom = atom(false);
 export const generatedThemeAuditAtom = atom<{
   source: "randomize" | "generate";
   attempts: number;
-} | null>(null);
+  phase: "reroll" | "repair";
+} | null>({ source: "randomize", attempts: 0, phase: "repair" });
 
 export function useEditThemeColor(modeOverride?: keyof ThemeConfig) {
   const resolved = useResolvedTheme();
   const mode = modeOverride ?? resolved;
-  const setConfig = useSetAtom(themeConfigAtom);
+  const setConfig = useSetThemeConfig();
   const setSecondary = useSetAtom(secondarySeedAtom);
   const setAccent = useSetAtom(accentSeedAtom);
-  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
-  return (key: keyof ThemeConfig["light"], value: Hsl) => {
+  return (
+    key: keyof ThemeConfig["light"],
+    value: Hsl,
+    adjustment?: { unlink: boolean },
+  ) => {
     if (!mode) return;
-    setGeneratedAudit(null);
     if (key === "secondary") setSecondary(value);
     if (key === "accent") setAccent(value);
-    setConfig((current) => editColor(current, mode, key, value));
+    setConfig((current) => {
+      const base =
+        adjustment?.unlink && canLink(key)
+          ? setColorLink(current, mode, key, false)
+          : current;
+      return editColor(base, mode, key, value);
+    }, !!adjustment);
   };
 }
 
@@ -176,10 +189,10 @@ export function useGenerateTheme() {
   const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
   return () => {
     if (mode) {
-      setGeneratedAudit({ source: "generate", attempts: 0 });
       setTheme((current) =>
         generateStudioTheme(current, mode, !!secondary, !!accent, unlinkAll),
       );
+      setGeneratedAudit({ source: "generate", attempts: 0, phase: "reroll" });
     }
   };
 }

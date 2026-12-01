@@ -17,6 +17,7 @@ import { previewAtom } from "./preview-state";
 import { selectedThemeAtomId } from "./use-selected-theme";
 import {
   accentSeedAtom,
+  generatedThemeAuditAtom,
   generateUnlinkedAtom,
   secondarySeedAtom,
   themeConfigAtom,
@@ -67,6 +68,7 @@ export const workspaceAtom = atom(
       ...theme,
       appearance: theme.appearance ?? legacyStyle,
     });
+    set(generatedThemeAuditAtom, null);
     set(themeConfigAtom, restoreStyle(state.theme));
     if (state.history.length) {
       set(themeStackAtom, state.history.map(restoreStyle));

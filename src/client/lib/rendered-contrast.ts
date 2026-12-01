@@ -12,9 +12,17 @@ import {
   type Ink,
   type Target,
 } from "@/shared/contrast-audit";
+import type { ThemeConfig } from "@/shared/theme-config";
+import type { StudioTheme } from "@/shared/theme-links";
 
 import { alphaBlend } from "apca-w3";
 import { converter, parse } from "culori";
+import { atom } from "jotai";
+
+export const renderedContrastTargetsAtom = atom<{
+  config: StudioTheme;
+  targets: Record<keyof ThemeConfig, Target[]>;
+}>();
 
 export type RenderedIssue = {
   node: string;

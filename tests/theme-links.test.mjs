@@ -262,6 +262,23 @@ function assertPassingPalette(theme) {
   }
 }
 
+test("hand-picking a fill leaves a conflicting foreground available for manual adjustment", () => {
+  const theme = createThemeConfig();
+  theme.light.primaryForeground = gray(100);
+  const picked = gray(99);
+  const edited = editColor(theme, "light", "primary", picked);
+
+  assert.deepEqual(edited.light.primary, picked);
+  assert.deepEqual(
+    edited.light.primaryForeground,
+    theme.light.primaryForeground,
+  );
+  assert.ok(
+    contrastLc(edited.light.primaryForeground, edited.light.primary) <
+      APCA_TEXT_MIN,
+  );
+});
+
 test("Randomize repairs generated mid-tone fills and every foreground in both modes", (t) => {
   let seed = 59;
   t.mock.method(Math, "random", () => {
