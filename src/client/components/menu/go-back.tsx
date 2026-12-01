@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
@@ -12,28 +12,23 @@ import { useAtom } from "jotai";
 export const GoBack = () => {
   const [stack, setStack] = useAtom(themeStackAtom);
   const setTheme = useSetThemeConfig();
+  const path = usePathname();
+  const router = useRouter();
+  const previous = stack.at(-1);
 
-  if (stack.length === 0) return null;
+  if (!previous) return null;
 
   return (
-    <MenuButton asChild>
-      <Link
-        href="/"
-        onClick={async () => {
-          const theme = stack.at(-1);
-          setStack(stack.slice(0, -1));
-
-          if (theme) {
-            setTheme(theme, false);
-            return;
-          }
-        }}
-        className="gap-1"
-        scroll={false}
-      >
-        <Icons.Previous className="size-4" />
-        <span className="max-lg:sr-only">Previous</span>
-      </Link>
+    <MenuButton
+      onClick={() => {
+        setStack(stack.slice(0, -1));
+        setTheme(previous, false);
+        if (path !== "/") router.push("/", { scroll: false });
+      }}
+      className="gap-1"
+    >
+      <Icons.Previous aria-hidden="true" className="size-4" />
+      <span className="max-lg:sr-only">Previous</span>
     </MenuButton>
   );
 };

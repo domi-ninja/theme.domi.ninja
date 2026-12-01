@@ -195,6 +195,18 @@ function parseAppearance(
   });
 }
 
+function hasBalancedBlocks(css: string) {
+  const tokens = css.matchAll(
+    /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{}]/g,
+  );
+  let depth = 0;
+  for (const [token] of tokens) {
+    if (token === "{") depth++;
+    if (token === "}" && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 // Read the theme variables from ordinary shadcn CSS or the studio's export.
 // Other CSS rules are never applied to the preview.
 export function cssToTheme(css: string) {
@@ -250,6 +262,7 @@ export function cssToTheme(css: string) {
         ) as Partial<ThemeAppearance>)
       : {},
     errors: [...errors],
+    balanced: hasBalancedBlocks(css),
     found: Boolean(
       Object.keys(light).length ||
       Object.keys(dark).length ||

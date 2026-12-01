@@ -43,6 +43,10 @@ test("CSS import separates light and dark, accepts legacy HSL, and reports inval
     ":root { --studio-card-shadow: blurry; --primary: invalid; }",
   );
   assert.deepEqual(invalid.errors, ["--primary", "--studio-card-shadow"]);
+  assert.equal(
+    cssToTheme(":root { --primary: red; } .dark { --primary: blue;").balanced,
+    false,
+  );
 });
 
 test("generate keeps the existing style and randomize includes a valid style", () => {

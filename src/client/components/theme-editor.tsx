@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/client/components/ui/button";
 import { Textarea } from "@/client/components/ui/textarea";
@@ -19,6 +19,7 @@ export function ThemeEditor() {
   const css = useMemo(() => configToCss(config, "editor"), [config]);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
   const dirty = draft !== null && draft !== css;
 
   useEffect(
@@ -34,13 +35,18 @@ export function ThemeEditor() {
   );
 
   function applyTheme() {
-    const { light, dark, appearance, errors, found } = cssToTheme(draft ?? css);
-    if (errors.length || !found) {
+    if (!dirty) return;
+    const { light, dark, appearance, errors, found, balanced } =
+      cssToTheme(draft);
+    if (!balanced || errors.length || !found) {
       setError(
-        errors.length
-          ? "Invalid values for " + errors.join(", ") + "."
-          : "Add theme variables in a :root or .dark block.",
+        !balanced
+          ? "Check the CSS for unmatched braces."
+          : errors.length
+            ? "Invalid values for " + errors.join(", ") + "."
+            : "Add theme variables in a :root or .dark block.",
       );
+      input.current?.focus();
       return;
     }
     setTheme((current) => ({
@@ -73,6 +79,7 @@ export function ThemeEditor() {
         Theme CSS
       </label>
       <Textarea
+        ref={input}
         id="theme-css"
         name="theme-css"
         className="min-h-24 flex-1 resize-none whitespace-pre font-mono text-base lg:text-sm"
