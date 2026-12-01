@@ -101,7 +101,7 @@ function ColorField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-1 text-xs text-red-500"
+          className="mt-1 text-xs font-semibold text-foreground"
         >
           {error}
         </p>

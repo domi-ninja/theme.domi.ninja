@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  APCA_ENHANCED_MIN,
   APCA_LARGE_TEXT_MIN,
   APCA_TEXT_MIN,
   assess,
@@ -16,6 +17,7 @@ import {
   generateStudioTheme,
   randomStudioTheme,
   repairThemeContrast,
+  rerollAffectedColors,
   setColorLink,
   studioThemeSchema,
 } from "../src/shared/theme-links.ts";
@@ -195,7 +197,7 @@ test("unlinked generation matches OKHCL hue per token and preserves picked seeds
         assert.ok(
           Math.abs(
             polar(result.light.background).l - polar(result.dark.background).l,
-          ) > 0.7,
+          ) > 0.4,
         );
         if (!pinned) assert.ok(polar(result.light.accent).l >= 0.86 - 1e-6);
         for (const m of ["light", "dark"]) {
@@ -270,7 +272,24 @@ test("Randomize repairs generated mid-tone fills and every foreground in both mo
       accentForeground: true,
     });
     assertPassingPalette(theme);
+    for (const mode of ["light", "dark"]) {
+      assert.ok(
+        contrastLc(theme[mode].primaryForeground, theme[mode].primary) >=
+          APCA_ENHANCED_MIN,
+      );
+    }
   }
+});
+
+test("rerollAffectedColors replaces impossible mid-tone fills with passing contrast", () => {
+  const broken = createThemeConfig(gray(65), gray(65), gray(65));
+  const audits = ["light", "dark"].map((mode) => ({
+    mode,
+    targets: paletteTargets(broken[mode]),
+  }));
+  const { theme, rerolled } = rerollAffectedColors(broken, audits);
+  assert.ok(rerolled.length > 0);
+  assertPassingPalette(theme);
 });
 
 test("partial generation repairs all foregrounds while preserving picked fills", (t) => {

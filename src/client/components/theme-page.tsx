@@ -21,7 +21,7 @@ export const ThemePage = ({
   return (
     <>
       <StyleProvider>
-        <div className="min-h-screen px-4 pb-6 lg:px-6">
+        <div className="min-h-full p-4 lg:p-6">
           <ThemeComponents />
 
           <footer>

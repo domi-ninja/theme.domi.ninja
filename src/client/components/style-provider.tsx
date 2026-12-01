@@ -48,7 +48,7 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
       data-link-ink={ink.link}
       data-primary-ink={ink.filled}
       style={style}
-      className="h-full w-full rounded-sm bg-background text-foreground"
+      className="min-h-full w-full rounded-none bg-background text-foreground"
     >
       {children}
       <Portal.Root asChild>

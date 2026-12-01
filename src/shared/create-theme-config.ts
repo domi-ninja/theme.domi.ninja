@@ -85,8 +85,8 @@ const createBackgroundLight = (hue: number, faker: Random): Hsl => {
   };
 };
 
-// HSL lightness of the charcoal endpoint, rgb(40, 40, 40).
-const maxDarkSurfaceLightness = (40 / 255) * 100;
+// HSL lightness of the lighter slate-gray dark-mode endpoint, rgb(115, 115, 115).
+const maxDarkSurfaceLightness = (115 / 255) * 100;
 
 const createBackgroundDark = (hue: number, faker: Random): Hsl => {
   return {
@@ -173,7 +173,7 @@ const createColorHarmony = (
   if (mode === "slick") {
     if (isDark) {
       const baseSaturation = faker.number.int({ min: 0, max: 20 });
-      const baseLightness = faker.number.int({ min: 8, max: 20 });
+      const baseLightness = faker.number.int({ min: 8, max: 44 });
 
       const clr = new Colord({
         h: primary.hue(),
@@ -215,11 +215,11 @@ const createColorHarmony = (
 
 export const createContrastHsl = (color: Hsl): Hsl => {
   const generated = colordToHsl(createContrast(new Colord(color)));
-  return contrastLc(generated, color) >= APCA_TEXT_MIN
+  if (contrastLc(generated, color) >= APCA_ENHANCED_MIN) return generated;
+  const fallback = strongestInk(color) === "white" ? white : black;
+  return contrastLc(generated, color) >= contrastLc(fallback, color)
     ? generated
-    : strongestInk(color) === "white"
-      ? white
-      : black;
+    : fallback;
 };
 
 const black = { h: 0, s: 0, l: 0 };
@@ -462,7 +462,10 @@ export const createThemeConfig = (
   const cardDark = cardBoolean
     ? {
         ...backgroundDark,
-        l: Math.min(backgroundDark.l + 1, maxDarkSurfaceLightness),
+        l:
+          backgroundDark.l + 1.5 <= maxDarkSurfaceLightness
+            ? backgroundDark.l + 1.5
+            : Math.max(0, backgroundDark.l - 2),
       }
     : backgroundDark;
 
@@ -539,10 +542,14 @@ export const createThemeConfig = (
     l: 85 + mutedBaseDeviations.l,
   };
 
+  const mutedDarkOffset = faker.number.int({ min: 4, max: 10 });
   const mutedDark = {
     h: secondaryDark.h,
     s: mutedBaseDeviations.s,
-    l: 15 - mutedBaseDeviations.l,
+    l:
+      backgroundDark.l >= 14
+        ? Math.max(4, backgroundDark.l - mutedDarkOffset)
+        : Math.min(maxDarkSurfaceLightness, backgroundDark.l + mutedDarkOffset),
   };
 
   const mutedForegroundBaseDeviations = {
@@ -559,7 +566,13 @@ export const createThemeConfig = (
   const mutedForegroundDark = {
     h: mutedDark.h,
     s: mutedForegroundBaseDeviations.s,
-    l: 75 - mutedForegroundBaseDeviations.l,
+    l: Math.min(
+      96,
+      Math.max(
+        75 - mutedForegroundBaseDeviations.l,
+        Math.max(backgroundDark.l, cardDark.l, mutedDark.l) + 46,
+      ),
+    ),
   };
 
   const borderDeviations = {

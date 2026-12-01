@@ -45,9 +45,11 @@ function tokenLabel(token: string) {
 export function ContrastWarningsDialog({
   groups,
   diagnostic,
+  rerolling = false,
 }: {
   groups: WarningGroup[];
   diagnostic?: ContrastReport;
+  rerolling?: boolean;
 }) {
   const [open, setOpen] = useAtom(contrastWarningsOpenAtom);
   const setPreview = useSetAtom(previewAtom);
@@ -59,11 +61,13 @@ export function ContrastWarningsDialog({
     (diagnostic.stalled ||
       diagnostic.components.length > 0 ||
       diagnostic.conflicts.some(({ reason }) => reason !== "unlinked"));
-  const repairStatus = blocked
-    ? "Contrast repair blocked"
-    : diagnostic
-      ? "Colors unlinked for contrast"
-      : "";
+  const repairStatus = rerolling
+    ? "Rerolling low-contrast colors…"
+    : blocked
+      ? "Contrast repair blocked"
+      : diagnostic
+        ? "Colors unlinked for contrast"
+        : "";
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <span className="sr-only" role="status">

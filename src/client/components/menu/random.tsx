@@ -11,6 +11,7 @@ import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { useSelectedThemeId } from "@/client/lib/use-selected-theme";
 import {
   accentSeedAtom,
+  generatedThemeAuditAtom,
   generateUnlinkedAtom,
   secondarySeedAtom,
   useSetThemeConfig,
@@ -26,6 +27,7 @@ export const Random = () => {
   const unlinkAll = useAtomValue(generateUnlinkedAtom);
   const clearAccent = useSetAtom(accentSeedAtom);
   const clearSecondary = useSetAtom(secondarySeedAtom);
+  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
   const setThemeConfig = useSetThemeConfig();
   const [, setSelectedThemeId] = useSelectedThemeId();
 
@@ -37,6 +39,7 @@ export const Random = () => {
           onClick={() => {
             clearSecondary(null);
             clearAccent(null);
+            setGeneratedAudit({ source: "randomize", attempts: 0 });
             setThemeConfig((current) =>
               randomStudioTheme(mode, unlinkAll, current.linkPreferences),
             );

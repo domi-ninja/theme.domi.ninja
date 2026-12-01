@@ -3,10 +3,7 @@ import { cn } from "@/client/lib/cn";
 export const Logo = ({ className }: { className?: string }) => {
   return (
     <div
-      className={cn(
-        "flex size-12 items-center gap-2 stroke-black dark:stroke-white",
-        className,
-      )}
+      className={cn("flex size-12 items-center gap-2 stroke-black", className)}
     >
       <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path

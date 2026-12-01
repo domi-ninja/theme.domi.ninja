@@ -146,13 +146,20 @@ export const accentSeedAtom = atom<Hsl | null>(null);
 
 export const generateUnlinkedAtom = atom(false);
 
+export const generatedThemeAuditAtom = atom<{
+  source: "randomize" | "generate";
+  attempts: number;
+} | null>(null);
+
 export function useEditThemeColor() {
   const mode = useResolvedTheme();
   const setConfig = useSetAtom(themeConfigAtom);
   const setSecondary = useSetAtom(secondarySeedAtom);
   const setAccent = useSetAtom(accentSeedAtom);
+  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
   return (key: keyof ThemeConfig["light"], value: Hsl) => {
     if (!mode) return;
+    setGeneratedAudit(null);
     if (key === "secondary") setSecondary(value);
     if (key === "accent") setAccent(value);
     setConfig((current) => editColor(current, mode, key, value));
@@ -165,10 +172,13 @@ export function useGenerateTheme() {
   const accent = useAtomValue(accentSeedAtom);
   const unlinkAll = useAtomValue(generateUnlinkedAtom);
   const setTheme = useSetThemeConfig();
+  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
   return () => {
-    if (mode)
+    if (mode) {
+      setGeneratedAudit({ source: "generate", attempts: 0 });
       setTheme((current) =>
         generateStudioTheme(current, mode, !!secondary, !!accent, unlinkAll),
       );
+    }
   };
 }

@@ -101,9 +101,7 @@ test("generated destructive fills and labels respect saturation, lightness and c
       }
       const label = destructiveLabel(theme);
       const labelColor =
-        label === "foreground"
-          ? theme.destructiveForeground
-          : cssToHsl(label);
+        label === "foreground" ? theme.destructiveForeground : cssToHsl(label);
       assert.ok(labelColor);
       assert.ok(contrastLc(labelColor, theme.destructive) >= APCA_TEXT_MIN);
     }
@@ -217,7 +215,7 @@ test("automatic light accents stay bright across every harmony and keep readable
   }
 });
 
-test("dark surfaces span black through charcoal, including neutral and lightly tinted grays", (t) => {
+test("dark surfaces span black through lighter slate grays, including neutral and lightly tinted grays", (t) => {
   const random = t.mock.method(Math, "random");
   const rgb = converter("rgb");
   const shades = new Set();
@@ -231,14 +229,14 @@ test("dark surfaces span black through charcoal, including neutral and lightly t
     ]) {
       const { r, g, b } = rgb(css(surface));
       const channels = [r, g, b].map((n) => Math.round(n * 255));
-      assert.ok(Math.max(...channels) <= 43);
-      assert.ok(Math.max(...channels) - Math.min(...channels) <= 5);
+      assert.ok(Math.max(...channels) <= 123);
+      assert.ok(Math.max(...channels) - Math.min(...channels) <= 16);
       assert.ok(contrastLc(ink, surface) >= APCA_TEXT_MIN);
     }
     const { r, g, b } = rgb(css(dark.background));
     if (r === g && g === b) shades.add(Math.round(g * 255));
-    if (roll > 0.99) assert.ok(Math.min(r, g, b) * 255 >= 37);
+    if (roll > 0.99) assert.ok(Math.min(r, g, b) * 255 >= 105);
   }
   assert.ok(shades.has(0));
-  assert.ok([...shades].some((shade) => shade >= 16));
+  assert.ok([...shades].some((shade) => shade >= 50));
 });

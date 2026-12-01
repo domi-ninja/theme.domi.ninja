@@ -7,12 +7,16 @@ import { Star } from "@/client/components/star";
 import { hslToCssValue } from "@/client/lib/hsl-to-variable-value";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { useSelectedThemeId } from "@/client/lib/use-selected-theme";
-import { useSetThemeConfig } from "@/client/lib/use-theme-config";
+import {
+  generatedThemeAuditAtom,
+  useSetThemeConfig,
+} from "@/client/lib/use-theme-config";
 import { type DatabaseTheme } from "@/server/db/schema";
 import { type ThemeConfig } from "@/shared/theme-config";
 import { type StudioTheme } from "@/shared/theme-links";
 import { api } from "@/trpc/react";
 
+import { useSetAtom } from "jotai";
 import { isDefined } from "remeda";
 
 export const ThemeLink = ({ theme }: { theme: DatabaseTheme }) => {
@@ -82,6 +86,7 @@ export const ThemeButton = ({
   children?: ReactNode;
 }) => {
   const setThemeConfig = useSetThemeConfig();
+  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -91,6 +96,7 @@ export const ThemeButton = ({
       title={name}
       onClick={() => {
         onClick?.();
+        setGeneratedAudit(null);
         setThemeConfig(config);
 
         if (pathname !== "/") {

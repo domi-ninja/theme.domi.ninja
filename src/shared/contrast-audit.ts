@@ -167,12 +167,12 @@ function bestFillContrast(fill: Hsl) {
   );
 }
 
-export function repairFill(fill: Hsl) {
-  // Move generated fills out of the range where both polarities fail, with
-  // one Lc of headroom for CSS color quantization.
+export function repairFill(fill: Hsl, minLc = APCA_ENHANCED_MIN + 1) {
+  // Move generated fills out of the mid-tone range where neither polarity
+  // reaches strong contrast, leaving 1 Lc of headroom for CSS quantization.
   return searchLightness(
     fill,
-    (color) => Math.min(1, bestFillContrast(color) / (APCA_TEXT_MIN + 1)),
+    (color) => Math.min(1, bestFillContrast(color) / minLc),
     0,
   );
 }

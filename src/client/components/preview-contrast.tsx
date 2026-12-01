@@ -8,13 +8,17 @@ import {
   type RenderedIssue,
 } from "@/client/lib/rendered-contrast";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
-import { themeConfigAtom } from "@/client/lib/use-theme-config";
+import {
+  generatedThemeAuditAtom,
+  themeConfigAtom,
+} from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
 import { assess, paletteTargets, type Target } from "@/shared/contrast-audit";
 import type { ThemeConfig } from "@/shared/theme-config";
 import {
   colorLinks,
   repairThemeContrast,
+  rerollAffectedColors,
   type ContrastDiagnostic,
   type StudioTheme,
 } from "@/shared/theme-links";
@@ -24,9 +28,10 @@ import {
   ContrastWarningsDialog,
   type ContrastReport,
 } from "./contrast-warnings-dialog";
-import { useAtomValue, useStore } from "jotai";
+import { useAtom, useAtomValue, useStore } from "jotai";
 import type { ExtractAtomValue } from "jotai";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 
 type Mode = keyof ThemeConfig;
 export type MirrorRequest = {
@@ -147,6 +152,8 @@ function FloatingWarning({
 export function PreviewContrast({ children }: { children: ReactNode }) {
   const controlsHost = useAtomValue(contrastControlsHostAtom);
   const config = useAtomValue(themeConfigAtom);
+  const [generatedAudit, setGeneratedAudit] = useAtom(generatedThemeAuditAtom);
+  const [rerolling, setRerolling] = useState(false);
   const store = useStore();
   const preview = useAtomValue(previewAtom);
   const mode = useResolvedTheme() ?? "light";
@@ -243,11 +250,88 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
     stalled: ContrastReport["stalled"];
   }>();
   useEffect(
+    function rerollGeneratedLowContrast() {
+      if (
+        !generatedAudit ||
+        audits.some((audit) => audit.status === "checking")
+      )
+        return;
+      const failing = audits.flatMap(({ mode: auditMode, failed, issues }) => [
+        ...failed.map((item) => ({
+          mode: auditMode,
+          ink: item.target.ink,
+          surface: item.target.surfaceToken ?? item.target.sample ?? "surface",
+          lc: Number(item.lc.toFixed(1)),
+          minLc: item.target.minLc,
+        })),
+        ...issues
+          .filter((issue) => !issue.target)
+          .map((issue) => ({
+            mode: auditMode,
+            node: issue.node,
+            label: issue.label,
+            contrast: issue.contrast,
+          })),
+      ]);
+      if (!failing.length) {
+        setRerolling(false);
+        setGeneratedAudit(null);
+        return;
+      }
+      if (generatedAudit.attempts >= 5) {
+        setRerolling(false);
+        setGeneratedAudit(null);
+        console.warn(
+          "Generated theme still had low contrast after reroll attempts",
+          { source: generatedAudit.source, failing },
+        );
+        return;
+      }
+      const next = rerollAffectedColors(config, audits);
+      console.warn(
+        "Generated theme had low contrast; rerolling affected colors",
+        {
+          source: generatedAudit.source,
+          attempt: generatedAudit.attempts + 1,
+          failing,
+          affected: next.rerolled,
+        },
+      );
+      if (next.theme === config) {
+        setRerolling(false);
+        setGeneratedAudit(null);
+        return;
+      }
+      setRerolling(true);
+      toast.warning("Low contrast detected — rerolling affected colors…", {
+        id: "contrast-reroll",
+      });
+      const timer = window.setTimeout(() => {
+        if (store.get(themeConfigAtom) !== config) return;
+        setRerolling(false);
+        setGeneratedAudit({
+          source: generatedAudit.source,
+          attempts: generatedAudit.attempts + 1,
+        });
+        store.set(themeConfigAtom, next.theme);
+      }, 900);
+      return () => {
+        window.clearTimeout(timer);
+        setRerolling(false);
+      };
+    },
+    [audits, config, generatedAudit, setGeneratedAudit, store],
+  );
+  useEffect(
     function queueLatestRepairs() {
       // DOM audits can finish more often than the repair interval.
       let attempted = false;
       pending.current = () => {
-        if (attempted || audits.some((audit) => audit.status === "checking"))
+        if (
+          attempted ||
+          generatedAudit ||
+          audits.some((audit) => audit.status === "checking")
+        )
           return;
         if (store.get(themeConfigAtom) !== config) return;
         attempted = true;
@@ -296,7 +380,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         }
       };
     },
-    [audits, config, mode, preview, store],
+    [audits, config, generatedAudit, mode, preview, store],
   );
   useEffect(function runRepairsOncePerSecond() {
     const interval = window.setInterval(() => pending.current?.(), 1000);
@@ -355,6 +439,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         createPortal(
           <ContrastWarningsDialog
             diagnostic={dump}
+            rerolling={rerolling}
             groups={audits.map((a) => ({
               mode: a.mode,
               status: a.status,

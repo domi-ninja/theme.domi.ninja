@@ -22,7 +22,7 @@ export function ThemeToolbar() {
   return (
     <section
       aria-label="Theme controls"
-      className="z-40 mx-2 my-2 grid max-h-[50dvh] min-w-0 gap-2 overflow-y-auto rounded-lg border bg-background p-2 shadow-sm scrollbar-thin lg:col-start-2 lg:row-start-1 lg:mx-6"
+      className="z-40 grid max-h-[50dvh] min-w-0 gap-2 overflow-y-auto border-b bg-background p-3 scrollbar-thin lg:col-start-2 lg:row-start-1 lg:px-4"
     >
       <div className="flex flex-wrap items-center gap-1">
         <GoBack />

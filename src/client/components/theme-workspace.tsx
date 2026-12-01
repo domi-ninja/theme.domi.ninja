@@ -69,7 +69,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
         <TabsContent
           forceMount
           value="editor"
-          className="mt-0 min-w-0 overflow-y-auto px-2 pb-3 data-[state=inactive]:hidden lg:col-start-2 lg:px-6"
+          className="mt-0 min-w-0 overflow-y-auto px-2 py-3 data-[state=inactive]:hidden lg:col-start-2 lg:px-6"
         >
           <ThemeEditor />
         </TabsContent>

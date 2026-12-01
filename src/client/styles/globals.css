@@ -3,62 +3,45 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --button-ink: white;
-    --link-ink: hsl(var(--foreground));
-    --background: 277 45% 99%;
-    --foreground: 277 51% 3%;
-    --card: 277 45% 99%;
-    --card-foreground: 277 51% 3%;
-    --popover: 277 45% 99%;
-    --popover-foreground: 277 51% 3%;
-    --primary: 277 61% 57%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 277 1% 84%;
-    --secondary-foreground: 277 1% 24%;
-    --accent: 277 7% 77%;
-    --accent-foreground: 277 7% 17%;
-    --destructive: 19 87% 31%;
-    --destructive-foreground: 19 87% 91%;
-    --muted: 277 8% 91%;
-    --muted-foreground: 277 3% 36%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 277 61% 57%;
-    --radius: 0.5rem;
-    --chart-1: 253 91% 58%;
-    --chart-2: 253 13% 74%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
-
+  :root,
   .dark {
-    --link-ink: hsl(var(--primary));
-    --background: 277 49% 1%;
-    --foreground: 277 26% 99%;
-    --card: 277 49% 1%;
-    --card-foreground: 277 26% 99%;
-    --popover: 277 49% 1%;
-    --popover-foreground: 277 26% 99%;
-    --primary: 277 61% 57%;
+    --button-ink: #ffffff;
+    --link-ink: #000000;
+    --background: 0 0% 75%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 75%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 78%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 0 0% 0%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 277 14% 15%;
-    --secondary-foreground: 277 14% 75%;
-    --accent: 277 22% 20%;
-    --accent-foreground: 277 22% 80%;
-    --destructive: 19 87% 57%;
-    --destructive-foreground: 0 0% 0%;
-    --muted: 277 8% 9%;
-    --muted-foreground: 277 3% 64%;
-    --border: 215 27.9% 16.9%;
-    --input: 215 27.9% 16.9%;
-    --ring: 277 61% 57%;
-    --chart-1: 253 91% 58%;
-    --chart-2: 253 13% 74%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --secondary: 0 0% 75%;
+    --secondary-foreground: 0 0% 0%;
+    --accent: 0 0% 68%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 0% 0%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-border: 0 0% 20%;
+    --muted: 0 0% 69%;
+    --muted-foreground: 0 0% 10%;
+    --border: 0 0% 35%;
+    --input: 0 0% 20%;
+    --ring: 0 0% 0%;
+    --radius: 0.25rem;
+    --warning: 0 0% 75%;
+    --warning-foreground: 0 0% 0%;
+    --warning-border: 0 0% 20%;
+    --info: 0 0% 75%;
+    --info-foreground: 0 0% 0%;
+    --info-border: 0 0% 20%;
+    --success: 0 0% 75%;
+    --success-foreground: 0 0% 0%;
+    --success-border: 0 0% 20%;
+    --chart-1: 0 0% 15%;
+    --chart-2: 0 0% 30%;
+    --chart-3: 0 0% 45%;
+    --chart-4: 0 0% 60%;
+    --chart-5: 0 0% 75%;
   }
 }
 
@@ -78,43 +61,6 @@
     html {
       scrollbar-gutter: stable;
     }
-  }
-
-  /* Copied from sonner */
-  :root {
-    --destructive: 0 100% 97%;
-    --destructive-foreground: 360 100% 45%;
-    --destructive-border: 359 100% 94%;
-
-    --warning: 46 98% 87%;
-    --warning-foreground: 30 88% 16%;
-    --warning-border: 49 91% 91%;
-
-    --info: 209 96% 92%;
-    --info-foreground: 216 78% 21%;
-    --info-border: 221 91% 91%;
-
-    --success: 144 65% 91%;
-    --success-foreground: 154 80% 15%;
-    --success-border: 145 92% 91%;
-  }
-
-  .dark {
-    --destructive: 358 76% 10%;
-    --destructive-foreground: 358 100% 81%;
-    --destructive-border: 357 89% 16%;
-
-    --warning: 32 75% 14%;
-    --warning-foreground: 46 98% 83%;
-    --warning-border: 60 100% 12%;
-
-    --info: 218 58% 17%;
-    --info-foreground: 207 90% 85%;
-    --info-border: 223 100% 12%;
-
-    --success: 154 57% 13%;
-    --success-foreground: 144 72% 83%;
-    --success-border: 147 100% 12%;
   }
 }
 
@@ -153,19 +99,17 @@
   appearance: none;
   width: 10px;
   height: 22px;
-  background: hsl(var(--background));
-  border: 2px solid hsl(var(--foreground));
+  background: #ffffff;
+  border: 2px solid #000000;
   border-radius: 3px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .okhcl-range::-moz-range-thumb {
   width: 10px;
   height: 20px;
-  background: hsl(var(--background));
-  border: 2px solid hsl(var(--foreground));
+  background: #ffffff;
+  border: 2px solid #000000;
   border-radius: 3px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 [data-contrast-warning="true"] {

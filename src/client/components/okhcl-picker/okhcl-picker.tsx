@@ -108,8 +108,8 @@ export function OkhclThemePicker() {
               className={cn(
                 "flex min-w-0 items-center rounded-lg border px-2 py-1",
                 name === selectedSlot
-                  ? "border-foreground bg-accent/50"
-                  : "bg-card",
+                  ? "border-foreground bg-accent"
+                  : "border-border bg-transparent",
               )}
             >
               <button

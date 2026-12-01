@@ -8,11 +8,8 @@ export const MenuButton = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <Button
         ref={ref}
-        variant="ghost"
-        className={cn(
-          "h-11 min-w-11 border bg-accent px-2 lg:h-9 lg:min-w-9",
-          className,
-        )}
+        variant="outline"
+        className={cn("h-11 min-w-11 px-2 lg:h-9 lg:min-w-9", className)}
         {...props}
       />
     );

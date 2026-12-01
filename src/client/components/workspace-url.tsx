@@ -3,7 +3,11 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-import { workspaceAtom, workspaceSchema } from "@/client/lib/workspace-state";
+import { defaultPreview, workspaceAtom } from "@/client/lib/workspace-state";
+import {
+  decodeWorkspacePayload,
+  encodeWorkspacePayload,
+} from "@/shared/workspace-codec";
 
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from "fflate";
 import { useStore } from "jotai";
@@ -23,10 +27,10 @@ function readWorkspace(hash: string) {
     );
     const size = new DataView(bytes.buffer).getUint32(bytes.length - 4, true);
     if (size > 2_000_000) return;
-    const decoded = workspaceSchema.safeParse(
+    return decodeWorkspacePayload(
       JSON.parse(strFromU8(gunzipSync(bytes, { out: new Uint8Array(size) }))),
+      defaultPreview,
     );
-    if (decoded.success) return decoded.data;
   } catch {
     /* Leave the editor usable when a shared link is incomplete. */
   }
@@ -54,17 +58,21 @@ export function WorkspaceUrl() {
         clearTimeout(timer);
         timer = undefined;
         if (restoring || location.pathname !== path) return;
-        const appearance =
-          selectedAppearance.current ??
+        const appearance = (selectedAppearance.current ??
           (document.documentElement.classList.contains("dark")
             ? "dark"
-            : "light");
-        const json = JSON.stringify({
-          ...store.get(workspaceAtom),
-          appearance,
-        });
+            : "light")) as "system" | "light" | "dark";
+        const json = JSON.stringify(
+          encodeWorkspacePayload(
+            {
+              ...store.get(workspaceAtom),
+              appearance,
+            },
+            defaultPreview,
+          ),
+        );
         if (previous === json) return;
-        const bytes = gzipSync(strToU8(json), { level: 3, mtime: 0 });
+        const bytes = gzipSync(strToU8(json), { level: 9, mtime: 0 });
         const encoded = btoa(
           Array.from(bytes, (c) => String.fromCharCode(c)).join(""),
         )

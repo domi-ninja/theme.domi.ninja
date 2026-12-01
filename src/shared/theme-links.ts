@@ -1,5 +1,7 @@
 import {
+  APCA_ENHANCED_MIN,
   assess,
+  contrastLc,
   paletteTargets,
   repairFill,
   repairInk,
@@ -8,9 +10,11 @@ import {
 } from "./contrast-audit";
 import {
   alignDestructiveWithPrimary,
+  createContrastHsl,
   createThemeConfig,
   matchDestructiveHues,
   matchGeneratedHue,
+  primaryForeground,
   updateThemeSeed,
 } from "./create-theme-config";
 import { appearanceSchema, randomThemeAppearance } from "./theme-appearance";
@@ -229,21 +233,32 @@ function finishGeneration(
       );
     }
   }
-  for (const [fill, pinned] of [
-    ["primary", primaryPinned],
-    ["secondary", secondaryPinned],
-    ["accent", accentPinned],
+  for (const [fill, fg, pinned] of [
+    ["primary", "primaryForeground", primaryPinned],
+    ["secondary", "secondaryForeground", secondaryPinned],
+    ["accent", "accentForeground", accentPinned],
   ] as const) {
     if (pinned) continue;
     for (const palette of [generated[mode], generated[other]]) {
       const before = palette[fill];
       const after = repairFill(before);
-      if (after === before) continue;
-      palette[fill] = after;
-      if (fill === "primary") {
-        if (sameColor(palette.ring, before)) palette.ring = after;
-        palette.destructive = alignDestructiveWithPrimary(palette).destructive;
+      if (after !== before) {
+        palette[fill] = after;
+        if (fill === "primary") {
+          if (sameColor(palette.ring, before)) palette.ring = after;
+          palette.destructive =
+            alignDestructiveWithPrimary(palette).destructive;
+        }
       }
+      if (contrastLc(palette[fg], palette[fill]) < APCA_ENHANCED_MIN) {
+        palette[fg] =
+          fill === "primary"
+            ? primaryForeground(palette[fill])
+            : createContrastHsl(palette[fill]);
+      }
+    }
+    if (linkedColors.includes(fg)) {
+      generated[other][fg] = generated[mode][fg];
     }
   }
   const result = { ...generated, linkedColors, linkPreferences: preferences };
@@ -399,4 +414,102 @@ export function repairThemeContrast(
   }
 
   return { theme: next, diagnostics };
+}
+
+const inkToSurface: Record<Ink, keyof Theme> = {
+  foreground: "background",
+  cardForeground: "card",
+  popoverForeground: "popover",
+  primaryForeground: "primary",
+  secondaryForeground: "secondary",
+  accentForeground: "accent",
+  destructiveForeground: "background",
+  successForeground: "success",
+  warningForeground: "warning",
+  infoForeground: "info",
+  mutedForeground: "muted",
+};
+
+const fillKeys = new Set<keyof Theme>(["primary", "secondary", "accent"]);
+
+// Reroll only the color tokens responsible for remaining contrast failures,
+// repairing fills out of the mid-tone dead zone and updating paired inks.
+export function rerollAffectedColors(
+  theme: StudioTheme,
+  audits: readonly ModeTargets[],
+  random = Math.random,
+) {
+  const failing = audits.flatMap(({ mode, targets }) =>
+    targets
+      .filter((target) => !assess(theme[mode][target.ink], target).passes)
+      .map((target) => ({ mode, target })),
+  );
+  if (!failing.length) return { theme, rerolled: [] as string[] };
+
+  const repaired = repairThemeContrast(theme, audits);
+  const stillFailing = audits.flatMap(({ mode, targets }) =>
+    targets
+      .filter(
+        (target) => !assess(repaired.theme[mode][target.ink], target).passes,
+      )
+      .map((target) => ({ mode, target })),
+  );
+  if (!stillFailing.length && repaired.theme !== theme) {
+    const changed = new Set<string>();
+    for (const { mode, target } of failing) {
+      if (!sameColor(theme[mode][target.ink], repaired.theme[mode][target.ink]))
+        changed.add(`${mode}.${target.ink}`);
+    }
+    return { theme: repaired.theme, rerolled: [...changed] };
+  }
+
+  let next: StudioTheme = {
+    ...repaired.theme,
+    light: { ...repaired.theme.light },
+    dark: { ...repaired.theme.dark },
+  };
+  const links = new Set(colorLinks(next));
+  const fresh = createThemeConfig(undefined, undefined, undefined, random);
+  const rerolled = new Set<string>();
+
+  for (const { mode, target } of stillFailing) {
+    const surfaceKey = target.surfaceToken ?? inkToSurface[target.ink];
+    const other = otherMode(mode);
+    let replacement = fresh[mode][surfaceKey];
+    if (fillKeys.has(surfaceKey)) {
+      replacement = repairFill(replacement);
+    }
+    next[mode] = { ...next[mode], [surfaceKey]: replacement };
+    rerolled.add(`${mode}.${surfaceKey}`);
+    if (surfaceKey === "primary") {
+      next[mode].primaryForeground = primaryForeground(replacement);
+      next[mode].ring = replacement;
+      next[mode] = alignDestructiveWithPrimary(next[mode]);
+      rerolled.add(`${mode}.primaryForeground`);
+    } else if (surfaceKey === "secondary" || surfaceKey === "accent") {
+      const fgKey = `${surfaceKey}Foreground` as const;
+      next[mode][fgKey] = createContrastHsl(replacement);
+      rerolled.add(`${mode}.${fgKey}`);
+    } else {
+      next[mode][target.ink] = fresh[mode][target.ink];
+      rerolled.add(`${mode}.${target.ink}`);
+    }
+    if (canLink(surfaceKey) && links.has(surfaceKey)) {
+      next[other] = { ...next[other], [surfaceKey]: replacement };
+      if (surfaceKey === "primary") {
+        next[other].ring = replacement;
+        next[other] = alignDestructiveWithPrimary(next[other]);
+      }
+    }
+  }
+
+  next = { ...next, linkedColors: colorLinks(next) };
+  const final = repairThemeContrast(
+    next,
+    (["light", "dark"] as const).map((mode) => ({
+      mode,
+      targets: paletteTargets(next[mode]),
+    })),
+  ).theme;
+  return { theme: final, rerolled: [...rerolled] };
 }
