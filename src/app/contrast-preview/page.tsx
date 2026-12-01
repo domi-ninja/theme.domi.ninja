@@ -13,6 +13,7 @@ import {
   buttonTextColors,
   destructiveLabel,
 } from "@/shared/create-theme-config";
+import { defaultAppearance } from "@/shared/theme-appearance";
 
 import { useStore } from "jotai";
 
@@ -59,7 +60,7 @@ export default function ContrastPreview() {
     );
   }, [request, report]);
   if (!request) return null;
-  const { appearance } = request.preview;
+  const { appearance = defaultAppearance } = request.config;
   const colors = buttonTextColors(request.config[request.mode]);
   return (
     <div

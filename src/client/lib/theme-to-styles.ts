@@ -3,12 +3,10 @@ import { backfillCharts } from "@/shared/create-theme-config";
 import {
   chartKeys,
   feedbackVariables,
-  type Hsl,
   type Theme,
 } from "@/shared/theme-config";
 
-import { clampRgb, converter, parse } from "culori";
-import { fromPairs, invert, keys } from "remeda";
+import { fromPairs, keys } from "remeda";
 
 const variables: Record<
   Exclude<keyof Theme, keyof typeof feedbackVariables>,
@@ -53,89 +51,6 @@ export const themeToStyles = (theme: Theme) => {
   });
 
   return fromPairs.strict(ordered);
-};
-
-const toHsl = converter("hsl");
-function readThemeColor(value: string): Hsl | undefined {
-  if (value.startsWith("oklch(")) {
-    const parsed = parse(value);
-    if (!parsed) return;
-    const color = toHsl(clampRgb(parsed));
-    return { h: color.h ?? 0, s: color.s * 100, l: color.l * 100 };
-  }
-  const parts = value.replaceAll("%", "").split(/\s+/).map(Number);
-  const [h, s, l] = parts;
-  if (
-    h !== undefined &&
-    s !== undefined &&
-    l !== undefined &&
-    parts.length === 3 &&
-    parts.every(Number.isFinite)
-  )
-    return { h, s, l };
-}
-
-export const cssToTheme = (styles: string) => {
-  const lines = styles.split("\n");
-
-  const invertedVariables = invert({ ...variables, ...feedbackVariables });
-
-  const lightThemeEntries: Array<[keyof Theme, Hsl]> = [];
-  const darkThemeEntries: Array<[keyof Theme, Hsl]> = [];
-
-  let errors = 0;
-
-  let isDark = false;
-
-  for (const line of lines) {
-    if (line.includes(".dark")) {
-      isDark = true;
-    }
-
-    if (line.includes("}")) {
-      isDark = false;
-    }
-
-    const trimmed = line.trim();
-
-    if (trimmed.startsWith("--")) {
-      const [variable, value] = trimmed.split(":");
-
-      if (!variable) {
-        errors++;
-        continue;
-      }
-
-      const themeKey = invertedVariables[variable.replace("--", "")];
-
-      if (!themeKey) continue;
-
-      if (!value) {
-        errors++;
-        continue;
-      }
-
-      const raw = value.trim().replace(/;$/, "");
-      const color = readThemeColor(raw);
-      if (!color) {
-        errors++;
-        continue;
-      }
-
-      if (isDark) {
-        darkThemeEntries.push([themeKey, color]);
-        continue;
-      }
-
-      lightThemeEntries.push([themeKey, color]);
-    }
-  }
-
-  return {
-    light: fromPairs.strict(lightThemeEntries),
-    dark: fromPairs.strict(darkThemeEntries),
-    errors,
-  };
 };
 
 export function feedbackAttributes(theme: Theme) {

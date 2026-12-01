@@ -9,7 +9,10 @@ export const MenuButton = forwardRef<HTMLButtonElement, ButtonProps>(
       <Button
         ref={ref}
         variant="ghost"
-        className={cn("h-full border bg-accent", className)}
+        className={cn(
+          "h-11 min-w-11 border bg-accent px-2 lg:h-9 lg:min-w-9",
+          className,
+        )}
         {...props}
       />
     );

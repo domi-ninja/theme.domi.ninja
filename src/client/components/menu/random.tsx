@@ -43,7 +43,7 @@ export const Random = () => {
             setSelectedThemeId(undefined);
             if (path !== "/") router.push("/", { scroll: false });
           }}
-          className="flex h-8 items-center gap-2 px-6 py-1.5 text-xs"
+          className="gap-1"
         >
           <Icons.Dices className="size-4" />
           Randomize

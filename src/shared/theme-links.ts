@@ -11,6 +11,7 @@ import {
   matchGeneratedHue,
   updateThemeSeed,
 } from "./create-theme-config";
+import { appearanceSchema, randomThemeAppearance } from "./theme-appearance";
 import {
   chartKeys,
   ThemeConfigSchema,
@@ -32,6 +33,7 @@ const eligible = z.enum([
 ]);
 export type LinkableColor = z.infer<typeof eligible>;
 export const studioThemeSchema = ThemeConfigSchema.extend({
+  appearance: appearanceSchema.optional(),
   linkedColors: z.array(eligible).optional(),
   linkPreferences: z.record(eligible, z.boolean()).optional(),
 });
@@ -119,14 +121,17 @@ export function generateStudioTheme(
   ) {
     generated[other] = generate(current[other])[other];
   }
-  return finishGeneration(
-    generated,
-    mode,
-    current.linkPreferences,
-    secondaryPinned,
-    accentPinned,
-    unlinkAll,
-  );
+  return {
+    ...finishGeneration(
+      generated,
+      mode,
+      current.linkPreferences,
+      secondaryPinned,
+      accentPinned,
+      unlinkAll,
+    ),
+    appearance: current.appearance,
+  };
 }
 
 export function randomStudioTheme(
@@ -134,14 +139,17 @@ export function randomStudioTheme(
   unlinkAll: boolean,
   preferences: StudioTheme["linkPreferences"],
 ) {
-  return finishGeneration(
-    createThemeConfig(),
-    mode,
-    preferences,
-    false,
-    false,
-    unlinkAll,
-  );
+  return {
+    ...finishGeneration(
+      createThemeConfig(),
+      mode,
+      preferences,
+      false,
+      false,
+      unlinkAll,
+    ),
+    appearance: randomThemeAppearance(),
+  };
 }
 
 function finishGeneration(

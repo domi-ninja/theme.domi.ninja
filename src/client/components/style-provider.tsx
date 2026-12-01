@@ -8,22 +8,22 @@ import {
   feedbackAttributes,
   themeToStyles,
 } from "@/client/lib/theme-to-styles";
-import { useActiveTheme } from "@/client/lib/use-theme-config";
-import { previewAtom } from "@/client/lib/workspace-state";
+import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
+import { useThemeConfig } from "@/client/lib/use-theme-config";
 import {
   buttonTextColors,
   destructiveLabel,
 } from "@/shared/create-theme-config";
+import { defaultAppearance } from "@/shared/theme-appearance";
 
 import * as Portal from "@radix-ui/react-portal";
-import { useAtomValue } from "jotai";
 import { range } from "remeda";
 
 export const StyleProvider = ({ children }: { children: ReactNode }) => {
-  const { appearance } = useAtomValue(previewAtom);
-  const activeTheme = useActiveTheme();
+  const { appearance = defaultAppearance, ...config } = useThemeConfig();
+  const mode = useResolvedTheme();
 
-  if (!activeTheme)
+  if (!mode)
     return (
       <div className="container grid gap-12 py-24 lg:grid-cols-3 lg:py-40">
         {range(0, 9).map((i) => (
@@ -32,6 +32,7 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
       </div>
     );
 
+  const activeTheme = config[mode];
   const style = themeToStyles(activeTheme);
 
   const ink = buttonTextColors(activeTheme);

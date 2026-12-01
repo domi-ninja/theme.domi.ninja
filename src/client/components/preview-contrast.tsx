@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   findPreviewElement,
@@ -19,7 +12,7 @@ import { themeConfigAtom } from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
 import { assess, paletteTargets } from "@/shared/contrast-audit";
 import type { ThemeConfig } from "@/shared/theme-config";
-import { repairThemeContrast } from "@/shared/theme-links";
+import { repairThemeContrast, type StudioTheme } from "@/shared/theme-links";
 
 import {
   contrastControlsHostAtom,
@@ -34,7 +27,7 @@ export type MirrorRequest = {
   type: "audit-theme";
   id: string;
   mode: Mode;
-  config: ThemeConfig;
+  config: StudioTheme;
   preview: ExtractAtomValue<typeof previewAtom>;
 };
 type MirrorResult = {
@@ -47,16 +40,17 @@ type MirrorResult = {
 function useModeAudit(
   mode: Mode,
   palette: ThemeConfig[Mode],
+  appearance: StudioTheme["appearance"],
   preview: MirrorRequest["preview"],
   host: HTMLElement | null,
 ) {
   const snapshot = useMemo(
     () => ({
-      config: { light: palette, dark: palette },
+      config: { light: palette, dark: palette, appearance },
       preview,
-      id: JSON.stringify([palette, preview]),
+      id: JSON.stringify([palette, appearance, preview]),
     }),
-    [palette, preview],
+    [palette, appearance, preview],
   );
   const frame = useRef<HTMLIFrameElement>(null);
   const [result, setResult] = useState<MirrorResult>();
@@ -152,35 +146,32 @@ function FloatingWarning({
   );
 }
 
-const narrowLayout = () => !matchMedia("(min-width: 1024px)").matches;
-function subscribeLayout(listener: () => void) {
-  const media = matchMedia("(min-width: 1024px)");
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
-
 export function PreviewContrast({ children }: { children: ReactNode }) {
   const controlsHost = useAtomValue(contrastControlsHostAtom);
   const config = useAtomValue(themeConfigAtom),
     setConfig = useSetAtom(themeConfigAtom);
   const preview = useAtomValue(previewAtom);
   const mode = useResolvedTheme() ?? "light";
-  const light = useModeAudit("light", config.light, preview, controlsHost);
-  const dark = useModeAudit("dark", config.dark, preview, controlsHost);
+  const light = useModeAudit(
+    "light",
+    config.light,
+    config.appearance,
+    preview,
+    controlsHost,
+  );
+  const dark = useModeAudit(
+    "dark",
+    config.dark,
+    config.appearance,
+    preview,
+    controlsHost,
+  );
   const activePalette = config[mode];
   const liveRevision = useMemo(
-    () => ({ activePalette, preview, mode }),
-    [activePalette, preview, mode],
+    () => ({ activePalette, appearance: config.appearance, preview, mode }),
+    [activePalette, config.appearance, preview, mode],
   );
   const { ref, report } = useRenderedContrast(liveRevision);
-  const [mobileHost, setMobileHost] = useState<HTMLDivElement | null>(null);
-  const narrow = useSyncExternalStore(
-    subscribeLayout,
-    narrowLayout,
-    () => false,
-  );
-  const warningHost =
-    narrow && preview.mobile === "preview" ? mobileHost : controlsHost;
   const audits = useMemo(
     () =>
       (["light", "dark"] as const).map((m) => {
@@ -279,7 +270,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
           )),
           controlsHost.ownerDocument.body,
         )}
-      {warningHost &&
+      {controlsHost &&
         createPortal(
           <ContrastWarningsDialog
             groups={audits.map((a) => ({
@@ -291,9 +282,8 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
               issues: a.issues,
             }))}
           />,
-          warningHost,
+          controlsHost,
         )}
-      <div ref={setMobileHost} className="mb-3 empty:hidden lg:hidden" />
       <div ref={ref}>{children}</div>
       {callouts.map(({ node, element, text }) => (
         <FloatingWarning key={node} source={element} text={text} />

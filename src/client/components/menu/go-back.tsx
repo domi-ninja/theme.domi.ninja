@@ -28,7 +28,7 @@ export const GoBack = () => {
             return;
           }
         }}
-        className="flex h-8 items-center gap-2 px-6 py-1.5 text-xs"
+        className="gap-1"
         scroll={false}
       >
         <Icons.Previous className="size-4" />

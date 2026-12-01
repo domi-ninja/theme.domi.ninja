@@ -1,66 +1,59 @@
 "use client";
 
-import { Fragment, useEffect, useRef } from "react";
+import { useState } from "react";
 
 import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
-import { ThemeButton, ThemeLink } from "@/client/components/theme-link";
-import { Alert } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { ThemeButton } from "@/client/components/theme-link";
 import {
   Drawer,
   DrawerContent,
+  DrawerTitle,
   DrawerTrigger,
 } from "@/client/components/ui/drawer";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/client/components/ui/form";
-import { Input } from "@/client/components/ui/input";
-import { Label } from "@/client/components/ui/label";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/client/components/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@/client/components/ui/radio-group";
-import { Skeleton } from "@/client/components/ui/skeleton";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/client/components/ui/tabs";
+import { exampleThemes } from "@/client/lib/example-themes";
 import { shadcnThemes } from "@/client/lib/shadcn-themes";
+import { selectedThemeAtomId } from "@/client/lib/use-selected-theme";
+import {
+  accentSeedAtom,
+  secondarySeedAtom,
+} from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
-import { api } from "@/trpc/react";
 
-import { useIsMobile, useZodForm } from "@jlns/hooks";
-import { useAtom } from "jotai";
+import { useIsMobile } from "@jlns/hooks";
+import { useAtom, useSetAtom } from "jotai";
 import { RemoveScroll } from "react-remove-scroll";
-import { range } from "remeda";
-import { z } from "zod";
 
 export const Explore = () => {
   const isMobile = useIsMobile();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const trigger = (
+    <MenuButton className="gap-1">
+      <Icons.Globe className="size-4" aria-hidden="true" />
+      <span className="max-lg:sr-only">Explore</span>
+    </MenuButton>
+  );
 
   if (isMobile) {
     return (
-      <Drawer>
-        <DrawerTrigger asChild>
-          <MenuButton>
-            <Icons.Globe className="size-4 lg:mr-2" />
-            <span className="max-lg:sr-only">Explore</span>
-          </MenuButton>
-        </DrawerTrigger>
-
-        <DrawerContent>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerTrigger asChild>{trigger}</DrawerTrigger>
+        <DrawerContent aria-describedby={undefined}>
+          <DrawerTitle className="sr-only">Explore themes</DrawerTitle>
           <RemoveScroll className="max-h-[80svh] overflow-auto p-4 scrollbar-thin">
-            <Content />
+            <ThemePresets close={close} />
           </RemoveScroll>
         </DrawerContent>
       </Drawer>
@@ -68,277 +61,66 @@ export const Explore = () => {
   }
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <MenuButton>
-          <Icons.Globe className="size-4 lg:mr-2" />
-          <span className="max-lg:sr-only">Explore</span>
-        </MenuButton>
-      </PopoverTrigger>
-      <PopoverContent className="max-h-[50vh] w-screen max-w-screen-lg overflow-auto scrollbar-thin">
-        <Content />
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent
+        aria-label="Explore themes"
+        className="max-h-[var(--radix-popover-content-available-height)] w-[min(30rem,calc(100vw-1rem))] overflow-auto scrollbar-thin"
+      >
+        <ThemePresets close={close} />
       </PopoverContent>
     </Popover>
   );
 };
 
-const Content = () => {
-  const [{ explore: tab }, setPreview] = useAtom(previewAtom);
-  const setTab = (value: string) =>
-    setPreview((p) => ({ ...p, explore: value }));
+function ThemePresets({ close }: { close: () => void }) {
+  const [{ explore }, setPreview] = useAtom(previewAtom);
+  const setSelected = useSetAtom(selectedThemeAtomId);
+  const setSecondary = useSetAtom(secondarySeedAtom);
+  const setAccent = useSetAtom(accentSeedAtom);
+
+  function selectPreset() {
+    setSelected(undefined);
+    setSecondary(null);
+    setAccent(null);
+    close();
+  }
 
   return (
-    <div>
-      <div className="flex flex-col gap-1.5 pb-4">
-        <p className="text-lg font-semibold leading-none tracking-tight">
-          Explore
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Find themes from other users that have been shared with the community.
-        </p>
-      </div>
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList defaultValue="community">
-          <TabsTrigger value="community">Community</TabsTrigger>
-          <TabsTrigger value="vscode">VS Code</TabsTrigger>
-          <TabsTrigger value="shadcn">shadcn</TabsTrigger>
-        </TabsList>
-        <TabsContent value="community">
-          <Themes />
-        </TabsContent>
-        <TabsContent value="vscode">
-          <VSCodeThemes />
-        </TabsContent>
-        <TabsContent value="shadcn">
-          <ShadcnDefaultThemes />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-};
-
-const sortOptions = [
-  {
-    label: "Latest",
-    value: "createdAt",
-  },
-  {
-    label: "Stars",
-    value: "stars",
-  },
-] as const;
-
-type SortOption = (typeof sortOptions)[number]["value"];
-
-const Themes = () => {
-  const [{ sort: sortBy }, setPreview] = useAtom(previewAtom);
-  const setSortBy = (value: SortOption) =>
-    setPreview((p) => ({ ...p, sort: value }));
-
-  const { data, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage } =
-    api.theme.allPublic.useInfiniteQuery(
-      {
-        sortBy,
-      },
-      {
-        getNextPageParam: (lastPage) => lastPage.nextCursor,
-      },
-    );
-
-  const themes = data?.pages.flatMap((page) => page.themes) ?? [];
-
-  return (
-    <div>
-      {!isLoading && (
-        <div className="flex items-center gap-2 rounded-lg border border-dotted p-4 py-2">
-          <p className="text-sm font-bold">Sort by:</p>
-          <RadioGroup
-            defaultValue="comfortable"
-            className="flex items-center gap-4"
-            value={sortBy}
-            onValueChange={(val) => {
-              setSortBy(val as SortOption);
-            }}
-          >
-            {sortOptions.map((option) => (
-              <div className="flex items-center space-x-2" key={option.value}>
-                <RadioGroupItem value={option.value} id={option.value} />
-                <Label htmlFor={option.value}>{option.label}</Label>
-              </div>
-            ))}
-          </RadioGroup>
+    <Tabs
+      value={explore === "examples" ? "examples" : "shadcn"}
+      onValueChange={(explore) =>
+        setPreview((preview) => ({ ...preview, explore }))
+      }
+    >
+      <TabsList aria-label="Theme collections">
+        <TabsTrigger value="shadcn">shadcn</TabsTrigger>
+        <TabsTrigger value="examples">Examples</TabsTrigger>
+      </TabsList>
+      <TabsContent value="shadcn">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {shadcnThemes.map(({ name, config }) => (
+            <ThemeButton
+              key={name}
+              name={name}
+              config={config}
+              onClick={selectPreset}
+            />
+          ))}
         </div>
-      )}
-      <div className="flex flex-col gap-4 px-2 py-6">
-        <div className="grid w-full grid-cols-2 gap-6 lg:grid-cols-5">
-          {isLoading ? (
-            <Fragment>
-              {range(0, 5).map((i) => (
-                <Skeleton className="h-28" key={`explore-skeleton-${i}`} />
-              ))}
-            </Fragment>
-          ) : (
-            <Fragment>
-              {themes.map((theme) => (
-                <ThemeLink theme={theme} key={theme.id} />
-              ))}
-            </Fragment>
-          )}
+      </TabsContent>
+      <TabsContent value="examples">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {exampleThemes.map(({ name, config }) => (
+            <ThemeButton
+              key={name}
+              name={name}
+              config={config}
+              onClick={selectPreset}
+            />
+          ))}
         </div>
-        {hasNextPage && (
-          <Button
-            onClick={() => {
-              void fetchNextPage();
-            }}
-            disabled={isFetchingNextPage}
-            isLoading={isFetchingNextPage}
-          >
-            Load more
-          </Button>
-        )}
-      </div>
-    </div>
+      </TabsContent>
+    </Tabs>
   );
-};
-
-const ShadcnDefaultThemes = () => {
-  return (
-    <div>
-      <div className="grid w-full grid-cols-2 gap-6 lg:grid-cols-5">
-        {shadcnThemes.map((theme) => (
-          <ThemeButton
-            config={theme.config}
-            name={theme.name}
-            key={theme.name}
-          />
-        ))}
-      </div>
-    </div>
-  );
-};
-
-const VSCodeThemes = () => {
-  const [{ query: query }, setPreview] = useAtom(previewAtom);
-  const setQuery = (value: string) =>
-    setPreview((p) => ({ ...p, query: value }));
-  const { data, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage } =
-    api.theme.allPublicVscodeThemes.useInfiniteQuery(
-      {
-        query,
-      },
-      {
-        getNextPageParam: (lastPage) => lastPage.nextCursor,
-      },
-    );
-
-  const themes = data?.pages.flatMap((page) => page.themes) ?? [];
-
-  const form = useZodForm({
-    schema: z.object({
-      query: z.string(),
-    }),
-    defaultValues: {
-      query,
-    },
-  });
-
-  const lastQuery = useRef(query);
-  useEffect(
-    function restoreQuery() {
-      if (form.getValues("query") === lastQuery.current) form.reset({ query });
-      lastQuery.current = query;
-    },
-    [query, form],
-  );
-
-  return (
-    <div>
-      <Form {...form}>
-        <form
-          className="flex gap-2"
-          onSubmit={form.handleSubmit(({ query }) => {
-            setQuery(query);
-          })}
-        >
-          <FormField
-            control={form.control}
-            name="query"
-            render={({ field }) => (
-              <FormItem className="max-w-60 flex-1">
-                <FormControl>
-                  <Input
-                    placeholder="Search for a theme..."
-                    {...field}
-                    className="h-10"
-                  />
-                </FormControl>
-                <FormDescription></FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <Button type="submit">
-            <Icons.Search className="size-4" />
-          </Button>
-        </form>
-      </Form>
-
-      {themes.length === 0 && !isLoading && (
-        <div className="pt-6">
-          <Alert
-            size="sm"
-            variant="warning"
-            className="flex items-center gap-x-6 gap-y-4 max-sm:flex-col max-sm:text-center"
-          >
-            No themes found. Try searching for something else.
-            <Button
-              variant="secondary"
-              size="sm"
-              className="whitespace-nowrap font-bold"
-              onClick={() => {
-                setQuery("");
-              }}
-            >
-              Reset search
-            </Button>
-          </Alert>
-        </div>
-      )}
-      <div className="flex flex-col gap-4 px-2 py-6">
-        <div className="grid w-full grid-cols-2 gap-6 lg:grid-cols-5">
-          {isLoading ? (
-            <Fragment>
-              {range(0, 5).map((i) => (
-                <Skeleton className="h-28" key={`explore-skeleton-${i}`} />
-              ))}
-            </Fragment>
-          ) : (
-            <Fragment>
-              {themes.map((theme, idx) => (
-                <ThemeLink
-                  theme={{
-                    ...theme,
-                    starsCount: theme.starsCount ?? 0,
-                    starred: theme.starred,
-                  }}
-                  key={`${theme.id}-${idx}`}
-                />
-              ))}
-            </Fragment>
-          )}
-        </div>
-        {hasNextPage && (
-          <Button
-            onClick={() => {
-              void fetchNextPage();
-            }}
-            disabled={isFetchingNextPage}
-            isLoading={isFetchingNextPage}
-          >
-            Load more
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-};
+}

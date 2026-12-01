@@ -23,7 +23,7 @@ export const ThemeBanner = () => {
   if (!theme) return null;
 
   return (
-    <div className="sticky inset-x-0 top-0 z-50  backdrop-blur-sm duration-300 animate-in slide-in-from-top-12">
+    <div className="z-50 shrink-0 backdrop-blur-sm duration-300 animate-in slide-in-from-top-12">
       <div className="flex border-b border-accent bg-background/80 py-2">
         <div className="container flex items-center justify-between gap-6">
           <p className="truncate text-sm font-bold lg:text-xl">{theme.name}</p>

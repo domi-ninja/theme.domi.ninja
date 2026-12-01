@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { exampleThemes } from "../src/client/lib/example-themes.ts";
+import { appearanceSchema } from "../src/shared/theme-appearance.ts";
+import { configToCss, cssToTheme } from "../src/shared/theme-css.ts";
+import {
+  generateStudioTheme,
+  randomStudioTheme,
+} from "../src/shared/theme-links.ts";
+
+test("example themes round-trip their component options and both palettes through CSS", () => {
+  for (const { config } of exampleThemes) {
+    const parsed = cssToTheme(configToCss(config));
+    assert.deepEqual(parsed.errors, []);
+    assert.deepEqual(parsed.appearance, config.appearance);
+    for (const mode of ["light", "dark"]) {
+      assert.deepEqual(
+        new Set(Object.keys(parsed[mode])),
+        new Set(Object.keys(config[mode])),
+      );
+      const original = config[mode].primary;
+      const imported = parsed[mode].primary;
+      assert.ok(Math.abs(original.h - imported.h) < 0.01);
+      assert.ok(Math.abs(original.s - imported.s) < 0.01);
+      assert.ok(Math.abs(original.l - imported.l) < 0.01);
+    }
+  }
+});
+
+test("CSS import separates light and dark, accepts legacy HSL, and reports invalid values", () => {
+  const valid = cssToTheme(`@import "tailwindcss";
+    :root { --radius: 10px; --primary: 275 54% 60%; }
+    @layer base {
+    .dark { --primary: #123456; }
+  }`);
+  assert.deepEqual(valid.errors, []);
+  assert.deepEqual(valid.appearance, { radius: "0.625rem" });
+  assert.deepEqual(valid.light.primary, { h: 275, s: 54, l: 60 });
+  assert.equal(valid.dark.primary.h, 210);
+
+  const invalid = cssToTheme(
+    ":root { --studio-card-shadow: blurry; --primary: invalid; }",
+  );
+  assert.deepEqual(invalid.errors, ["--primary", "--studio-card-shadow"]);
+});
+
+test("generate keeps the existing style and randomize includes a valid style", () => {
+  const { config } = exampleThemes[5];
+  const generated = generateStudioTheme(config, "light", false, false, false);
+  assert.deepEqual(generated.appearance, config.appearance);
+  assert.ok(
+    appearanceSchema.safeParse(randomStudioTheme("light", false).appearance)
+      .success,
+  );
+});

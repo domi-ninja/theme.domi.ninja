@@ -6,7 +6,6 @@ import Link from "next/link";
 import { StyleProvider } from "@/client/components/style-provider";
 import { ThemeComponents } from "@/client/components/theme-components";
 import { Button } from "@/client/components/ui/button";
-import { routes } from "@/shared/routes";
 
 // Keep the shared demo tree inside this client boundary to avoid serializing it
 // into every theme's cached RSC response.
@@ -22,7 +21,7 @@ export const ThemePage = ({
   return (
     <>
       <StyleProvider>
-        <div className="min-h-screen px-4 py-6 pb-32 lg:px-6">
+        <div className="min-h-screen px-4 pb-6 lg:px-6">
           <ThemeComponents />
 
           <footer>
@@ -58,29 +57,11 @@ export const ThemePage = ({
             </p>
 
             {children}
-
-            {!details && <LegalLinks />}
           </footer>
         </div>
       </StyleProvider>
 
-      {details && (
-        <>
-          {details}
-          <div className="container">
-            <LegalLinks />
-          </div>
-        </>
-      )}
+      {details}
     </>
-  );
-};
-
-const LegalLinks = () => {
-  return (
-    <div className="flex justify-end gap-2 pb-40 pt-52 text-xs lg:pb-10">
-      <Link href={routes.legal.terms}>Terms</Link>
-      <Link href={routes.legal.privacy}>Privacy Policy</Link>
-    </div>
   );
 };

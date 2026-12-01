@@ -1,7 +1,7 @@
 "use client";
 
 import { backfillCharts } from "@/shared/create-theme-config";
-import { appearanceSchema, defaultAppearance } from "@/shared/theme-appearance";
+import { appearanceSchema } from "@/shared/theme-appearance";
 import { chartKeys, ThemeConfigSchema } from "@/shared/theme-config";
 import { studioThemeSchema, type StudioTheme } from "@/shared/theme-links";
 
@@ -41,6 +41,7 @@ export const invoiceStatusFilter = z.enum([
   "Sent",
 ]);
 const defaultInvoices = { status: invoiceStatusFilter.enum.All, page: 1 };
+export const studioViewSchema = z.enum(["colors", "preview", "editor"]);
 const preview = z.object({
   invoices: z
     .object({
@@ -48,9 +49,8 @@ const preview = z.object({
       page: z.number().int().positive().safe(),
     })
     .default(defaultInvoices),
-  appearance: appearanceSchema.default(defaultAppearance),
   controls: z.record(z.string(), z.string()).default({}),
-  mobile: z.enum(["colors", "preview"]),
+  mobile: studioViewSchema,
   accountTab: z.string(),
   functional: z.boolean(),
   performance: z.boolean(),
@@ -60,13 +60,10 @@ const preview = z.object({
   to: date.nullable(),
   month: date.nullable(),
   explore: z.string(),
-  sort: z.enum(["createdAt", "stars"]),
-  query: z.string(),
 });
 const monthStart = startOfMonth(new Date());
 export const previewAtom = atom<z.infer<typeof preview>>({
   invoices: defaultInvoices,
-  appearance: defaultAppearance,
   controls: {},
   mobile: "colors",
   accountTab: "account",
@@ -77,9 +74,7 @@ export const previewAtom = atom<z.infer<typeof preview>>({
   from: format(addDays(monthStart, 7), "yyyy-MM-dd"),
   to: format(addDays(monthStart, 11), "yyyy-MM-dd"),
   month: format(monthStart, "yyyy-MM-dd"),
-  explore: "community",
-  sort: "createdAt",
-  query: "",
+  explore: "shadcn",
 });
 // Only named preview controls are shared. Passwords and payment details never enter this store.
 export function usePreviewControl(key: string, fallback: string) {
@@ -116,7 +111,7 @@ export const workspaceSchema = z.object({
     .refine((p) => new Set(p.map((x) => x.id)).size === p.length),
   slot,
   picks,
-  preview,
+  preview: preview.extend({ appearance: appearanceSchema.optional() }),
   appearance: z.enum(["system", "light", "dark"]),
   contrastWarningsOpen: z.boolean().default(false),
 });
@@ -147,8 +142,13 @@ export const workspaceAtom = atom(
     contrastWarningsOpen: get(contrastWarningsOpenAtom),
   }),
   (_get, set, state: z.infer<typeof workspaceSchema>) => {
-    set(themeConfigAtom, state.theme);
-    set(themeStackAtom, state.history);
+    const { appearance: legacyStyle, ...preview } = state.preview;
+    const restoreStyle = (theme: StudioTheme) => ({
+      ...theme,
+      appearance: theme.appearance ?? legacyStyle,
+    });
+    set(themeConfigAtom, restoreStyle(state.theme));
+    set(themeStackAtom, state.history.map(restoreStyle));
     set(selectedThemeAtomId, state.selected ?? undefined);
     set(secondarySeedAtom, state.secondary);
     set(accentSeedAtom, state.accent);
@@ -158,7 +158,7 @@ export const workspaceAtom = atom(
     set(picksAtom, state.picks);
     set(darkPicksAtom, state.darkPicks ?? state.picks);
     set(generateUnlinkedAtom, state.generateUnlinked);
-    set(previewAtom, state.preview);
+    set(previewAtom, preview);
     set(contrastWarningsOpenAtom, state.contrastWarningsOpen);
   },
 );

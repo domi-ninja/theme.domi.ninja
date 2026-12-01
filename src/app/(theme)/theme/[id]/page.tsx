@@ -75,7 +75,7 @@ const Page = async (props: Props) => {
   const moreThemes = await getMoreThemes(theme.id);
 
   return (
-    <div className="relative">
+    <>
       <ThemeWorkspace
         preview={
           <ThemePage
@@ -90,7 +90,7 @@ const Page = async (props: Props) => {
         }
       />
       <HydrateTheme theme={theme} />
-    </div>
+    </>
   );
 };
 

@@ -292,6 +292,10 @@ body:has([data-radius="0.25rem"]) .customizable {
 body:has([data-radius="0.5rem"]) .customizable {
   --radius: 0.5rem;
 }
+[data-radius="0.625rem"],
+body:has([data-radius="0.625rem"]) .customizable {
+  --radius: 0.625rem;
+}
 [data-radius="0.75rem"],
 body:has([data-radius="0.75rem"]) .customizable {
   --radius: 0.75rem;

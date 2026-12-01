@@ -10,6 +10,7 @@ import { useSelectedThemeId } from "@/client/lib/use-selected-theme";
 import { useSetThemeConfig } from "@/client/lib/use-theme-config";
 import { type DatabaseTheme } from "@/server/db/schema";
 import { type ThemeConfig } from "@/shared/theme-config";
+import { type StudioTheme } from "@/shared/theme-links";
 import { api } from "@/trpc/react";
 
 import { isDefined } from "remeda";
@@ -76,7 +77,7 @@ export const ThemeButton = ({
   children,
 }: {
   onClick?: () => void;
-  config: ThemeConfig;
+  config: StudioTheme;
   name: string;
   children?: ReactNode;
 }) => {

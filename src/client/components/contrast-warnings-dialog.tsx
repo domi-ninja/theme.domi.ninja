@@ -3,16 +3,19 @@
 import { useRef, useState } from "react";
 
 import type { RenderedIssue } from "@/client/lib/rendered-contrast";
-import { contrastWarningsOpenAtom } from "@/client/lib/workspace-state";
+import {
+  contrastWarningsOpenAtom,
+  previewAtom,
+} from "@/client/lib/workspace-state";
 import type { Target } from "@/shared/contrast-audit";
 import type { ThemeConfig } from "@/shared/theme-config";
 
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
-import { atom, useAtom } from "jotai";
+import { atom, useAtom, useSetAtom } from "jotai";
 import { ChevronRight, Contrast } from "lucide-react";
 
-// The preview owns both audits. Render their controls beside the generator.
+// The preview owns both audits. Render their controls in the theme toolbar.
 export const contrastControlsHostAtom = atom<HTMLDivElement | null>(null);
 
 type WarningGroup = {
@@ -24,6 +27,7 @@ type WarningGroup = {
 
 export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
   const [open, setOpen] = useAtom(contrastWarningsOpenAtom);
+  const setPreview = useSetAtom(previewAtom);
   const selectedElement = useRef<HTMLElement | undefined>(undefined);
   const title = useRef<HTMLHeadingElement>(null);
   const [showDetails, setShowDetails] = useState(false);
@@ -32,9 +36,12 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="min-h-11 w-full justify-start gap-2"
+          className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-2 py-1"
         >
-          <Contrast aria-hidden="true" className="size-4 shrink-0" />
+          <Contrast
+            aria-hidden="true"
+            className="hidden size-4 shrink-0 sm:block"
+          />
           <span className="flex flex-wrap items-baseline gap-x-2 text-left">
             Contrast warnings
             <span className="text-xs font-normal tabular-nums">
@@ -56,7 +63,7 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
           </span>
           <ChevronRight
             aria-hidden="true"
-            className="ml-auto size-4 shrink-0"
+            className="ml-auto hidden size-4 shrink-0 sm:block"
           />
         </Button>
       </DialogTrigger>
@@ -133,6 +140,11 @@ export function ContrastWarningsDialog({ groups }: { groups: WarningGroup[] }) {
                           className="text-left underline"
                           onClick={() => {
                             selectedElement.current = issue.element;
+                            setPreview((preview) =>
+                              preview.mobile === "preview"
+                                ? preview
+                                : { ...preview, mobile: "preview" },
+                            );
                             setOpen(false);
                           }}
                         >

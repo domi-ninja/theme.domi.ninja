@@ -4,11 +4,16 @@ import {
   feedbackVariables,
   type Hsl,
   type Theme,
-  type ThemeConfig,
 } from "@/shared/theme-config";
 
-import { defaultAppearance, type ThemeAppearance } from "./theme-appearance";
+import {
+  appearanceSchema,
+  defaultAppearance,
+  type ThemeAppearance,
+} from "./theme-appearance";
+import type { StudioTheme } from "./theme-links";
 import { HSL_to_XYZ_D50, XYZ_D50_to_OKLCH } from "@csstools/color-helpers";
+import { clampRgb, converter, parse } from "culori";
 import { keys } from "remeda";
 
 const variables: Record<keyof Theme, string> = {
@@ -43,15 +48,16 @@ const hslToOklch = (hsl: Hsl): string => {
   const xyz = HSL_to_XYZ_D50([hsl.h, hsl.s, hsl.l]);
   const oklch = XYZ_D50_to_OKLCH(xyz);
   const formatValue = (value: number): string => {
-    return Number(value.toFixed(3)).toString();
+    return Number(value.toFixed(6)).toString();
   };
   return `${formatValue(oklch[0])} ${formatValue(oklch[1])} ${formatValue(oklch[2])}`;
 };
 
 export const configToCss = (
-  config: ThemeConfig,
-  appearance: ThemeAppearance = defaultAppearance,
+  config: StudioTheme,
+  format: "export" | "editor" = "export",
 ) => {
+  const { appearance = defaultAppearance } = config;
   const order = keys.strict(variables);
   const lightTheme = backfillCharts(config.light, [...chartKeys]);
   const darkTheme = backfillCharts(config.dark, [...chartKeys]);
@@ -71,6 +77,20 @@ export const configToCss = (
       return `  --${variables[key]}: oklch(${oklchValue});`;
     })
     .join("\n");
+
+  const tokens = `:root {
+  --radius: ${appearance.radius};
+  --studio-primary-outline: ${Number(appearance.primaryOutline)};
+  --studio-secondary-outline: ${Number(appearance.secondaryOutline)};
+  --studio-border-width: ${appearance.borderWidth};
+  --studio-card-shadow: ${appearance.shadow};
+${light}
+}
+
+.dark {
+${dark}
+}`;
+  if (format === "editor") return tokens;
 
   const onFill = (theme: Theme) => {
     const ink = destructiveLabel(theme);
@@ -122,15 +142,118 @@ export const configToCss = (
 ${feedbackUtilities}
 }
 
-:root {
-  --radius: ${appearance.radius};
-${light}
-  --destructive-on-fill: ${onFill(lightTheme)};
-}
+${tokens}
 
-.dark {
-${dark}
-  --destructive-on-fill: ${onFill(darkTheme)};
-}
+:root { --destructive-on-fill: ${onFill(lightTheme)}; }
+.dark { --destructive-on-fill: ${onFill(darkTheme)}; }
 ${rules.join("\n")}`;
 };
+
+const paletteTokens = new Map(
+  keys.strict(variables).map((key) => ["--" + variables[key], key] as const),
+);
+const toHsl = converter("hsl");
+
+function readColor(value: string): Hsl | undefined {
+  const parsed = parse(value) ?? parse("hsl(" + value + ")");
+  if (!parsed || (parsed.alpha ?? 1) !== 1) return;
+  const { h = 0, s, l } = toHsl(clampRgb(parsed));
+  if ([h, s, l].every(Number.isFinite)) return { h, s: s * 100, l: l * 100 };
+}
+
+const appearanceTokens = {
+  "--radius": "radius",
+  "--studio-primary-outline": "primaryOutline",
+  "--studio-secondary-outline": "secondaryOutline",
+  "--studio-border-width": "borderWidth",
+  "--studio-card-shadow": "shadow",
+} as const;
+
+function parseAppearance(
+  values: Partial<Record<keyof ThemeAppearance, string>>,
+) {
+  const { radius } = appearanceSchema.shape;
+  const parseOutline = (value: string | undefined) => {
+    if (value === "0") return false;
+    if (value === "1") return true;
+    return value;
+  };
+  const size = values.radius;
+  const radiusValue =
+    radius.options.find(
+      (option) =>
+        option === size ||
+        (option === "0px" && size === "0") ||
+        (option.endsWith("rem") && parseFloat(option) * 16 + "px" === size),
+    ) ?? size;
+  return appearanceSchema.partial().safeParse({
+    radius: radiusValue,
+    primaryOutline: parseOutline(values.primaryOutline),
+    secondaryOutline: parseOutline(values.secondaryOutline),
+    borderWidth: values.borderWidth === "0" ? "0px" : values.borderWidth,
+    shadow: values.shadow,
+  });
+}
+
+// Read the theme variables from ordinary shadcn CSS or the studio's export.
+// Other CSS rules are never applied to the preview.
+export function cssToTheme(css: string) {
+  const light: Partial<Theme> = {};
+  const dark: Partial<Theme> = {};
+  const style: Partial<Record<keyof ThemeAppearance, string>> = {};
+  const errors = new Set<string>();
+  const blocks = css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .matchAll(/(?:^|(?<=[{};]))\s*([^{};]+)\{([^{}]*)\}/g);
+  for (const [, selector, body] of blocks) {
+    const scope = selector?.trim();
+    if (scope !== ":root" && scope !== ".dark") continue;
+    const palette = scope === ".dark" ? dark : light;
+    for (const declaration of body?.split(";") ?? []) {
+      const colon = declaration.indexOf(":");
+      const property = (
+        colon === -1 ? declaration : declaration.slice(0, colon)
+      ).trim();
+      if (!property) continue;
+      const value = colon === -1 ? "" : declaration.slice(colon + 1).trim();
+      const key = paletteTokens.get(property);
+      if (key) {
+        const color = readColor(value);
+        if (color) palette[key] = color;
+        else errors.add(property);
+      } else if (
+        scope === ":root" &&
+        Object.hasOwn(appearanceTokens, property)
+      ) {
+        const styleKey =
+          appearanceTokens[property as keyof typeof appearanceTokens];
+        style[styleKey] = value;
+      }
+    }
+  }
+  const appearance = parseAppearance(style);
+  if (!appearance.success) {
+    for (const [token, key] of Object.entries(appearanceTokens)) {
+      if (appearance.error.issues.some((issue) => issue.path[0] === key))
+        errors.add(token);
+    }
+  }
+  // Absent variables should keep their current values when applying a partial theme.
+  return {
+    light,
+    dark,
+    appearance: appearance.success
+      ? (Object.fromEntries(
+          Object.entries(appearance.data).filter(
+            ([, value]) => value !== undefined,
+          ),
+        ) as Partial<ThemeAppearance>)
+      : {},
+    errors: [...errors],
+    found: Boolean(
+      Object.keys(light).length ||
+      Object.keys(dark).length ||
+      Object.keys(style).length,
+    ),
+  };
+}

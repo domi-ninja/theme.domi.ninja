@@ -1,15 +1,19 @@
 "use client";
 
 import { Switch } from "@/client/components/ui/switch";
-import { previewAtom } from "@/client/lib/workspace-state";
-import { appearanceSchema } from "@/shared/theme-appearance";
+import { themeConfigAtom } from "@/client/lib/use-theme-config";
+import { appearanceSchema, defaultAppearance } from "@/shared/theme-appearance";
 
 import { useAtom } from "jotai";
 
 export function ThemeAppearanceControls() {
-  const [{ appearance }, setPreview] = useAtom(previewAtom);
+  const [{ appearance = defaultAppearance }, setTheme] =
+    useAtom(themeConfigAtom);
   function change(patch: Partial<typeof appearance>) {
-    setPreview((p) => ({ ...p, appearance: { ...p.appearance, ...patch } }));
+    setTheme((theme) => ({
+      ...theme,
+      appearance: { ...(theme.appearance ?? defaultAppearance), ...patch },
+    }));
   }
   return (
     <fieldset className="grid gap-3 rounded-lg border p-3">
@@ -31,7 +35,7 @@ export function ThemeAppearanceControls() {
             [
               "radius",
               "Border radius",
-              ["Square", "4 px", "8 px", "12 px", "16 px", "32 px"],
+              ["Square", "4 px", "8 px", "10 px", "12 px", "16 px", "32 px"],
             ],
             ["borderWidth", "Border width", ["0 px", "1 px", "2 px", "3 px"]],
             ["shadow", "Card shadow", ["None", "Soft", "Raised"]],

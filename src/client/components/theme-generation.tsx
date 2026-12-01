@@ -9,12 +9,10 @@ import {
   useGenerateTheme,
 } from "@/client/lib/use-theme-config";
 
-import { contrastControlsHostAtom } from "./contrast-warnings-dialog";
 import { GenerateShortcut } from "./generate-shortcut";
-import { ThemeAppearanceControls } from "./theme-appearance-controls";
 import { Button } from "./ui/button";
 import { Switch } from "./ui/switch";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { Sparkles } from "lucide-react";
 
 export function ThemeGeneration() {
@@ -29,7 +27,6 @@ export function ThemeGeneration() {
     ...(accent ? ["accent"] : []),
   ];
   const generate = useGenerateTheme();
-  const setContrastControlsHost = useSetAtom(contrastControlsHostAtom);
   const generateButton = useRef<HTMLButtonElement>(null);
   useEffect(function bindGenerateShortcut() {
     function onKeyDown(event: KeyboardEvent) {
@@ -55,28 +52,33 @@ export function ThemeGeneration() {
   }, []);
 
   return (
-    <section aria-label="Generate theme" className="grid min-w-0 gap-3">
-      <ThemeAppearanceControls />
-      <div className="flex items-center gap-2 text-sm">
+    <section
+      aria-label="Generate theme"
+      className="flex min-w-0 flex-wrap items-start gap-2"
+    >
+      <div className="flex min-h-11 items-center gap-2 text-sm">
         <Switch
           id={unlinkSwitchId}
           checked={generateUnlinked}
           onCheckedChange={setGenerateUnlinked}
         />
-        <label htmlFor={unlinkSwitchId}>
-          Generate with all colors unlinked
+        <label
+          htmlFor={unlinkSwitchId}
+          className="inline-flex min-h-11 items-center"
+        >
+          Generate unlinked
         </label>
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 flex-[1_1_6rem] gap-1">
         <Button
           type="button"
           ref={generateButton}
           aria-describedby={colorSummaryId}
           aria-keyshortcuts="Control+Enter Meta+Enter"
           onClick={generate}
-          className="h-auto min-h-11 w-full flex-wrap gap-x-2 gap-y-0.5"
+          className="h-auto min-h-11 w-full flex-wrap gap-x-2 gap-y-0.5 px-1 sm:px-2"
         >
-          <Sparkles className="size-4" aria-hidden="true" />
+          <Sparkles className="hidden size-4 sm:block" aria-hidden="true" />
           Generate theme
           <GenerateShortcut />
         </Button>
@@ -84,7 +86,6 @@ export function ThemeGeneration() {
           Based on {new Intl.ListFormat("en").format(colors)}.
         </p>
       </div>
-      <div ref={setContrastControlsHost} className="empty:hidden" />
     </section>
   );
 }

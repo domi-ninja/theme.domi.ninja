@@ -19,33 +19,34 @@ import { clampChroma, converter, displayable, type Oklch } from "culori";
 
 extend([harmoniesPlugin, mixPlugin]);
 
-const faker = {
+const createRandom = (random: () => number) => ({
   number: {
     int: (options: { min: number; max: number }) => {
       return (
-        Math.floor(Math.random() * (options.max - options.min + 1)) +
-        options.min
+        Math.floor(random() * (options.max - options.min + 1)) + options.min
       );
     },
     float: (options: { min: number; max: number }) => {
-      return Math.random() * (options.max - options.min) + options.min;
+      return random() * (options.max - options.min) + options.min;
     },
   },
   datatype: {
     boolean: () => {
-      return Math.random() < 0.5;
+      return random() < 0.5;
     },
   },
   helpers: {
     arrayElement: <T extends readonly unknown[] | Array<unknown>>(
       arr: T,
     ): T[number] => {
-      return arr[Math.floor(Math.random() * arr.length)];
+      return arr[Math.floor(random() * arr.length)];
     },
   },
-};
+});
 
-const createPrimaryColor = (): Hsl => {
+type Random = ReturnType<typeof createRandom>;
+
+const createPrimaryColor = (faker: Random): Hsl => {
   return {
     h: faker.number.int({ min: 0, max: 360 }),
     s: faker.number.int({ min: 0, max: 100 }),
@@ -76,7 +77,7 @@ const colordToHsl = (color: Colord): Hsl => {
   };
 };
 
-const createBackgroundLight = (hue: number): Hsl => {
+const createBackgroundLight = (hue: number, faker: Random): Hsl => {
   return {
     h: hue,
     s: faker.number.int({ min: 30, max: 70 }),
@@ -87,7 +88,7 @@ const createBackgroundLight = (hue: number): Hsl => {
 // HSL lightness of the charcoal endpoint, rgb(40, 40, 40).
 const maxDarkSurfaceLightness = (40 / 255) * 100;
 
-const createBackgroundDark = (hue: number): Hsl => {
+const createBackgroundDark = (hue: number, faker: Random): Hsl => {
   return {
     h: hue,
     s: faker.helpers.arrayElement([0, 0, 0, 2, 4, 6]),
@@ -95,7 +96,7 @@ const createBackgroundDark = (hue: number): Hsl => {
   };
 };
 
-const createForegroundLight = (hue: number): Hsl => {
+const createForegroundLight = (hue: number, faker: Random): Hsl => {
   return {
     h: hue,
     s: faker.number.int({
@@ -109,7 +110,7 @@ const createForegroundLight = (hue: number): Hsl => {
   };
 };
 
-const createForegroundDark = (hue: number): Hsl => {
+const createForegroundDark = (hue: number, faker: Random): Hsl => {
   return {
     h: hue,
     s: faker.number.int({
@@ -123,7 +124,7 @@ const createForegroundDark = (hue: number): Hsl => {
   };
 };
 
-export const createDestructive = () =>
+export const createDestructive = (faker = createRandom(Math.random)) =>
   new Colord({
     h: faker.number.int({ min: 0, max: 22 }),
     s: 100,
@@ -136,6 +137,7 @@ const createColorHarmony = (
   primary: Colord,
   mode: (typeof modes)[number],
   shouldMatch: boolean,
+  faker: Random,
   isDark?: boolean,
 ) => {
   if (mode === "triadic") {
@@ -334,7 +336,9 @@ function destructiveText(background: Hsl, card: Hsl, hue: number): Hsl {
 export function destructiveLabel(
   theme: Pick<Theme, "destructive" | "destructiveForeground">,
 ) {
-  if (contrastLc(theme.destructiveForeground, theme.destructive) >= APCA_TEXT_MIN)
+  if (
+    contrastLc(theme.destructiveForeground, theme.destructive) >= APCA_TEXT_MIN
+  )
     return "foreground";
   if (contrastLc(white, theme.destructive) >= APCA_TEXT_MIN) return "white";
   if (contrastLc(nearBlack, theme.destructive) >= APCA_TEXT_MIN)
@@ -433,8 +437,10 @@ export const createThemeConfig = (
   primaryColor?: Hsl,
   secondaryColor?: Hsl,
   accentColor?: Hsl,
+  random = Math.random,
 ) => {
-  const primaryBase = new Colord(primaryColor ?? createPrimaryColor());
+  const faker = createRandom(random);
+  const primaryBase = new Colord(primaryColor ?? createPrimaryColor(faker));
 
   const primaryLight = primaryColor ?? colordToHsl(primaryBase);
   const primaryDark = primaryLight;
@@ -443,10 +449,10 @@ export const createThemeConfig = (
   const harmonyBase = secondaryColor
     ? primaryBase.mix(secondaryColor, 0.5)
     : primaryBase;
-  const backgroundDark = createBackgroundDark(harmonyBase.hue());
-  const backgroundLight = createBackgroundLight(harmonyBase.hue());
-  const foregroundDark = createForegroundDark(harmonyBase.hue());
-  const foregroundLight = createForegroundLight(harmonyBase.hue());
+  const backgroundDark = createBackgroundDark(harmonyBase.hue(), faker);
+  const backgroundLight = createBackgroundLight(harmonyBase.hue(), faker);
+  const foregroundDark = createForegroundDark(harmonyBase.hue(), faker);
+  const foregroundLight = createForegroundLight(harmonyBase.hue(), faker);
 
   const cardBoolean = faker.datatype.boolean();
 
@@ -490,6 +496,7 @@ export const createThemeConfig = (
     harmonyBase,
     harmonyMode,
     shouldMatch,
+    faker,
     false,
   );
 
@@ -504,6 +511,7 @@ export const createThemeConfig = (
     harmonyBase,
     harmonyMode,
     shouldMatch,
+    faker,
     true,
   );
 
@@ -513,7 +521,7 @@ export const createThemeConfig = (
   const accentDark = accentColor ?? colordToHsl(darkHarmonies.accent);
   const accentDarkForeground = createContrastHsl(accentDark);
 
-  const destructive = colordToHsl(createDestructive());
+  const destructive = colordToHsl(createDestructive(faker));
   const destructiveLight = separateDanger(primaryLight, destructive);
   const destructiveDark = separateDanger(primaryDark, {
     ...destructive,

@@ -1,7 +1,6 @@
 "use client";
 
 import { CopyButton } from "@/client/components/copy-button";
-import * as Icons from "@/client/components/icons";
 import { MenuButton } from "@/client/components/menu/menu-button";
 import {
   Dialog,
@@ -25,11 +24,9 @@ import {
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
 import { useThemeConfig } from "@/client/lib/use-theme-config";
-import { previewAtom } from "@/client/lib/workspace-state";
 import { configToCss } from "@/shared/theme-css";
 
 import { useIsMobile } from "@jlns/hooks";
-import { useAtomValue } from "jotai";
 import { RemoveScroll } from "react-remove-scroll";
 
 const title = "Copy code";
@@ -42,10 +39,7 @@ export const CopyCode = () => {
     return (
       <Drawer>
         <DrawerTrigger asChild>
-          <MenuButton>
-            <Icons.Copy className="size-4" />
-            <span className="sr-only">Copy code</span>
-          </MenuButton>
+          <MenuButton>Export</MenuButton>
         </DrawerTrigger>
 
         <DrawerContent>
@@ -66,10 +60,7 @@ export const CopyCode = () => {
       <Tooltip>
         <DialogTrigger asChild>
           <TooltipTrigger asChild>
-            <MenuButton>
-              <Icons.Copy className="size-4" />
-              <span className="sr-only">Copy code</span>
-            </MenuButton>
+            <MenuButton>Export</MenuButton>
           </TooltipTrigger>
         </DialogTrigger>
         <TooltipContent>Copy current theme as code</TooltipContent>
@@ -88,8 +79,7 @@ export const CopyCode = () => {
 const Content = () => {
   const config = useThemeConfig();
 
-  const { appearance } = useAtomValue(previewAtom);
-  const themeTemplate = configToCss(config, appearance);
+  const themeTemplate = configToCss(config);
 
   return (
     <div className="relative grid min-h-0 rounded-md border bg-muted">
