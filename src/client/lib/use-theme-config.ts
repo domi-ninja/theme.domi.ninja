@@ -1,10 +1,8 @@
 "use client";
 
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
-import {
-  backfillCharts,
-  createThemeConfig,
-} from "@/shared/create-theme-config";
+import { backfillCharts } from "@/shared/create-theme-config";
+import { defaultAppearance } from "@/shared/theme-appearance";
 import {
   chartKeys,
   feedbackDefaults,
@@ -16,6 +14,7 @@ import {
   colorLinks,
   editColor,
   generateStudioTheme,
+  randomStudioTheme,
   type StudioTheme,
 } from "@/shared/theme-links";
 
@@ -78,7 +77,10 @@ export const defaultConfig: ThemeConfig = {
   },
 };
 
-const currentThemeAtom = atom<StudioTheme>(createThemeConfig());
+const currentThemeAtom = atom<StudioTheme>({
+  ...randomStudioTheme("light", false, undefined),
+  appearance: defaultAppearance,
+});
 export const themeConfigAtom = atom(
   (get) => get(currentThemeAtom),
   (

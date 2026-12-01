@@ -10,15 +10,21 @@ import {
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { themeConfigAtom } from "@/client/lib/use-theme-config";
 import { previewAtom } from "@/client/lib/workspace-state";
-import { assess, paletteTargets } from "@/shared/contrast-audit";
+import { assess, paletteTargets, type Target } from "@/shared/contrast-audit";
 import type { ThemeConfig } from "@/shared/theme-config";
-import { repairThemeContrast, type StudioTheme } from "@/shared/theme-links";
+import {
+  colorLinks,
+  repairThemeContrast,
+  type ContrastDiagnostic,
+  type StudioTheme,
+} from "@/shared/theme-links";
 
 import {
   contrastControlsHostAtom,
   ContrastWarningsDialog,
+  type ContrastReport,
 } from "./contrast-warnings-dialog";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import type { ExtractAtomValue } from "jotai";
 import { createPortal } from "react-dom";
 
@@ -34,6 +40,7 @@ type MirrorResult = {
   type: "audit-result";
   id: string;
   issues: RenderedIssue[];
+  targets: Target[];
   failed: boolean;
 };
 
@@ -60,42 +67,33 @@ function useModeAudit(
       if (!host || !target) return;
       const request: MirrorRequest = { ...snapshot, type: "audit-theme", mode };
       const send = () => target.postMessage(request, location.origin);
-      let timeout: ReturnType<typeof setTimeout>;
-      function pending() {
-        setResult(undefined);
-        clearTimeout(timeout);
-        timeout = setTimeout(
-          () =>
-            setResult({
-              id: request.id,
-              type: "audit-result",
-              issues: [],
-              failed: true,
-            }),
-          20_000,
-        );
-      }
+      setResult(undefined);
+      const timeout = setTimeout(
+        () =>
+          setResult({
+            id: request.id,
+            type: "audit-result",
+            issues: [],
+            targets: [],
+            failed: true,
+          }),
+        20_000,
+      );
       function receive(
-        e: MessageEvent<
-          | MirrorResult
-          | { type: "audit-ready" }
-          | { type: "audit-pending"; id: string }
-        >,
+        e: MessageEvent<MirrorResult | { type: "audit-ready" }>,
       ) {
         if (e.origin !== location.origin || e.source !== target) return;
         if (e.data?.type === "audit-ready") {
-          pending();
           send();
-        } else if (e.data?.id === request.id) {
-          if (e.data.type === "audit-pending") pending();
-          if (e.data.type === "audit-result") {
-            clearTimeout(timeout);
-            setResult(e.data);
-          }
+        } else if (
+          e.data?.type === "audit-result" &&
+          e.data.id === request.id
+        ) {
+          clearTimeout(timeout);
+          setResult(e.data);
         }
       }
       window.addEventListener("message", receive);
-      pending();
       send();
       return () => {
         clearTimeout(timeout);
@@ -148,8 +146,8 @@ function FloatingWarning({
 
 export function PreviewContrast({ children }: { children: ReactNode }) {
   const controlsHost = useAtomValue(contrastControlsHostAtom);
-  const config = useAtomValue(themeConfigAtom),
-    setConfig = useSetAtom(themeConfigAtom);
+  const config = useAtomValue(themeConfigAtom);
+  const store = useStore();
   const preview = useAtomValue(previewAtom);
   const mode = useResolvedTheme() ?? "light";
   const light = useModeAudit(
@@ -193,7 +191,8 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
         const palette = paletteTargets(config[m]);
         const targets = [
           ...palette,
-          ...issues.flatMap((i) => (i.target ? [i.target] : [])),
+          ...(result?.targets ?? []),
+          ...(m === mode ? (report?.targets ?? []) : []),
         ];
         const failed = targets
           .map((t) => ({ target: t, ...assess(config[m][t.ink], t) }))
@@ -232,6 +231,17 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
     [callouts],
   );
   const pending = useRef<() => void>();
+  const session = useRef<{
+    config: StudioTheme;
+    preview: MirrorRequest["preview"];
+    mode: Mode;
+    visited: Set<string>;
+  }>();
+  const [outcome, setOutcome] = useState<{
+    config: StudioTheme;
+    diagnostics: ContrastDiagnostic[];
+    stalled: ContrastReport["stalled"];
+  }>();
   useEffect(
     function queueLatestRepairs() {
       // DOM audits can finish more often than the repair interval.
@@ -239,19 +249,90 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
       pending.current = () => {
         if (attempted || audits.some((audit) => audit.status === "checking"))
           return;
+        if (store.get(themeConfigAtom) !== config) return;
         attempted = true;
-        setConfig((current) => {
-          if (current !== config) return current;
-          return repairThemeContrast(current, audits);
+        const repair = repairThemeContrast(config, audits);
+        const snapshot = (theme: StudioTheme) => ({
+          light: theme.light,
+          dark: theme.dark,
+          linkedColors: colorLinks(theme),
         });
+        if (
+          session.current?.config !== config ||
+          session.current.preview !== preview ||
+          session.current.mode !== mode
+        ) {
+          session.current = {
+            config,
+            preview,
+            mode,
+            visited: new Set([JSON.stringify(snapshot(config))]),
+          };
+        }
+        const { visited } = session.current;
+        const changed = repair.theme !== config;
+        const next = changed ? JSON.stringify(snapshot(repair.theme)) : "";
+        const cycle = visited.has(next);
+        const stalled = changed && (cycle || visited.size >= 8);
+        if (changed && !stalled) {
+          visited.add(next);
+          store.set(themeConfigAtom, repair.theme);
+          session.current.config = store.get(themeConfigAtom);
+        } else {
+          setOutcome({
+            config,
+            diagnostics: repair.diagnostics.filter(
+              ({ reason }) => reason !== "unlinked",
+            ),
+            stalled: stalled
+              ? {
+                  reason: cycle ? "cycle" : "pass-limit",
+                  passes: visited.size - 1,
+                  current: snapshot(config),
+                  attempted: snapshot(repair.theme),
+                }
+              : undefined,
+          });
+        }
       };
     },
-    [audits, config, setConfig],
+    [audits, config, mode, preview, store],
   );
   useEffect(function runRepairsOncePerSecond() {
     const interval = window.setInterval(() => pending.current?.(), 1000);
     return () => window.clearInterval(interval);
   }, []);
+  const currentOutcome = outcome?.config === config ? outcome : undefined;
+  const dump = useMemo<ContrastReport | undefined>(() => {
+    const conflicts = [
+      ...(config.contrastUnlinks ?? []),
+      ...(currentOutcome?.diagnostics ?? []),
+    ];
+    const components = currentOutcome
+      ? audits.flatMap(({ mode, issues }) =>
+          issues
+            .filter(({ target }) => !target)
+            .map(({ node, contrast }) => ({ mode, node, contrast })),
+        )
+      : [];
+    if (!conflicts.length && !components.length && !currentOutcome?.stalled)
+      return;
+    return {
+      conflicts,
+      components,
+      stalled: currentOutcome?.stalled,
+    };
+  }, [audits, config.contrastUnlinks, currentOutcome]);
+  const lastDump = useRef("");
+  useEffect(
+    function logContrastDiagnostic() {
+      const key = dump ? JSON.stringify(dump) : "";
+      if (key === lastDump.current) return;
+      lastDump.current = key;
+      if (dump) console.warn("Theme contrast repair diagnostic", dump);
+    },
+    [dump],
+  );
   return (
     <>
       {controlsHost &&
@@ -273,6 +354,7 @@ export function PreviewContrast({ children }: { children: ReactNode }) {
       {controlsHost &&
         createPortal(
           <ContrastWarningsDialog
+            diagnostic={dump}
             groups={audits.map((a) => ({
               mode: a.mode,
               status: a.status,

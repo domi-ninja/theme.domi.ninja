@@ -1,5 +1,5 @@
 import type { Hsl, Theme } from "./theme-config";
-import { APCAcontrast, sRGBtoY } from "apca-w3";
+import { alphaBlend, APCAcontrast, sRGBtoY } from "apca-w3";
 import { clampChroma, converter } from "culori";
 
 const oklch = converter("oklch"),
@@ -17,8 +17,7 @@ const css = (v: Hsl) => ({
   l: v.l / 100,
 });
 
-const clampByte = (value: number) =>
-  Math.max(0, Math.min(255, value * 255));
+const clampByte = (value: number) => Math.max(0, Math.min(255, value * 255));
 
 export function hslToSrgb(v: Hsl): [number, number, number] {
   const c = rgb(css(v));
@@ -55,6 +54,9 @@ export const textPairs = [
   ["warningForeground", "warning"],
   ["infoForeground", "info"],
   ["mutedForeground", "muted"],
+  ["mutedForeground", "background"],
+  ["mutedForeground", "card"],
+  ["mutedForeground", "popover"],
 ] as const;
 
 export type Ink = (typeof textPairs)[number][0];
@@ -68,6 +70,9 @@ export type Target = {
   ink: Ink;
   surface: Hsl;
   surfaceToken?: keyof Theme;
+  sample?: string;
+  rendered?: true;
+  opacity?: number;
   minLc: number;
 };
 
@@ -81,21 +86,104 @@ export function paletteTargets(theme: Theme): Target[] {
 }
 
 export function assess(color: Hsl, target: Target) {
-  const lc = contrastLc(color, target.surface);
+  const background = hslToSrgb(target.surface);
+  const lc = apcaFromRgb(
+    paintInk(hslToSrgb(color), background, target),
+    background,
+  );
   return { lc, passes: lc >= target.minLc };
+}
+
+function paintInk(
+  ink: [number, number, number],
+  surface: [number, number, number],
+  target: Target,
+) {
+  const [r, g, b] = ink;
+  const rgb: [number, number, number] = target.rendered
+    ? [Math.round(r), Math.round(g), Math.round(b)]
+    : ink;
+  return target.opacity === undefined
+    ? rgb
+    : alphaBlend([...rgb, target.opacity], surface, false);
 }
 
 // Search both polarities for the nearest in-gamut OKLCH lightness that passes
 // every surface sharing this foreground. If impossible, retain the best score.
 export function repairInk(current: Hsl, targets: Target[], floor = 0) {
-  const base = oklch(css(current));
-  const hue = base.c > 1e-7 ? (base.h ?? current.h) : current.h;
-  function score(c: Hsl) {
-    return targets.reduce(
-      (minimum, t) => Math.min(minimum, contrastLc(c, t.surface) / t.minLc),
+  const requirements = targets.map((target) => {
+    const surface = hslToSrgb(target.surface);
+    const luminance = sRGBtoY(surface);
+    return (ink: [number, number, number]) => {
+      const painted = paintInk(ink, surface, target);
+      return Math.abs(APCAcontrast(sRGBtoY(painted), luminance)) / target.minLc;
+    };
+  });
+  const score = (color: Hsl) => {
+    const ink = hslToSrgb(color);
+    return requirements.reduce(
+      (min, requirement) => Math.min(min, requirement(ink)),
       1,
     );
+  };
+  const best = searchLightness(current, score, floor);
+  if (
+    score(best) === 1 ||
+    targets.some((target) => target.opacity !== undefined)
+  )
+    return best;
+
+  // A narrow overlap between two passing ranges can fall between OKLCH
+  // samples. Check the passing edge for both polarities of each requirement.
+  const gray = (l: number): Hsl => ({ h: current.h, s: 0, l });
+  let neutral: Hsl | undefined;
+  for (const requirement of requirements) {
+    for (const extreme of [floor, 100]) {
+      const passes = (l: number) => requirement(hslToSrgb(gray(l))) >= 1;
+      if (!passes(extreme)) continue;
+      let good = extreme;
+      let bad = extreme === 100 ? floor : 100;
+      for (let i = 0; i < 24; i++) {
+        const midpoint = (good + bad) / 2;
+        if (passes(midpoint)) good = midpoint;
+        else bad = midpoint;
+      }
+      const candidate = gray(good);
+      if (
+        score(candidate) === 1 &&
+        (!neutral ||
+          Math.abs(good - current.l) < Math.abs(neutral.l - current.l))
+      )
+        neutral = candidate;
+    }
   }
+  return neutral ?? best;
+}
+
+function bestFillContrast(fill: Hsl) {
+  return Math.max(
+    contrastLc({ h: 0, s: 0, l: 0 }, fill),
+    contrastLc({ h: 0, s: 0, l: 100 }, fill),
+  );
+}
+
+export function repairFill(fill: Hsl) {
+  // Move generated fills out of the range where both polarities fail, with
+  // one Lc of headroom for CSS color quantization.
+  return searchLightness(
+    fill,
+    (color) => Math.min(1, bestFillContrast(color) / (APCA_TEXT_MIN + 1)),
+    0,
+  );
+}
+
+function searchLightness(
+  current: Hsl,
+  score: (color: Hsl) => number,
+  floor: number,
+) {
+  const base = oklch(css(current));
+  const hue = base.c > 1e-7 ? (base.h ?? current.h) : current.h;
   let best = current,
     bestScore = current.l < floor ? -1 : score(current),
     distance = 0;

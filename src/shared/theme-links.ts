@@ -1,7 +1,9 @@
 import {
   assess,
   paletteTargets,
+  repairFill,
   repairInk,
+  type Ink,
   type Target,
 } from "./contrast-audit";
 import {
@@ -32,10 +34,28 @@ const eligible = z.enum([
   ...chartKeys,
 ]);
 export type LinkableColor = z.infer<typeof eligible>;
+const modeSchema = z.enum(["light", "dark"]);
+const diagnosticCheck = z.object({
+  mode: modeSchema,
+  surface: ThemeConfigSchema.shape.light.shape.primary,
+  current: ThemeConfigSchema.shape.light.shape.primary,
+  attempted: ThemeConfigSchema.shape.light.shape.primary,
+  opacity: z.number().optional(),
+  source: z.string(),
+  minLc: z.number(),
+  currentLc: z.number(),
+  attemptedLc: z.number(),
+});
+const contrastUnlink = z.object({
+  ink: z.enum(["primaryForeground", "secondaryForeground", "accentForeground"]),
+  reason: z.literal("unlinked"),
+  checks: z.array(diagnosticCheck),
+});
 export const studioThemeSchema = ThemeConfigSchema.extend({
   appearance: appearanceSchema.optional(),
   linkedColors: z.array(eligible).optional(),
   linkPreferences: z.record(eligible, z.boolean()).optional(),
+  contrastUnlinks: z.array(contrastUnlink).optional(),
 });
 export type StudioTheme = z.infer<typeof studioThemeSchema>;
 type Mode = keyof ThemeConfig;
@@ -71,6 +91,7 @@ export function setColorLink(
     ...theme,
     [other]: palette,
     linkedColors: [...links],
+    contrastUnlinks: theme.contrastUnlinks?.filter((item) => item.ink !== key),
     linkPreferences: { ...theme.linkPreferences, [key]: linked },
   };
 }
@@ -129,6 +150,7 @@ export function generateStudioTheme(
       secondaryPinned,
       accentPinned,
       unlinkAll,
+      true,
     ),
     appearance: current.appearance,
   };
@@ -147,6 +169,7 @@ export function randomStudioTheme(
       false,
       false,
       unlinkAll,
+      false,
     ),
     appearance: randomThemeAppearance(),
   };
@@ -159,6 +182,7 @@ function finishGeneration(
   secondaryPinned: boolean,
   accentPinned: boolean,
   unlinkAll: boolean,
+  primaryPinned: boolean,
 ): StudioTheme {
   const other = otherMode(mode);
   // A shared automatic accent must meet the light-mode floor from either editor.
@@ -180,7 +204,6 @@ function finishGeneration(
     : eligible.options.filter((k) => preferences?.[k] ?? defaults.includes(k));
   for (const key of linkedColors) generated[other][key] = generated[mode][key];
 
-  const matched = new Set<keyof Theme>();
   const matchCharts = chartKeys.some((k) => preferences?.[k] === false);
   for (const key of ThemeConfigSchema.shape.light.keyof().options) {
     // Primary and ring follow the chosen seed, including distinct per-mode picks.
@@ -197,7 +220,6 @@ function finishGeneration(
       !(matchCharts && chartKeys.some((k) => k === key))
     )
       continue;
-    matched.add(key);
     if (key === "destructive") {
       matchDestructiveHues(generated, mode);
     } else {
@@ -207,62 +229,174 @@ function finishGeneration(
       );
     }
   }
-  const result = { ...generated, linkedColors, linkPreferences: preferences };
-  if (!matched.size) return result;
-  const audits = ([mode, other] as const).map((mode) => {
-    const targets = paletteTargets(result[mode]);
-    const failed = targets
-      .filter(
-        (t) =>
-          (matched.has(t.ink) ||
-            (t.surfaceToken && matched.has(t.surfaceToken))) &&
-          !assess(result[mode][t.ink], t).passes,
-      )
-      .map((target) => ({ target }));
-    return { mode, targets, failed };
-  });
-  return repairThemeContrast(result, audits, "all");
-}
-
-// Linked ink must satisfy both sets of surfaces. An unlinked repair only writes
-// the failing mode, even if both modes happened to start with the same color.
-export function repairThemeContrast(
-  theme: StudioTheme,
-  audits: readonly {
-    mode: Mode;
-    targets: Target[];
-    failed: { target: Target }[];
-  }[],
-  pace: "step" | "all" = "step",
-) {
-  const links = colorLinks(theme);
-  let next = theme;
-  const changed = new Set<Mode>();
-  for (const audit of audits) {
-    if (changed.has(audit.mode)) continue;
-    for (const ink of new Set(audit.failed.map((f) => f.target.ink))) {
-      const linked = canLink(ink) && links.includes(ink);
-      if (linked && changed.size) continue;
-      const targets = (
-        linked ? audits.flatMap((a) => a.targets) : audit.targets
-      ).filter((t) => t.ink === ink);
-      const old = next[audit.mode][ink];
-      const color = repairInk(
-        old,
-        targets,
-        ink === "destructiveForeground" ? 10 : 0,
-      );
-      if (color === old) continue;
-      for (const mode of linked ? (["light", "dark"] as const) : [audit.mode]) {
-        next = {
-          ...next,
-          linkedColors: links,
-          [mode]: { ...next[mode], [ink]: color },
-        };
-        if (pace === "step") changed.add(mode);
+  for (const [fill, pinned] of [
+    ["primary", primaryPinned],
+    ["secondary", secondaryPinned],
+    ["accent", accentPinned],
+  ] as const) {
+    if (pinned) continue;
+    for (const palette of [generated[mode], generated[other]]) {
+      const before = palette[fill];
+      const after = repairFill(before);
+      if (after === before) continue;
+      palette[fill] = after;
+      if (fill === "primary") {
+        if (sameColor(palette.ring, before)) palette.ring = after;
+        palette.destructive = alignDestructiveWithPrimary(palette).destructive;
       }
-      if (pace === "step") break;
     }
   }
-  return next;
+  const result = { ...generated, linkedColors, linkPreferences: preferences };
+  return repairThemeContrast(
+    result,
+    ([mode, other] as const).map((mode) => ({
+      mode,
+      targets: paletteTargets(result[mode]),
+    })),
+  ).theme;
+}
+
+type Check = z.infer<typeof diagnosticCheck>;
+export type ContrastDiagnostic = {
+  ink: Ink;
+  reason: "unlinked" | "linked-conflict" | "surface-conflict";
+  checks: Check[];
+};
+
+type ModeTargets = { mode: Mode; targets: Target[] };
+
+function uniqueSurfaces(targets: Target[]) {
+  const unique = new Map<string, Target>();
+  for (const target of targets) {
+    const {
+      surface: { h, s, l },
+      minLc,
+      opacity,
+      rendered,
+    } = target;
+    const key = JSON.stringify([h, s, l, minLc, opacity, rendered]);
+    if (!unique.has(key)) unique.set(key, target);
+  }
+  return [...unique.values()];
+}
+
+function describeAttempt(
+  theme: StudioTheme,
+  ink: Ink,
+  groups: ModeTargets[],
+  attempted: Hsl,
+): Check[] {
+  return groups.flatMap(({ mode, targets }) =>
+    targets.map((target) => ({
+      mode,
+      surface: target.surface,
+      current: theme[mode][ink],
+      attempted,
+      opacity: target.opacity,
+      source: target.surfaceToken ?? target.sample ?? "preview",
+      minLc: target.minLc,
+      currentLc: assess(theme[mode][ink], target).lc,
+      attemptedLc: assess(attempted, target).lc,
+    })),
+  );
+}
+
+// An acceptable repair must pass every use of its ink, including uses that
+// already passed. Split a linked ink only when both modes can pass separately.
+export function repairThemeContrast(
+  theme: StudioTheme,
+  audits: readonly ModeTargets[],
+) {
+  let next = theme;
+  const diagnostics: ContrastDiagnostic[] = [];
+  const links = new Set(colorLinks(theme));
+  const inks = new Set(
+    audits.flatMap(({ targets }) => targets.map(({ ink }) => ink)),
+  );
+
+  function apply(mode: Mode, ink: Ink, color: Hsl) {
+    if (sameColor(next[mode][ink], color)) return;
+    next = { ...next, [mode]: { ...next[mode], [ink]: color } };
+  }
+
+  for (const ink of inks) {
+    const groups = audits.map(({ mode, targets }) => ({
+      mode,
+      targets: uniqueSurfaces(targets.filter((target) => target.ink === ink)),
+    }));
+    if (
+      groups.every(({ mode, targets }) =>
+        targets.every((target) => assess(theme[mode][ink], target).passes),
+      )
+    )
+      continue;
+
+    const floor = ink === "destructiveForeground" ? 10 : 0;
+    const passes = (color: Hsl, targets: Target[]) =>
+      targets.every((target) => assess(color, target).passes);
+
+    if (canLink(ink) && links.has(ink)) {
+      if (groups.length !== 2 || groups.some(({ targets }) => !targets.length))
+        continue;
+      const allTargets = uniqueSurfaces(
+        groups.flatMap(({ targets }) => targets),
+      );
+      const common = repairInk(theme.light[ink], allTargets, floor);
+      if (passes(common, allTargets)) {
+        apply("light", ink, common);
+        apply("dark", ink, common);
+        continue;
+      }
+
+      const separate = groups.map(({ mode, targets }) => ({
+        mode,
+        fits: repairInk(theme[mode][ink], targets, floor),
+        targets,
+      }));
+      const checks = describeAttempt(theme, ink, groups, common);
+      if (separate.every(({ fits, targets }) => passes(fits, targets))) {
+        links.delete(ink);
+        for (const { mode, fits } of separate) apply(mode, ink, fits);
+        // Keep the most restrictive surface per mode in the theme history.
+        const diagnostic = {
+          ink,
+          reason: "unlinked" as const,
+          checks: separate.flatMap(({ mode }) =>
+            checks
+              .filter((check) => check.mode === mode)
+              .sort((a, b) => a.attemptedLc / a.minLc - b.attemptedLc / b.minLc)
+              .slice(0, 1),
+          ),
+        };
+        diagnostics.push(diagnostic);
+        next = {
+          ...next,
+          linkedColors: [...links],
+          contrastUnlinks: [
+            ...(next.contrastUnlinks ?? []).filter((item) => item.ink !== ink),
+            diagnostic,
+          ],
+        };
+      } else {
+        diagnostics.push({ ink, reason: "linked-conflict", checks });
+      }
+      continue;
+    }
+
+    for (const group of groups) {
+      const { mode, targets } = group;
+      const current = theme[mode][ink];
+      if (passes(current, targets)) continue;
+      const color = repairInk(current, targets, floor);
+      if (passes(color, targets)) apply(mode, ink, color);
+      else
+        diagnostics.push({
+          ink,
+          reason: "surface-conflict",
+          checks: describeAttempt(theme, ink, [group], color),
+        });
+    }
+  }
+
+  return { theme: next, diagnostics };
 }

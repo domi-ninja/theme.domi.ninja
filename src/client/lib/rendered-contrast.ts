@@ -7,6 +7,7 @@ import {
   APCA_TEXT_MIN,
   apcaFromRgb,
   cssToHsl,
+  hslToSrgb,
   textPairs,
   type Ink,
   type Target,
@@ -53,14 +54,33 @@ const inkClasses = new Map(
 function foregroundToken(
   element: HTMLElement,
   root: HTMLElement,
+  style: CSSStyleDeclaration,
 ): Ink | undefined {
+  const actual = parseRgba(style.color);
+  const matches = (ink: Ink) => {
+    const name = ink.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+    const value = cssToHsl("hsl(" + style.getPropertyValue("--" + name) + ")");
+    return (
+      value &&
+      hslToSrgb(value).every(
+        (channel, i) => Math.abs(channel - actual[i]!) <= 0.51,
+      )
+    );
+  };
   for (let e: HTMLElement | null = element; e; e = e.parentElement) {
     for (const name of e.classList) {
-      if (inkClasses.has(name)) return inkClasses.get(name);
+      const token = inkClasses.get(name.slice(name.lastIndexOf(":") + 1));
+      if (token && matches(token)) return token;
     }
+    if (
+      e.classList.contains("text-[color:var(--button-ink)]") &&
+      e.closest('[data-primary-ink="primaryForeground"]') &&
+      matches("primaryForeground")
+    )
+      return "primaryForeground";
     if (e === root) break;
   }
-  return "foreground";
+  if (matches("foreground")) return "foreground";
 }
 
 function nodeKey(el: HTMLElement, root: HTMLElement) {
@@ -139,7 +159,7 @@ function isVisuallyHidden(el: HTMLElement, style: CSSStyleDeclaration) {
 
 function resolveColors(
   el: HTMLElement,
-): { ink: Rgb; bg: Rgb; bgCss: string } | null {
+): { ink: Rgb; bg: Rgb; opacity: number } | null {
   const chain: { el: HTMLElement; style: CSSStyleDeclaration }[] = [];
   for (let cur: HTMLElement | null = el; cur; cur = cur.parentElement) {
     const style = getComputedStyle(cur);
@@ -162,7 +182,11 @@ function resolveColors(
 
     if (layer[3] > 0) {
       const effectiveAlpha = clampUnit(layer[3] * cumulativeOpacity * opacity);
-      bg = alphaBlend([layer[0], layer[1], layer[2], effectiveAlpha], bg, false);
+      bg = alphaBlend(
+        [layer[0], layer[1], layer[2], effectiveAlpha],
+        bg,
+        false,
+      );
       if (effectiveAlpha >= 0.999 && !hasImage) {
         blockedByImage = false;
       }
@@ -180,13 +204,13 @@ function resolveColors(
   const fgAlpha = clampUnit(fg[3] * cumulativeOpacity);
   if (fgAlpha === 0) return null;
   const ink = alphaBlend([fg[0], fg[1], fg[2], fgAlpha], bg, false);
-  const bgCss = `rgb(${Math.round(bg[0])}, ${Math.round(bg[1])}, ${Math.round(bg[2])})`;
-  return { ink, bg, bgCss };
+  return { ink, bg, opacity: fgAlpha };
 }
 
-function auditElementTree(root: HTMLElement): RenderedIssue[] {
+function auditElementTree(root: HTMLElement) {
   const seen = new Set<HTMLElement>();
   const issues: RenderedIssue[] = [];
+  const targets: Target[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
@@ -204,47 +228,37 @@ function auditElementTree(root: HTMLElement): RenderedIssue[] {
 
     const fontSize = Number.parseFloat(style.fontSize) || 16;
     const fontWeight = Number.parseInt(style.fontWeight, 10) || 400;
-    const isLarge =
-      fontSize >= 24 || (fontSize >= 18.67 && fontWeight >= 700);
+    const isLarge = fontSize >= 24 || (fontSize >= 18.67 && fontWeight >= 700);
     const minLc = isLarge ? APCA_LARGE_TEXT_MIN : APCA_TEXT_MIN;
 
     const lc = apcaFromRgb(colors.ink, colors.bg);
+    const [r, g, b] = colors.bg;
+    const surface = cssToHsl(`rgb(${r}, ${g}, ${b})`);
+    const ink = foregroundToken(el, root, style);
+    const target: Target | undefined =
+      ink && surface
+        ? {
+            ink,
+            surface,
+            minLc,
+            rendered: true,
+            opacity: colors.opacity === 1 ? undefined : colors.opacity,
+            sample: nodeKey(el, root),
+          }
+        : undefined;
+    if (target) targets.push(target);
     if (lc >= minLc) continue;
-
-    const surface = cssToHsl(colors.bgCss);
-    const ink = foregroundToken(el, root);
-    const tokenColor =
-      ink &&
-      cssToHsl(
-        "hsl(" +
-          style.getPropertyValue(
-            "--" + ink.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()),
-          ) +
-          ")",
-      );
-    const actual = cssToHsl(style.color);
-    const matches =
-      tokenColor &&
-      actual &&
-      Math.abs(tokenColor.l - actual.l) < 0.4 &&
-      Math.abs(tokenColor.s - actual.s) < 2 &&
-      (actual.s < 2 ||
-        Math.min(
-          Math.abs(tokenColor.h - actual.h),
-          360 - Math.abs(tokenColor.h - actual.h),
-        ) < 2);
 
     issues.push({
       node: nodeKey(el, root),
       element: el,
       label: elementLabel(el),
       contrast: `Lc ${lc.toFixed(1)} (needs Lc ${minLc})`,
-      target:
-        ink && surface && matches ? { ink, surface, minLc } : undefined,
+      target,
     });
   }
 
-  return issues;
+  return { issues, targets };
 }
 
 export function useRenderedContrast(revision: unknown, enabled = true) {
@@ -252,6 +266,7 @@ export function useRenderedContrast(revision: unknown, enabled = true) {
   const [report, setReport] = useState<{
     revision: unknown;
     issues: RenderedIssue[];
+    targets: Target[];
     failed: boolean;
   }>();
   useEffect(
@@ -267,10 +282,11 @@ export function useRenderedContrast(revision: unknown, enabled = true) {
         timer = setTimeout(() => {
           if (id !== seq || !root?.getClientRects().length) return;
           try {
-            const issues = auditElementTree(root);
-            if (id === seq) setReport({ revision, issues, failed: false });
+            const result = auditElementTree(root);
+            if (id === seq) setReport({ revision, ...result, failed: false });
           } catch {
-            if (id === seq) setReport({ revision, issues: [], failed: true });
+            if (id === seq)
+              setReport({ revision, issues: [], targets: [], failed: true });
           }
         }, 250);
       }

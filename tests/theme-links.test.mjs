@@ -14,6 +14,7 @@ import {
   colorLinks,
   editColor,
   generateStudioTheme,
+  randomStudioTheme,
   repairThemeContrast,
   setColorLink,
   studioThemeSchema,
@@ -81,7 +82,7 @@ test("a dark-only warning repairs its own ink when unlinked and satisfies both s
   const independent = repairThemeContrast(
     setColorLink(start, "light", ink, false),
     audits,
-  );
+  ).theme;
   assert.equal(independent.light[ink], start.light[ink]);
   assert.ok(
     contrastLc(independent.dark[ink], dark.surface) >= APCA_LARGE_TEXT_MIN,
@@ -89,7 +90,7 @@ test("a dark-only warning repairs its own ink when unlinked and satisfies both s
   const linked = repairThemeContrast(
     setColorLink(start, "light", ink, true),
     audits,
-  );
+  ).theme;
   assert.deepEqual(linked.light[ink], linked.dark[ink]);
   for (const surface of [dark.surface, light.surface])
     assert.ok(contrastLc(linked.light[ink], surface) >= APCA_LARGE_TEXT_MIN);
@@ -114,14 +115,14 @@ test("stored destructive foregrounds settle independently on their page and card
         .map((target) => ({ target }));
       return { mode, targets, failed };
     });
-  const result = repairThemeContrast(theme, audit(theme));
+  const { theme: result } = repairThemeContrast(theme, audit(theme));
   for (const { mode, targets, failed } of audit(result)) {
     assert.equal(targets.length, 2);
     assert.equal(failed.length, 0);
     assert.equal(result[mode].destructive, theme[mode].destructive);
   }
   assert.notDeepEqual(result.light[ink], result.dark[ink]);
-  assert.equal(repairThemeContrast(result, audit(result)), result);
+  assert.equal(repairThemeContrast(result, audit(result)).theme, result);
 });
 
 test("generating a linked automatic accent from dark mode uses the light tint and respects an explicit pick", (t) => {
@@ -243,4 +244,110 @@ test("matching a generated dark accent to a green light accent keeps its text le
     const lc = contrastLc(palette.accentForeground, palette.accent);
     assert.ok(lc >= APCA_TEXT_MIN, String(lc));
   }
+});
+
+function assertPassingPalette(theme) {
+  for (const mode of ["light", "dark"]) {
+    for (const target of paletteTargets(theme[mode])) {
+      const { passes, lc } = assess(theme[mode][target.ink], target);
+      assert.ok(
+        passes,
+        `${mode} ${target.ink} on ${target.surfaceToken} is Lc ${lc.toFixed(2)}`,
+      );
+    }
+  }
+}
+
+test("Randomize repairs generated mid-tone fills and every foreground in both modes", (t) => {
+  let seed = 59;
+  t.mock.method(Math, "random", () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  });
+  for (let i = 0; i < 32; i++) {
+    const theme = randomStudioTheme(i % 2 ? "light" : "dark", i % 3 === 0, {
+      secondaryForeground: true,
+      accentForeground: true,
+    });
+    assertPassingPalette(theme);
+  }
+});
+
+test("partial generation repairs all foregrounds while preserving picked fills", (t) => {
+  t.mock.method(Math, "random", () => 0.96);
+  const theme = createThemeConfig(gray(40), gray(95), gray(25));
+  theme.dark.secondary = gray(10);
+  theme.linkPreferences = { secondaryForeground: true };
+  for (const mode of ["light", "dark"]) {
+    const generated = generateStudioTheme(theme, mode, true, true, false);
+    assertPassingPalette(generated);
+    for (const palette of ["light", "dark"])
+      for (const fill of ["primary", "secondary", "accent"])
+        assert.deepEqual(generated[palette][fill], theme[palette][fill]);
+    assert.ok(!colorLinks(generated).includes("secondaryForeground"));
+    assert.deepEqual(generated.linkPreferences, theme.linkPreferences);
+    assert.equal(generated.contrastUnlinks[0].reason, "unlinked");
+  }
+});
+
+test("contrast repair splits a linked ink when light and dark need opposite polarity", () => {
+  const ink = "secondaryForeground";
+  const theme = createThemeConfig();
+  theme.light[ink] = theme.dark[ink] = gray(10);
+  theme.linkedColors = [ink, "primary"];
+  const audits = [
+    { mode: "light", targets: [{ ink, surface: gray(98), minLc: 60 }] },
+    { mode: "dark", targets: [{ ink, surface: gray(2), minLc: 60 }] },
+  ];
+  const repaired = repairThemeContrast(theme, audits);
+  assert.equal(repaired.diagnostics[0].reason, "unlinked");
+  assert.deepEqual(colorLinks(repaired.theme), ["primary"]);
+  assert.deepEqual(repaired.theme.light[ink], theme.light[ink]);
+  for (const { mode, targets } of audits)
+    assert.ok(assess(repaired.theme[mode][ink], targets[0]).passes);
+  assert.ok(studioThemeSchema.safeParse(repaired.theme).success);
+  assert.equal(
+    repairThemeContrast(repaired.theme, audits).theme,
+    repaired.theme,
+  );
+});
+
+test("passing component text is protected when a same-mode ink conflict blocks repair", () => {
+  const ink = "secondaryForeground";
+  const theme = createThemeConfig();
+  theme.light[ink] = theme.dark[ink] = gray(10);
+  theme.linkedColors = [ink];
+  const white = { ink, surface: gray(100), minLc: 60, sample: "BUTTON:1" };
+  const black = { ink, surface: gray(0), minLc: 60, sample: "BUTTON:2" };
+  const audits = [
+    { mode: "light", targets: [white, black] },
+    { mode: "dark", targets: [black] },
+  ];
+  const repaired = repairThemeContrast(theme, audits);
+  assert.equal(repaired.theme, theme);
+  assert.equal(repaired.diagnostics[0].reason, "linked-conflict");
+  assert.ok(
+    repaired.diagnostics[0].checks.some(
+      ({ source, currentLc }) =>
+        source === white.sample && currentLc >= white.minLc,
+    ),
+  );
+});
+
+test("partial generation reports an impossible pinned fill without moving it", () => {
+  const theme = createThemeConfig(gray(65), gray(40), gray(25));
+  const generated = generateStudioTheme(theme, "light", true, true, false);
+  assert.deepEqual(generated.light.primary, gray(65));
+  const audit = ["light", "dark"].map((mode) => ({
+    mode,
+    targets: paletteTargets(generated[mode]),
+  }));
+  const outcome = repairThemeContrast(generated, audit);
+  assert.equal(outcome.theme, generated);
+  assert.ok(
+    outcome.diagnostics.some(
+      ({ ink, reason }) =>
+        ink === "primaryForeground" && reason === "linked-conflict",
+    ),
+  );
 });

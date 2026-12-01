@@ -41,20 +41,14 @@ export default function ContrastPreview() {
   }, [store]);
   const { ref, report } = useRenderedContrast(request, !!request);
   useEffect(() => {
-    if (!request) return;
-    if (!report) {
-      parent.postMessage(
-        { type: "audit-pending", id: request.id },
-        location.origin,
-      );
-      return;
-    }
+    if (!request || !report) return;
     parent.postMessage(
       {
         type: "audit-result",
         id: request.id,
         failed: report.failed,
         issues: report.issues.map(({ element: _element, ...issue }) => issue),
+        targets: report.targets,
       },
       location.origin,
     );
