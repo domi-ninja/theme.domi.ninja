@@ -274,7 +274,21 @@ export function useRenderedContrast(revision: unknown, enabled = true) {
           }
         }, 250);
       }
-      const mutations = new MutationObserver(schedule);
+      const mutations = new MutationObserver((records) => {
+        // The text audit skips SVG. Charts and icons can redraw after a report.
+        const affectsText = records.some((record) => {
+          const element =
+            record.target instanceof Element
+              ? record.target
+              : record.target.parentElement;
+          if (element?.closest("svg")) return false;
+          if (record.type !== "childList") return true;
+          return [...record.addedNodes, ...record.removedNodes].some(
+            (node) => !(node instanceof SVGElement),
+          );
+        });
+        if (affectsText) schedule();
+      });
       mutations.observe(root, {
         subtree: true,
         childList: true,
