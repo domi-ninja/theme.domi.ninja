@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/customizable/select";
-import { usePreviewControl } from "@/client/lib/workspace-state";
+import { usePreviewControl } from "@/client/lib/preview-state";
 
 export function CreateProject() {
   const [framework, setFramework] = usePreviewControl(
@@ -35,11 +35,11 @@ export function CreateProject() {
       <CardContent>
         <form>
           <div className="grid w-full items-center gap-4">
-            <div className="flex flex-col space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="project-name">Name</Label>
               <Input id="project-name" placeholder="Name of your project" />
             </div>
-            <div className="flex flex-col space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="framework">Framework</Label>
               <Select value={framework} onValueChange={setFramework}>
                 <SelectTrigger id="framework">

@@ -4,19 +4,16 @@ import { backfillCharts } from "@/shared/create-theme-config";
 import { chartKeys } from "@/shared/theme-config";
 import type { StudioTheme } from "@/shared/theme-links";
 import {
-  defaultInvoices,
   defaultPanels,
-  invoiceStatusFilter,
-  studioViewSchema,
   workspaceSchema,
   type PickerModeState,
   type PickerPanelState,
   type PicksState,
-  type PreviewState,
   type SlotState,
   type WorkspaceState,
 } from "@/shared/workspace-codec";
 
+import { previewAtom } from "./preview-state";
 import { selectedThemeAtomId } from "./use-selected-theme";
 import {
   accentSeedAtom,
@@ -25,36 +22,12 @@ import {
   themeConfigAtom,
   themeStackAtom,
 } from "./use-theme-config";
-import { addDays, format, startOfMonth } from "date-fns";
-import { atom, useAtom } from "jotai";
+import { atom } from "jotai";
 
-export { invoiceStatusFilter, studioViewSchema, workspaceSchema };
+export { invoiceStatusFilter, studioViewSchema } from "@/shared/preview-state";
+export { defaultPreview, previewAtom } from "./preview-state";
+export { workspaceSchema };
 
-const monthStart = startOfMonth(new Date());
-export const defaultPreview: PreviewState = {
-  invoices: defaultInvoices,
-  controls: {},
-  mobile: "colors",
-  accountTab: "account",
-  functional: true,
-  performance: false,
-  username: "@jln dev",
-  name: "Julian",
-  from: format(addDays(monthStart, 7), "yyyy-MM-dd"),
-  to: format(addDays(monthStart, 11), "yyyy-MM-dd"),
-  month: format(monthStart, "yyyy-MM-dd"),
-  explore: "shadcn",
-};
-export const previewAtom = atom<PreviewState>(defaultPreview);
-// Only named preview controls are shared. Passwords and payment details never enter this store.
-export function usePreviewControl(key: string, fallback: string) {
-  const [state, setState] = useAtom(previewAtom);
-  return [
-    state.controls[key] ?? fallback,
-    (value: string) =>
-      setState((p) => ({ ...p, controls: { ...p.controls, [key]: value } })),
-  ] as const;
-}
 export const panelsAtom = atom<PickerPanelState[]>(defaultPanels);
 export const slotAtom = atom<SlotState>("primary");
 export const showBothModesAtom = atom(false);

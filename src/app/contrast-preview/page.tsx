@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { MirrorRequest } from "@/client/components/preview-contrast";
-import { PreviewExamples } from "@/client/components/theme-components";
+import { PreviewExamples } from "@/client/components/preview-examples";
 import { ThemeStyleSheet } from "@/client/components/theme-style-sheet";
 import { useRenderedContrast } from "@/client/lib/rendered-contrast";
 import { feedbackAttributes } from "@/client/lib/theme-to-styles";

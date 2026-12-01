@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/client/components/customizable/select";
 import * as Icons from "@/client/components/icons";
-import { usePreviewControl } from "@/client/lib/workspace-state";
+import { usePreviewControl } from "@/client/lib/preview-state";
 
 export function PaymentMethod() {
   const [method, setMethod] = usePreviewControl(

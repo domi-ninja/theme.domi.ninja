@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/customizable/table";
-import { invoiceStatusFilter, previewAtom } from "@/client/lib/workspace-state";
+import { invoiceStatusFilter, previewAtom } from "@/client/lib/preview-state";
 
 import { useAtom } from "jotai";
 import { ChevronLeft, ChevronRight } from "lucide-react";

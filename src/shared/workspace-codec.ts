@@ -16,7 +16,15 @@ import {
   type StudioTheme,
 } from "@/shared/theme-links";
 
+import { previewSchema, type PreviewState } from "./preview-state";
 import { z } from "zod";
+
+export {
+  defaultInvoices,
+  invoiceStatusFilter,
+  studioViewSchema,
+} from "./preview-state";
+export type { PreviewState } from "./preview-state";
 
 export const themeColorKeys = [
   "background",
@@ -68,42 +76,8 @@ const pickSchema = z.object({
   }),
 });
 const picksSchema = z.record(ThemeConfigSchema.shape.light.keyof(), pickSchema);
-const dateSchema = z.string().date();
-export const invoiceStatusFilter = z.enum([
-  "All",
-  "Paid",
-  "Pending",
-  "Unpaid",
-  "Sent",
-]);
-export const defaultInvoices = {
-  status: invoiceStatusFilter.enum.All,
-  page: 1,
-};
-export const studioViewSchema = z.enum(["colors", "preview", "editor"]);
-export const previewSchema = z.object({
-  invoices: z
-    .object({
-      status: invoiceStatusFilter,
-      page: z.number().int().positive().safe(),
-    })
-    .default(defaultInvoices),
-  controls: z.record(z.string(), z.string()).default({}),
-  mobile: studioViewSchema,
-  accountTab: z.string(),
-  functional: z.boolean(),
-  performance: z.boolean(),
-  username: z.string(),
-  name: z.string(),
-  from: dateSchema.nullable(),
-  to: dateSchema.nullable(),
-  month: dateSchema.nullable(),
-  explore: z.string(),
-});
-
 export type PickerPanelState = z.infer<typeof pickerSchema>;
 export type PicksState = z.infer<typeof picksSchema>;
-export type PreviewState = z.infer<typeof previewSchema>;
 export type SlotState = z.infer<typeof slotSchema>;
 export type PickerModeState = z.infer<typeof pickerModeSchema>;
 

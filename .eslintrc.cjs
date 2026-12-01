@@ -74,6 +74,7 @@ const config = {
     "**/*.config.cjs",
     ".next",
     "dist",
+    "export-template",
     "pnpm-lock.yaml",
   ],
   reportUnusedDisableDirectives: true,

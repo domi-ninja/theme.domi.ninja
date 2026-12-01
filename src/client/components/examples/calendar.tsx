@@ -1,7 +1,7 @@
 "use client";
 
 import { Calendar } from "@/client/components/customizable/calendar";
-import { previewAtom } from "@/client/lib/workspace-state";
+import { previewAtom } from "@/client/lib/preview-state";
 
 import { format, parseISO } from "date-fns";
 import { useAtom } from "jotai";

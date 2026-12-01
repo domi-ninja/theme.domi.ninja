@@ -281,19 +281,37 @@ body:has([data-radius="2rem"]) .customizable {
 [data-stroke="3px"] .border {
   border-width: 3px;
 }
-[data-primary-outline="true"] .preview-primary-button,
+[data-primary-outline="true"] .preview-primary-button {
+  border: var(--preview-stroke, 1px) solid
+    color-mix(in oklab, hsl(var(--primary)) 72%, var(--button-ink));
+}
+[data-secondary-outline="true"] .preview-outline-button {
+  border: var(--preview-stroke, 1px) solid hsl(var(--input));
+}
 [data-secondary-outline="true"]
-  :is(
-    .preview-secondary-button,
-    .preview-outline-button,
-    .bg-secondary.text-secondary-foreground,
-    .bg-success.text-success-foreground,
-    .bg-warning.text-warning-foreground,
-    .bg-info.text-info-foreground,
-    .bg-destructive.text-destructive-foreground,
-    [role="alert"].text-destructive-foreground
-  ) {
-  border: var(--preview-stroke, 1px) solid hsl(var(--foreground));
+  :is(.preview-secondary-button, .bg-secondary.text-secondary-foreground) {
+  border: var(--preview-stroke, 1px) solid
+    color-mix(in oklab, hsl(var(--secondary)) 72%, hsl(var(--secondary-foreground)));
+}
+[data-secondary-outline="true"] .bg-success.text-success-foreground {
+  border: var(--preview-stroke, 1px) solid
+    color-mix(in oklab, hsl(var(--success)) 72%, hsl(var(--success-foreground)));
+}
+[data-secondary-outline="true"] .bg-warning.text-warning-foreground {
+  border: var(--preview-stroke, 1px) solid
+    color-mix(in oklab, hsl(var(--warning)) 72%, hsl(var(--warning-foreground)));
+}
+[data-secondary-outline="true"] .bg-info.text-info-foreground {
+  border: var(--preview-stroke, 1px) solid
+    color-mix(in oklab, hsl(var(--info)) 72%, hsl(var(--info-foreground)));
+}
+[data-secondary-outline="true"] .bg-destructive.text-destructive-foreground {
+  border: var(--preview-stroke, 1px) solid
+    color-mix(in oklab, hsl(var(--destructive)) 72%, var(--destructive-on-fill));
+}
+[data-secondary-outline="true"] [role="alert"].text-destructive-foreground {
+  border: var(--preview-stroke, 1px) solid
+    color-mix(in oklab, hsl(var(--card)) 72%, hsl(var(--destructive-foreground)));
 }
 [data-shadow="none"] .preview-card {
   box-shadow: none;

@@ -12,3 +12,5 @@ dist
 *.log
 *.tsbuildinfo
 .vercel
+test-results
+public/exports/vite-template.zip

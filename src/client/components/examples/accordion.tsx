@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/client/components/customizable/accordion";
-import { usePreviewControl } from "@/client/lib/workspace-state";
+import { usePreviewControl } from "@/client/lib/preview-state";
 
 export function AccordionDemo() {
   const [accordion, setAccordion] = usePreviewControl(

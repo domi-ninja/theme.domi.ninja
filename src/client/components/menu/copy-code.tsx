@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { CopyButton } from "@/client/components/copy-button";
 import { MenuButton } from "@/client/components/menu/menu-button";
 import { Button } from "@/client/components/ui/button";
@@ -24,6 +26,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
+import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { useSelectedTheme } from "@/client/lib/use-selected-theme";
 import { useThemeConfig } from "@/client/lib/use-theme-config";
 import { configToCss, themeExportFilename } from "@/shared/theme-css";
@@ -33,8 +36,8 @@ import { Download } from "lucide-react";
 import { RemoveScroll } from "react-remove-scroll";
 import { toast } from "sonner";
 
-const title = "Export theme CSS";
-const description = "Copy the CSS below or download it as a stylesheet file.";
+const title = "Export theme";
+const description = "Copy the theme CSS or download the runnable Vite demo.";
 
 export const CopyCode = () => {
   const isMobile = useIsMobile();
@@ -67,7 +70,7 @@ export const CopyCode = () => {
             <MenuButton>Export</MenuButton>
           </TooltipTrigger>
         </DialogTrigger>
-        <TooltipContent>Copy or download current theme CSS</TooltipContent>
+        <TooltipContent>Export the current theme</TooltipContent>
       </Tooltip>
       <DialogContent className="flex max-h-[95vh] w-[98vw] max-w-screen-lg flex-col">
         <DialogHeader>
@@ -83,18 +86,17 @@ export const CopyCode = () => {
 const Content = () => {
   const config = useThemeConfig();
   const selectedTheme = useSelectedTheme();
+  const mode = useResolvedTheme();
+  const [exporting, setExporting] = useState(false);
 
   const themeTemplate = configToCss(config);
+  const filename = themeExportFilename(
+    config,
+    themeTemplate,
+    selectedTheme?.name,
+  );
 
-  function downloadCss() {
-    const filename = themeExportFilename(
-      config,
-      themeTemplate,
-      selectedTheme?.name,
-    );
-    const blob = new Blob([themeTemplate], {
-      type: "text/css;charset=utf-8",
-    });
+  function download(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -106,14 +108,45 @@ const Content = () => {
     toast.success(`Downloaded ${filename}`);
   }
 
+  async function downloadApp() {
+    setExporting(true);
+    try {
+      const { exportDemo } = await import("@/client/lib/export-demo");
+      const blob = await exportDemo(config, mode ?? "light");
+      download(blob, filename.replace(/\.css$/, "-vite.zip"));
+    } catch {
+      toast.error("Could not download the Vite app.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={downloadCss}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            download(
+              new Blob([themeTemplate], { type: "text/css;charset=utf-8" }),
+              filename,
+            )
+          }
+        >
           <Download className="mr-2 size-3.5" aria-hidden="true" />
           Download .css
         </Button>
         <CopyButton value={themeTemplate} />
+        <Button
+          size="sm"
+          disabled={exporting}
+          aria-busy={exporting}
+          onClick={downloadApp}
+        >
+          <Download className="mr-2 size-3.5" aria-hidden="true" />
+          Download Vite app (.zip)
+        </Button>
       </div>
       <div className="relative grid min-h-0 flex-1 rounded-md border bg-muted">
         <pre className="h-full overflow-auto">

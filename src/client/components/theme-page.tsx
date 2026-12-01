@@ -3,11 +3,9 @@
 import { type ReactNode } from "react";
 import Link from "next/link";
 
+import { PreviewExamples } from "@/client/components/preview-examples";
 import { StyleProvider } from "@/client/components/style-provider";
-import {
-  PreviewExamples,
-  ThemeComponents,
-} from "@/client/components/theme-components";
+import { ThemeComponents } from "@/client/components/theme-components";
 import { Button } from "@/client/components/ui/button";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { showBothModesAtom } from "@/client/lib/workspace-state";

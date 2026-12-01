@@ -5,7 +5,7 @@ import { useId } from "react";
 import { Button } from "@/client/components/customizable/button";
 import { Card, CardTitle } from "@/client/components/customizable/card";
 import { Switch } from "@/client/components/customizable/switch";
-import { usePreviewControl } from "@/client/lib/workspace-state";
+import { usePreviewControl } from "@/client/lib/preview-state";
 
 import { Bell } from "lucide-react";
 

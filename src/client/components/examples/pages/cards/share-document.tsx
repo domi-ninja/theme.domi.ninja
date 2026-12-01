@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/client/components/customizable/select";
 import { Separator } from "@/client/components/customizable/separator";
-import { usePreviewControl } from "@/client/lib/workspace-state";
+import { usePreviewControl } from "@/client/lib/preview-state";
 
 export const ShareDocument = () => {
   const [olivia, setOlivia] = usePreviewControl(

@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/client/components/customizable/select";
 import { Textarea } from "@/client/components/customizable/textarea";
-import { usePreviewControl } from "@/client/lib/workspace-state";
+import { usePreviewControl } from "@/client/lib/preview-state";
 
 export function ReportIssue() {
   const [category, setCategory] = usePreviewControl(

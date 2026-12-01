@@ -1,4 +1,8 @@
-import { backfillCharts, destructiveLabel } from "@/shared/create-theme-config";
+import {
+  backfillCharts,
+  buttonTextColors,
+  destructiveLabel,
+} from "@/shared/create-theme-config";
 import {
   chartKeys,
   feedbackVariables,
@@ -107,25 +111,47 @@ ${dark}
     );
   else if (appearance.borderWidth !== "1px")
     rules.push(`.border { border-width: ${appearance.borderWidth}; }`);
-  const outlined = [];
-  if (appearance.primaryOutline)
-    outlined.push(':is(button, a, [data-slot="button"]).bg-primary');
-  if (appearance.secondaryOutline)
-    outlined.push(
-      ':is(button, a, [data-slot="button"]).bg-secondary',
-      ':is(button, a, [data-slot="button"])[data-variant="outline"]',
-      ':is(button, a, [data-slot="button"]).border.bg-background.hover\\:bg-accent.hover\\:text-accent-foreground',
-      ".preview-outline-button",
-      ...["secondary", "success", "warning", "info", "destructive"].map(
-        (variant) => `.bg-${variant}.text-${variant}-foreground`,
-      ),
-      '[role="alert"]:is(.text-destructive, .text-destructive-foreground)',
-      ':is([data-slot="button"], [data-slot="badge"], [data-slot="alert"], [data-slot="toast"]):is([data-variant="secondary"], [data-variant="success"], [data-variant="warning"], [data-variant="info"], [data-variant="destructive"])',
-    );
-  if (outlined.length)
+  const setBorder = (selector: string, color: string) => {
     rules.push(
-      `${outlined.join(",\n")} { border: ${appearance.borderWidth} solid var(--foreground); }`,
+      `${selector} { border: ${appearance.borderWidth} solid ${color}; }`,
     );
+  };
+  const tintedOutline = (fill: string, ink: string) =>
+    `color-mix(in oklab, var(--${fill}) 72%, ${ink})`;
+  if (appearance.primaryOutline)
+    setBorder(
+      ':is(button, a, [data-slot="button"]).bg-primary',
+      tintedOutline("primary", "var(--primary-foreground)"),
+    );
+  if (appearance.secondaryOutline) {
+    setBorder(
+      ':is(button, a, [data-slot="button"])[data-variant="outline"], :is(button, a, [data-slot="button"]).border.bg-background.hover\\:bg-accent.hover\\:text-accent-foreground, .preview-outline-button',
+      "var(--input)",
+    );
+    for (const variant of [
+      "secondary",
+      "success",
+      "warning",
+      "info",
+      "destructive",
+    ]) {
+      const selectors = [
+        `.bg-${variant}.text-${variant}-foreground`,
+        `:is([data-slot="button"], [data-slot="badge"], [data-slot="alert"], [data-slot="toast"])[data-variant="${variant}"]`,
+      ];
+      if (variant === "secondary")
+        selectors.push(':is(button, a, [data-slot="button"]).bg-secondary');
+      const ink =
+        variant === "destructive"
+          ? "var(--destructive-on-fill)"
+          : `var(--${variant}-foreground)`;
+      setBorder(selectors.join(", "), tintedOutline(variant, ink));
+    }
+    setBorder(
+      '[role="alert"]:is(.text-destructive, .text-destructive-foreground):not(.bg-destructive)',
+      tintedOutline("card", "var(--destructive-foreground)"),
+    );
+  }
   if (appearance.shadow === "soft") {
     const cards = ':is([data-slot="card"], .bg-card.rounded-lg)';
     rules.push(
@@ -149,6 +175,28 @@ ${tokens}
 .dark { --destructive-on-fill: ${onFill(darkTheme)}; }
 ${rules.join("\n")}`;
 };
+
+export function demoThemeToCss(config: StudioTheme) {
+  const block = (selector: string, theme: Theme) => {
+    const { filled, link } = buttonTextColors(theme);
+    const buttonInk =
+      filled === "primaryForeground" ? "var(--primary-foreground)" : filled;
+    const linkInk = {
+      primary: "var(--primary)",
+      primaryForeground: "var(--primary-foreground)",
+      foreground: "var(--foreground)",
+      black: "black",
+      white: "white",
+    }[link];
+    return `${selector} { --button-ink: ${buttonInk}; --link-ink: ${linkInk}; }`;
+  };
+  const demo = [
+    block(":root", config.light),
+    block(".dark", config.dark),
+    ".preview-primary-button.bg-primary { border-color: color-mix(in oklab, var(--primary) 72%, var(--button-ink)); }",
+  ];
+  return configToCss(config) + "\n" + demo.join("\n") + "\n";
+}
 
 const paletteTokens = new Map(
   keys.strict(variables).map((key) => ["--" + variables[key], key] as const),

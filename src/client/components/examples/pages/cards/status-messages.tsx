@@ -5,7 +5,7 @@ import { useId } from "react";
 import { Alert } from "@/client/components/customizable/alert";
 import { Button } from "@/client/components/customizable/button";
 import { Card, CardTitle } from "@/client/components/customizable/card";
-import { usePreviewControl } from "@/client/lib/workspace-state";
+import { usePreviewControl } from "@/client/lib/preview-state";
 
 import { CircleCheck, Info, TriangleAlert } from "lucide-react";
 

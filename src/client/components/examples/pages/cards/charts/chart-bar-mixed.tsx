@@ -34,23 +34,23 @@ const chartConfig = {
   },
   chrome: {
     label: "Chrome",
-    color: "hsl(var(--chart-1))",
+    color: "var(--chart-color-1, hsl(var(--chart-1)))",
   },
   safari: {
     label: "Safari",
-    color: "hsl(var(--chart-2))",
+    color: "var(--chart-color-2, hsl(var(--chart-2)))",
   },
   firefox: {
     label: "Firefox",
-    color: "hsl(var(--chart-3))",
+    color: "var(--chart-color-3, hsl(var(--chart-3)))",
   },
   edge: {
     label: "Edge",
-    color: "hsl(var(--chart-4))",
+    color: "var(--chart-color-4, hsl(var(--chart-4)))",
   },
   other: {
     label: "Other",
-    color: "hsl(var(--chart-5))",
+    color: "var(--chart-color-5, hsl(var(--chart-5)))",
   },
 } satisfies ChartConfig;
 

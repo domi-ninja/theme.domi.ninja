@@ -8,7 +8,7 @@ import {
 } from "@/client/components/customizable/card";
 import { Label } from "@/client/components/customizable/label";
 import { Switch } from "@/client/components/customizable/switch";
-import { previewAtom } from "@/client/lib/workspace-state";
+import { previewAtom } from "@/client/lib/preview-state";
 
 import { useAtom } from "jotai";
 

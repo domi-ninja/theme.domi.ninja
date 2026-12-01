@@ -65,6 +65,36 @@ test("generate keeps the existing style and randomize includes a valid style", (
   );
 });
 
+test("filled button outlines use semantic inks and the outline variant uses the input border", () => {
+  const { config } = exampleThemes[0];
+  const css = configToCss({
+    ...config,
+    appearance: {
+      ...config.appearance,
+      primaryOutline: true,
+      secondaryOutline: true,
+    },
+  });
+  for (const variant of [
+    "primary",
+    "secondary",
+    "success",
+    "warning",
+    "info",
+  ]) {
+    assert.ok(
+      css.includes(
+        `color-mix(in oklab, var(--${variant}) 72%, var(--${variant}-foreground))`,
+      ),
+    );
+  }
+  assert.match(
+    css,
+    /\.preview-outline-button \{ border: \d+px solid var\(--input\);/,
+  );
+  assert.doesNotMatch(css, /solid var\(--foreground\)/);
+});
+
 test("import uses the winning theme declarations in each mode", () => {
   const parsed = cssToTheme(`
     :root {

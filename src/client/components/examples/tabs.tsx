@@ -21,7 +21,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/client/components/customizable/tabs";
-import { previewAtom } from "@/client/lib/workspace-state";
+import { previewAtom } from "@/client/lib/preview-state";
 
 import { useAtom } from "jotai";
 
@@ -58,8 +58,8 @@ export function TabsDemo() {
                 done.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="space-y-1">
+            <CardContent className="grid gap-2">
+              <div className="grid gap-1">
                 <Label htmlFor="name-tabs">Name</Label>
                 <Input
                   id="name-tabs"
@@ -69,7 +69,7 @@ export function TabsDemo() {
                   }
                 />
               </div>
-              <div className="space-y-1">
+              <div className="grid gap-1">
                 <Label htmlFor="username">Username</Label>
                 <Input
                   ref={usernameInput}
@@ -112,12 +112,12 @@ export function TabsDemo() {
               out.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="space-y-1">
+          <CardContent className="grid gap-2">
+            <div className="grid gap-1">
               <Label htmlFor="current">Current password</Label>
               <Input id="current" type="password" />
             </div>
-            <div className="space-y-1">
+            <div className="grid gap-1">
               <Label htmlFor="new">New password</Label>
               <Input id="new" type="password" />
             </div>
