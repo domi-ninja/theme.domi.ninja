@@ -17,8 +17,8 @@ const toRgb = converter("rgb");
 function expectSameColor(actual, expected) {
   const a = toRgb(actual);
   const b = toRgb(expected);
-  expect(a).toBeDefined();
-  expect(b).toBeDefined();
+  expect(a, `Could not read exported color "${actual}"`).toBeDefined();
+  expect(b, `Could not read studio color "${expected}"`).toBeDefined();
   for (const channel of ["r", "g", "b"]) {
     expect(Math.abs(a[channel] - b[channel])).toBeLessThan(2 / 255);
   }
@@ -303,7 +303,10 @@ for (const [colorScheme, width] of [
               .locator(selector)
               .first()
               .evaluate((el, prop) => getComputedStyle(el)[prop], property);
-          expectSameColor(await paint(exportedDemo), await paint(studioDemo));
+          // Recharts can mount a path before assigning its animated paint.
+          await expect(async () => {
+            expectSameColor(await paint(exportedDemo), await paint(studioDemo));
+          }, `Matching ${property} for ${selector}`).toPass({ timeout: 5000 });
         }
         await compareDemos(studioDemo, exportedDemo, testInfo);
 
