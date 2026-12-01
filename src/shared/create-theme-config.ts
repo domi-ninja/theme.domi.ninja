@@ -80,19 +80,20 @@ const colordToHsl = (color: Colord): Hsl => {
 const createBackgroundLight = (hue: number, faker: Random): Hsl => {
   return {
     h: hue,
-    s: faker.number.int({ min: 30, max: 70 }),
-    l: faker.number.int({ min: 98, max: 100 }),
+    s: faker.number.int({ min: 15, max: 55 }),
+    l: faker.number.int({ min: 91, max: 94 }),
   };
 };
 
 // HSL lightness of the lighter slate-gray dark-mode endpoint, rgb(115, 115, 115).
 const maxDarkSurfaceLightness = (115 / 255) * 100;
+const maxDarkBackgroundLightness = maxDarkSurfaceLightness - 5;
 
 const createBackgroundDark = (hue: number, faker: Random): Hsl => {
   return {
     h: hue,
     s: faker.helpers.arrayElement([0, 0, 0, 2, 4, 6]),
-    l: faker.number.float({ min: 0, max: maxDarkSurfaceLightness }),
+    l: faker.number.float({ min: 0, max: maxDarkBackgroundLightness }),
   };
 };
 
@@ -521,56 +522,19 @@ function separateDanger(primary: Hsl, fill: Hsl): Hsl {
   return fallback ?? fill;
 }
 
-function createCardSurface(
-  background: Hsl,
-  isDark: boolean,
-  preferLighter: boolean,
-): Hsl {
-  const step = isDark ? 5 : 4.5;
-  const candidates: Hsl[] = isDark
-    ? preferLighter
-      ? [
-          {
-            ...background,
-            l: Math.min(maxDarkSurfaceLightness, background.l + step),
-          },
-          { ...background, l: Math.max(0, background.l - step) },
-        ]
-      : [
-          { ...background, l: Math.max(0, background.l - step) },
-          {
-            ...background,
-            l: Math.min(maxDarkSurfaceLightness, background.l + step),
-          },
-        ]
-    : preferLighter
-      ? [
-          { ...background, l: Math.min(100, background.l + step) },
-          { ...background, l: Math.max(90, background.l - step) },
-        ]
-      : [
-          { ...background, l: Math.max(90, background.l - step) },
-          { ...background, l: Math.min(100, background.l + step) },
-        ];
-
-  for (const candidate of candidates) {
-    if (oklabDistance(background, candidate) >= MIN_CARD_BG_SEPARATION) {
-      return candidate;
-    }
-  }
-  // Fallback: push further in the side with more room so separation is guaranteed.
-  const minL = isDark ? 0 : 88;
+function createCardSurface(background: Hsl, isDark: boolean): Hsl {
+  // Cards are always lighter than the page background in both light and dark modes.
   const maxL = isDark ? maxDarkSurfaceLightness : 100;
-  const goUp = maxL - background.l >= background.l - minL;
-  let l = background.l;
-  for (let i = 0; i < 20; i++) {
-    l = goUp ? Math.min(maxL, l + 1) : Math.max(minL, l - 1);
-    const candidate = { ...background, l };
+  for (let step = 5; step <= 12; step += 1) {
+    const candidate = {
+      ...background,
+      l: Math.min(maxL, background.l + step),
+    };
     if (oklabDistance(background, candidate) >= MIN_CARD_BG_SEPARATION) {
       return candidate;
     }
   }
-  return { ...background, l };
+  return { ...background, l: maxL };
 }
 
 export const createThemeConfig = (
@@ -596,8 +560,8 @@ export const createThemeConfig = (
 
   const cardBoolean = faker.datatype.boolean();
 
-  const cardLight = createCardSurface(backgroundLight, false, cardBoolean);
-  const cardDark = createCardSurface(backgroundDark, true, cardBoolean);
+  const cardLight = createCardSurface(backgroundLight, false);
+  const cardDark = createCardSurface(backgroundDark, true);
 
   const cardLightForeground = cardBoolean
     ? colordToHsl(new Colord(foregroundLight).darken(0.01))

@@ -145,6 +145,10 @@ test("all core generated palette constraints hold across 100 random runs", (t) =
     assert.ok(oklch(css(theme.light.accent)).l >= 0.86 - 1e-5);
     for (const m of ["light", "dark"]) {
       const p = theme[m];
+      assert.ok(
+        p.card.l > p.background.l,
+        `run ${i} ${m}: expected card (${p.card.l}) to be lighter than background (${p.background.l})`,
+      );
       assert.equal(p.destructive.s, 100);
       assert.ok(oklch(css(p.destructive)).c >= 0.15);
       assert.ok(p.destructiveForeground.l >= 10);

@@ -239,7 +239,7 @@ test("dark surfaces span black through lighter slate grays, including neutral an
     }
     const { r, g, b } = rgb(css(dark.background));
     if (r === g && g === b) shades.add(Math.round(g * 255));
-    if (roll > 0.99) assert.ok(Math.min(r, g, b) * 255 >= 105);
+    if (roll > 0.99) assert.ok(Math.min(r, g, b) * 255 >= 95);
   }
   assert.ok(shades.has(0));
   assert.ok([...shades].some((shade) => shade >= 50));
