@@ -237,6 +237,9 @@ const css = ({ h, s, l }: Hsl) => ({
 });
 
 export const MIN_SECONDARY_SEPARATION = 0.28;
+export const MIN_CARD_BG_SEPARATION = 0.035;
+export const MIN_INPUT_CARD_SEPARATION = 0.22;
+export const MIN_DANGER_HUE_GAP = 14;
 
 export function oklabDistance(a: Hsl, b: Hsl) {
   const x = toOklab(css(a));
@@ -471,11 +474,13 @@ export function matchDestructiveHues(
       if (toOklch(css(fill)).c >= 0.15) return fill;
     }
   }
-  // These red, pink and orange alternatives also cover independently picked red primaries.
-  for (const h of [source.h, target.h, 350, 330, 320, 60, 75, 310]) {
+  // Keep destructive hues in red / crimson / vermilion instead of drifting into pink.
+  for (const h of [source.h, target.h, 28, 12, 38, 4, 46, 356, 52]) {
     if (
       h === undefined ||
-      [reds.light, reds.dark].some((red) => red && hueDistance(red.h, h) < 30)
+      [reds.light, reds.dark].some(
+        (red) => red && hueDistance(red.h, h) < MIN_DANGER_HUE_GAP,
+      )
     )
       continue;
     const light = fillAtHue("light", h),
@@ -488,22 +493,23 @@ export function matchDestructiveHues(
   }
 }
 
-// Preserve vividness and separate the destructive fill from a red primary.
+// Preserve vividness and separate the destructive fill from a red primary
+// without drifting far into pink/magenta.
 function separateDanger(primary: Hsl, fill: Hsl): Hsl {
   const red = visibleRed(primary);
   if (!red) return fill;
   const redHue = red.h;
   const distinct = (candidate: Oklch) =>
     candidate.h !== undefined &&
-    hueDistance(candidate.h, redHue) >= 30 &&
-    Math.abs(candidate.l - red.l) >= 0.18;
+    hueDistance(candidate.h, redHue) >= MIN_DANGER_HUE_GAP &&
+    Math.abs(candidate.l - red.l) >= 0.16;
   const legible = (candidate: Hsl) =>
     Math.max(contrastLc(white, candidate), contrastLc(black, candidate)) >=
     APCA_TEXT_MIN;
   if (distinct(toOklch(css(fill))) && legible(fill)) return fill;
   let fallback;
-  for (const h of [fill.h, 334, 34, 320, 40]) {
-    for (const l of [fill.l, 48, 38, 60, 32, 65, 26, 15, 78]) {
+  for (const h of [fill.h, 344, 24, 340, 26, 338, 12, 4]) {
+    for (const l of [fill.l, 48, 38, 60, 32, 65, 26, 72]) {
       const candidate = { h, l, s: 100 };
       const color = toOklch(css(candidate));
       if (distinct(color)) {
@@ -513,6 +519,58 @@ function separateDanger(primary: Hsl, fill: Hsl): Hsl {
     }
   }
   return fallback ?? fill;
+}
+
+function createCardSurface(
+  background: Hsl,
+  isDark: boolean,
+  preferLighter: boolean,
+): Hsl {
+  const step = isDark ? 5 : 4.5;
+  const candidates: Hsl[] = isDark
+    ? preferLighter
+      ? [
+          {
+            ...background,
+            l: Math.min(maxDarkSurfaceLightness, background.l + step),
+          },
+          { ...background, l: Math.max(0, background.l - step) },
+        ]
+      : [
+          { ...background, l: Math.max(0, background.l - step) },
+          {
+            ...background,
+            l: Math.min(maxDarkSurfaceLightness, background.l + step),
+          },
+        ]
+    : preferLighter
+      ? [
+          { ...background, l: Math.min(100, background.l + step) },
+          { ...background, l: Math.max(90, background.l - step) },
+        ]
+      : [
+          { ...background, l: Math.max(90, background.l - step) },
+          { ...background, l: Math.min(100, background.l + step) },
+        ];
+
+  for (const candidate of candidates) {
+    if (oklabDistance(background, candidate) >= MIN_CARD_BG_SEPARATION) {
+      return candidate;
+    }
+  }
+  // Fallback: push further in the side with more room so separation is guaranteed.
+  const minL = isDark ? 0 : 88;
+  const maxL = isDark ? maxDarkSurfaceLightness : 100;
+  const goUp = maxL - background.l >= background.l - minL;
+  let l = background.l;
+  for (let i = 0; i < 20; i++) {
+    l = goUp ? Math.min(maxL, l + 1) : Math.max(minL, l - 1);
+    const candidate = { ...background, l };
+    if (oklabDistance(background, candidate) >= MIN_CARD_BG_SEPARATION) {
+      return candidate;
+    }
+  }
+  return { ...background, l };
 }
 
 export const createThemeConfig = (
@@ -538,18 +596,8 @@ export const createThemeConfig = (
 
   const cardBoolean = faker.datatype.boolean();
 
-  const cardLight = cardBoolean
-    ? colordToHsl(new Colord(backgroundLight).darken(0.01))
-    : backgroundLight;
-  const cardDark = cardBoolean
-    ? {
-        ...backgroundDark,
-        l:
-          backgroundDark.l + 1.5 <= maxDarkSurfaceLightness
-            ? backgroundDark.l + 1.5
-            : Math.max(0, backgroundDark.l - 2),
-      }
-    : backgroundDark;
+  const cardLight = createCardSurface(backgroundLight, false, cardBoolean);
+  const cardDark = createCardSurface(backgroundDark, true, cardBoolean);
 
   const cardLightForeground = cardBoolean
     ? colordToHsl(new Colord(foregroundLight).darken(0.01))
@@ -672,13 +720,42 @@ export const createThemeConfig = (
   const borderLight = {
     h: backgroundLight.h,
     s: borderDeviations.s,
-    l: backgroundLight.l - borderDeviations.l,
+    l: Math.min(backgroundLight.l, cardLight.l) - borderDeviations.l,
   };
 
-  const borderDark = {
+  let inputLightL = Math.max(20, borderLight.l - 34);
+  while (
+    inputLightL > 10 &&
+    (oklabDistance({ ...borderLight, l: inputLightL }, cardLight) <
+      MIN_INPUT_CARD_SEPARATION ||
+      contrastLc({ ...borderLight, l: inputLightL }, cardLight) < 30)
+  ) {
+    inputLightL -= 2;
+  }
+  const inputLight = { ...borderLight, l: inputLightL };
+
+  let inputDarkL = Math.min(86, Math.max(24, cardDark.l + 18));
+  while (
+    inputDarkL < 88 &&
+    (oklabDistance(
+      { ...backgroundDark, s: borderDeviations.s, l: inputDarkL },
+      cardDark,
+    ) < MIN_INPUT_CARD_SEPARATION ||
+      contrastLc(
+        { ...backgroundDark, s: borderDeviations.s, l: inputDarkL },
+        cardDark,
+      ) < 25)
+  ) {
+    inputDarkL += 2;
+  }
+  const inputDark = {
     h: backgroundDark.h,
     s: borderDeviations.s,
-    l: Math.max(faker.number.int({ min: 10, max: 15 }), cardDark.l + 6),
+    l: inputDarkL,
+  };
+  const borderDark = {
+    ...inputDark,
+    l: Math.min(92, inputDark.l + 4),
   };
 
   const chartLight = buildChartTheme({
@@ -717,7 +794,7 @@ export const createThemeConfig = (
       muted: mutedLight,
       mutedForeground: mutedForegroundLight,
       border: borderLight,
-      input: { ...borderLight, l: borderLight.l - 34 },
+      input: inputLight,
       ring: primaryLight,
       ...chartLight,
     },
@@ -744,7 +821,7 @@ export const createThemeConfig = (
       muted: mutedDark,
       mutedForeground: mutedForegroundDark,
       border: borderDark,
-      input: { ...borderDark, l: borderDark.l - 2 },
+      input: inputDark,
       ring: primaryDark,
       ...chartDark,
     },

@@ -11,6 +11,7 @@ import {
 } from "../src/shared/contrast-audit.ts";
 import { createThemeConfig } from "../src/shared/create-theme-config.ts";
 import {
+  applyGenerateUnlinkedToggle,
   canLink,
   colorLinks,
   editColor,
@@ -20,6 +21,7 @@ import {
   rerollAffectedColors,
   setColorLink,
   studioThemeSchema,
+  usualLinkedColors,
 } from "../src/shared/theme-links.ts";
 import { converter } from "culori";
 
@@ -206,8 +208,8 @@ test("unlinked generation matches OKHCL hue per token and preserves picked seeds
           assert.equal(result[m].destructive.s, 100);
           assert.ok(
             danger.c >= 0.15 &&
-              gap(danger.h, red.h) >= 30 &&
-              Math.abs(danger.l - red.l) >= 0.18,
+              gap(danger.h, red.h) >= 14 &&
+              Math.abs(danger.l - red.l) >= 0.16,
           );
         }
       }
@@ -373,4 +375,31 @@ test("partial generation reports an impossible pinned fill without moving it", (
         ink === "primaryForeground" && reason === "linked-conflict",
     ),
   );
+});
+
+test("Generate theme preserves existing linked/unlinked state instead of randomizing it, and toggle resets to usual/unlinked", (t) => {
+  const random = t.mock.method(Math, "random");
+  const start = applyGenerateUnlinkedToggle(
+    createThemeConfig({ h: 210, s: 70, l: 38 }),
+    "light",
+    false,
+  );
+  assert.deepEqual(colorLinks(start), [...usualLinkedColors]);
+
+  let current = start;
+  for (const roll of [0.05, 0.35, 0.65, 0.9]) {
+    random.mock.mockImplementation(() => roll);
+    current = generateStudioTheme(current, "light", false, false, false);
+    assert.deepEqual(
+      colorLinks(current),
+      [...usualLinkedColors],
+      `linked colors changed on roll=${roll}`,
+    );
+  }
+
+  const unlinked = applyGenerateUnlinkedToggle(current, "light", true);
+  assert.deepEqual(colorLinks(unlinked), []);
+
+  const relinked = applyGenerateUnlinkedToggle(unlinked, "dark", false);
+  assert.deepEqual(colorLinks(relinked), [...usualLinkedColors]);
 });

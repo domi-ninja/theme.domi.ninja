@@ -10,6 +10,9 @@ import {
 } from "../src/shared/contrast-audit.ts";
 import {
   createThemeConfig,
+  MIN_CARD_BG_SEPARATION,
+  MIN_DANGER_HUE_GAP,
+  MIN_INPUT_CARD_SEPARATION,
   MIN_SECONDARY_SEPARATION,
   oklabDistance,
 } from "../src/shared/create-theme-config.ts";
@@ -147,10 +150,46 @@ test("all core generated palette constraints hold across 100 random runs", (t) =
       assert.ok(p.destructiveForeground.l >= 10);
       assert.ok(p.input.l < p.border.l);
       assert.ok(contrastLc(p.foreground, p.background) >= APCA_TEXT_MIN);
+      const cardGap = oklabDistance(p.card, p.background);
+      assert.ok(
+        cardGap >= MIN_CARD_BG_SEPARATION,
+        `run ${i} ${m}: card too close to background (ΔE=${cardGap.toFixed(4)})`,
+      );
+      const inputGap = oklabDistance(p.input, p.card);
+      assert.ok(
+        inputGap >= MIN_INPUT_CARD_SEPARATION,
+        `run ${i} ${m}: input too close to card (ΔE=${inputGap.toFixed(4)})`,
+      );
+      assert.ok(
+        contrastLc(p.input, p.card) >= 25,
+        `run ${i} ${m}: input Lc against card too low (${contrastLc(p.input, p.card).toFixed(1)})`,
+      );
     }
   }
   assert.ok(sawLightDarkGray, "expected dark mode to generate lighter grays");
   assert.ok(sawNearBlack, "expected dark mode to still generate near-blacks");
+});
+
+test("destructive stays in red/crimson/vermilion range when escaping red primaries (never deep pink)", () => {
+  const hueGap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  for (const h of [345, 355, 0, 5, 12, 20]) {
+    for (const l of [25, 40, 52, 65]) {
+      const primary = { h, s: 90, l };
+      const primaryOk = oklch(css(primary));
+      const { light, dark } = createThemeConfig(primary);
+      for (const palette of [light, dark]) {
+        const danger = oklch(css(palette.destructive));
+        assert.ok(
+          hueGap(primaryOk.h, danger.h) >= MIN_DANGER_HUE_GAP,
+          `hue gap too small: primary=${primaryOk.h.toFixed(1)} danger=${danger.h.toFixed(1)}`,
+        );
+        assert.ok(
+          hueGap(danger.h, 25) <= 35,
+          `destructive drifted into pink: oklch hue=${danger.h.toFixed(1)}`,
+        );
+      }
+    }
+  }
 });
 
 test("theme export filenames are clear, safe, and unique across themes and timestamps", () => {

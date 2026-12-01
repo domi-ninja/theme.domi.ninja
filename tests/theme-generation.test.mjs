@@ -176,8 +176,12 @@ test("danger separates from visible red primaries after generation and live edit
       for (const theme of modes) {
         const danger = oklch(css(theme.destructive));
         if (hueGap(primary.h, 20) <= 32) {
-          assert.ok(hueGap(primary.h, danger.h) >= 30);
-          assert.ok(Math.abs(primary.l - danger.l) >= 0.18);
+          assert.ok(hueGap(primary.h, danger.h) >= 14);
+          assert.ok(Math.abs(primary.l - danger.l) >= 0.16);
+          assert.ok(
+            hueGap(danger.h, 25) <= 35,
+            `destructive drifted too far from red (oklch hue=${danger.h})`,
+          );
         }
       }
     }

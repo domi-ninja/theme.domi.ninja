@@ -39,6 +39,12 @@ const eligible = z.enum([
   ...chartKeys,
 ]);
 export type LinkableColor = z.infer<typeof eligible>;
+export const usualLinkedColors: readonly LinkableColor[] = [
+  "primary",
+  "primaryForeground",
+  "ring",
+  ...chartKeys,
+];
 const modeSchema = z.enum(["light", "dark"]);
 const diagnosticCheck = z.object({
   mode: modeSchema,
@@ -123,6 +129,36 @@ export function editColor(
   return { ...theme, [mode]: palette, [other]: opposite, linkedColors: links };
 }
 
+export function applyGenerateUnlinkedToggle(
+  theme: StudioTheme,
+  mode: Mode,
+  unlinkAll: boolean,
+): StudioTheme {
+  if (unlinkAll) {
+    return {
+      ...theme,
+      linkedColors: [],
+      linkPreferences: undefined,
+      contrastUnlinks: undefined,
+    };
+  }
+  const other = otherMode(mode);
+  let opposite = { ...theme[other] };
+  for (const key of usualLinkedColors) {
+    opposite[key] = theme[mode][key];
+  }
+  if (!sameColor(opposite.primary, theme[other].primary)) {
+    opposite = alignDestructiveWithPrimary(opposite);
+  }
+  return {
+    ...theme,
+    [other]: opposite,
+    linkedColors: [...usualLinkedColors],
+    linkPreferences: undefined,
+    contrastUnlinks: undefined,
+  };
+}
+
 export function generateStudioTheme(
   current: StudioTheme,
   mode: Mode,
@@ -147,6 +183,13 @@ export function generateStudioTheme(
   ) {
     generated[other] = generate(current[other])[other];
   }
+  const previousLinks = colorLinks(current);
+  const baselineLinks =
+    previousLinks.length > 0
+      ? previousLinks
+      : usualLinkedColors.filter((key) =>
+          sameColor(current.light[key], current.dark[key]),
+        );
   return {
     ...finishGeneration(
       generated,
@@ -156,6 +199,7 @@ export function generateStudioTheme(
       accentPinned,
       unlinkAll,
       true,
+      baselineLinks,
     ),
     appearance: current.appearance,
   };
@@ -188,13 +232,14 @@ function finishGeneration(
   accentPinned: boolean,
   unlinkAll: boolean,
   primaryPinned: boolean,
+  baselineLinks?: readonly LinkableColor[],
 ): StudioTheme {
   const other = otherMode(mode);
   // A shared automatic accent must meet the light-mode floor from either editor.
   if (
     !unlinkAll &&
     !accentPinned &&
-    preferences?.accent &&
+    (preferences?.accent || baselineLinks?.includes("accent")) &&
     !sameColor(generated.light.accent, generated.dark.accent)
   ) {
     generated.dark = updateThemeSeed(
@@ -203,7 +248,7 @@ function finishGeneration(
       generated.light.accent,
     );
   }
-  const defaults = colorLinks(generated);
+  const defaults = baselineLinks ?? colorLinks(generated);
   const linkedColors = unlinkAll
     ? []
     : eligible.options.filter((k) => preferences?.[k] ?? defaults.includes(k));
