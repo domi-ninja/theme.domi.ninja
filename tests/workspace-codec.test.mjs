@@ -50,6 +50,7 @@ test("compact URL state omits undo history and defaults and stays small", () => 
       picks: {},
       darkPicks: {},
       generateUnlinked: false,
+      showBothModes: false,
       preview: defaultPreview,
       appearance: "dark",
       contrastWarningsOpen: false,
@@ -58,6 +59,7 @@ test("compact URL state omits undo history and defaults and stays small", () => 
   );
 
   assert.equal("history" in payload, false);
+  assert.equal("b" in payload, false);
   const encoded = gzipSync(Buffer.from(JSON.stringify(payload)), {
     level: 9,
   }).toString("base64url");
@@ -70,9 +72,35 @@ test("compact URL state omits undo history and defaults and stays small", () => 
   assert.ok(decoded);
   assert.deepEqual(decoded.panels, defaultPanels);
   assert.equal(decoded.appearance, "dark");
+  assert.equal(decoded.showBothModes, false);
   assert.equal(decoded.history.length, 0);
   assert.ok(
     Math.abs(decoded.theme.dark.background.l - theme.dark.background.l) < 0.02,
+  );
+
+  const splitPayload = encodeWorkspacePayload(
+    {
+      theme,
+      selected: null,
+      secondary: null,
+      accent: null,
+      panels: defaultPanels,
+      compactPickerMode: "RGB",
+      slot: "primary",
+      picks: {},
+      darkPicks: {},
+      generateUnlinked: false,
+      showBothModes: true,
+      preview: defaultPreview,
+      appearance: "dark",
+      contrastWarningsOpen: false,
+    },
+    defaultPreview,
+  );
+  assert.equal(splitPayload.b, true);
+  assert.equal(
+    decodeWorkspacePayload(splitPayload, defaultPreview)?.showBothModes,
+    true,
   );
 });
 

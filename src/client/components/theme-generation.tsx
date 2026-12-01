@@ -15,10 +15,29 @@ import { Switch } from "./ui/switch";
 import { useAtom, useAtomValue } from "jotai";
 import { Sparkles } from "lucide-react";
 
-export function ThemeGeneration() {
+export function GenerateUnlinkedToggle() {
   const unlinkSwitchId = useId();
-  const colorSummaryId = useId();
   const [generateUnlinked, setGenerateUnlinked] = useAtom(generateUnlinkedAtom);
+
+  return (
+    <div className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9">
+      <Switch
+        id={unlinkSwitchId}
+        checked={generateUnlinked}
+        onCheckedChange={setGenerateUnlinked}
+      />
+      <label
+        htmlFor={unlinkSwitchId}
+        className="inline-flex min-h-11 cursor-pointer items-center whitespace-nowrap lg:min-h-9"
+      >
+        Generate unlinked
+      </label>
+    </div>
+  );
+}
+
+export function GenerateThemeButton() {
+  const colorSummaryId = useId();
   const secondary = useAtomValue(secondarySeedAtom);
   const accent = useAtomValue(accentSeedAtom);
   const colors = [
@@ -28,6 +47,8 @@ export function ThemeGeneration() {
   ];
   const generate = useGenerateTheme();
   const generateButton = useRef<HTMLButtonElement>(null);
+  const summary = `Based on ${new Intl.ListFormat("en").format(colors)}.`;
+
   useEffect(function bindGenerateShortcut() {
     function onKeyDown(event: KeyboardEvent) {
       if (
@@ -52,40 +73,23 @@ export function ThemeGeneration() {
   }, []);
 
   return (
-    <section
-      aria-label="Generate theme"
-      className="flex min-w-0 flex-wrap items-start gap-2"
-    >
-      <div className="flex min-h-11 items-center gap-2 text-sm">
-        <Switch
-          id={unlinkSwitchId}
-          checked={generateUnlinked}
-          onCheckedChange={setGenerateUnlinked}
-        />
-        <label
-          htmlFor={unlinkSwitchId}
-          className="inline-flex min-h-11 items-center"
-        >
-          Generate unlinked
-        </label>
-      </div>
-      <div className="grid min-w-0 flex-[1_1_6rem] gap-1">
-        <Button
-          type="button"
-          ref={generateButton}
-          aria-describedby={colorSummaryId}
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          onClick={generate}
-          className="h-auto min-h-11 w-full flex-wrap gap-x-2 gap-y-0.5 px-1 sm:px-2"
-        >
-          <Sparkles className="hidden size-4 sm:block" aria-hidden="true" />
-          Generate theme
-          <GenerateShortcut />
-        </Button>
-        <p id={colorSummaryId} className="text-xs text-muted-foreground">
-          Based on {new Intl.ListFormat("en").format(colors)}.
-        </p>
-      </div>
-    </section>
+    <div className="flex min-w-0 flex-[1_1_11rem] items-center gap-2">
+      <Button
+        type="button"
+        ref={generateButton}
+        title={summary}
+        aria-describedby={colorSummaryId}
+        aria-keyshortcuts="Control+Enter Meta+Enter"
+        onClick={generate}
+        className="h-auto min-h-11 w-full flex-wrap gap-x-2 gap-y-0.5 px-2.5 lg:min-h-9"
+      >
+        <Sparkles className="hidden size-4 sm:block" aria-hidden="true" />
+        Generate theme
+        <GenerateShortcut />
+      </Button>
+      <span id={colorSummaryId} className="sr-only">
+        {summary}
+      </span>
+    </div>
   );
 }

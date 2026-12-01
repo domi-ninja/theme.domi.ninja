@@ -19,9 +19,18 @@ import { defaultAppearance } from "@/shared/theme-appearance";
 import * as Portal from "@radix-ui/react-portal";
 import { range } from "remeda";
 
-export const StyleProvider = ({ children }: { children: ReactNode }) => {
+export const StyleProvider = ({
+  children,
+  mode: modeOverride,
+  includeStyleSheet = true,
+}: {
+  children: ReactNode;
+  mode?: "light" | "dark";
+  includeStyleSheet?: boolean;
+}) => {
   const { appearance = defaultAppearance, ...config } = useThemeConfig();
-  const mode = useResolvedTheme();
+  const resolvedMode = useResolvedTheme();
+  const mode = modeOverride ?? resolvedMode;
 
   if (!mode)
     return (
@@ -39,6 +48,7 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
   return (
     <div
       {...feedbackAttributes(activeTheme)}
+      data-preview-mode={mode}
       data-destructive-ink={destructiveLabel(activeTheme)}
       data-primary-outline={appearance.primaryOutline}
       data-secondary-outline={appearance.secondaryOutline}
@@ -51,9 +61,11 @@ export const StyleProvider = ({ children }: { children: ReactNode }) => {
       className="min-h-full w-full rounded-none bg-background text-foreground"
     >
       {children}
-      <Portal.Root asChild>
-        <ThemeStyleSheet />
-      </Portal.Root>
+      {includeStyleSheet && (
+        <Portal.Root asChild>
+          <ThemeStyleSheet />
+        </Portal.Root>
+      )}
     </div>
   );
 };

@@ -303,7 +303,8 @@ body:has([data-radius="2rem"]) .customizable {
     0 2px 5px -1px rgb(0 0 0 / 20%),
     0 1px 2px rgb(0 0 0 / 12%);
 }
-.dark [data-shadow="soft"] .preview-card {
+[data-preview-mode="dark"][data-shadow="soft"] .preview-card,
+.dark [data-shadow="soft"]:not([data-preview-mode="light"]) .preview-card {
   box-shadow:
     0 2px 7px rgb(0 0 0 / 42%),
     0 0 5px rgb(255 255 255 / 14%);

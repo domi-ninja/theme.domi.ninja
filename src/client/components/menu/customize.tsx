@@ -3,18 +3,25 @@
 import { useId } from "react";
 
 import { ColorPicker } from "@/client/components/color-picker";
+import * as Icons from "@/client/components/icons";
 import { ThemeSwitch } from "@/client/components/theme-switch";
 import { Label } from "@/client/components/ui/label";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
 import { themeConfigAtom, useThemeConfig } from "@/client/lib/use-theme-config";
-import { darkPicksAtom, picksAtom } from "@/client/lib/workspace-state";
+import {
+  darkPicksAtom,
+  picksAtom,
+  showBothModesAtom,
+} from "@/client/lib/workspace-state";
 import { type Theme } from "@/shared/theme-config";
 import { canLink, colorLinks, setColorLink } from "@/shared/theme-links";
 
-import { useSetAtom, useStore } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { Link2, LockKeyhole, Unlink2 } from "lucide-react";
 
 export const CustomizeThemePanel = () => {
+  const showBoth = useAtomValue(showBothModesAtom);
+
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex items-center justify-between gap-2 pb-3">
@@ -26,9 +33,28 @@ export const CustomizeThemePanel = () => {
         <ThemeSwitch />
       </div>
 
+      {showBoth && (
+        <div
+          className="flex items-center gap-1 pb-1 text-xs text-muted-foreground"
+          aria-hidden="true"
+        >
+          <span className="flex size-6 items-center justify-center">
+            <Icons.Light className="size-3.5" />
+          </span>
+          <span className="flex size-6 items-center justify-center">
+            <Icons.Dark className="size-3.5" />
+          </span>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2.5 py-2">
         {changeableThemeValues.map(({ label, themeKey }) => (
-          <ThemeValue label={label} themeKey={themeKey} key={themeKey} />
+          <ThemeValue
+            label={label}
+            themeKey={themeKey}
+            showBoth={showBoth}
+            key={themeKey}
+          />
         ))}
       </div>
     </div>
@@ -143,9 +169,11 @@ const changeableThemeValues: Array<{ label: string; themeKey: keyof Theme }> = [
 const ThemeValue = ({
   label,
   themeKey,
+  showBoth,
 }: {
   themeKey: keyof Theme;
   label: string;
+  showBoth: boolean;
 }) => {
   const appTheme = useResolvedTheme();
 
@@ -179,12 +207,31 @@ const ThemeValue = ({
   }
   return (
     <div className="flex items-center gap-2">
-      <ColorPicker
-        id={pickerId}
-        color={color}
-        themeKey={themeKey}
-        label={label}
-      />
+      {showBoth ? (
+        <div className="flex shrink-0 items-center gap-1">
+          <ColorPicker
+            id={pickerId}
+            color={theme.light[themeKey]}
+            themeKey={themeKey}
+            label={`Light ${label}`}
+            mode="light"
+          />
+          <ColorPicker
+            id={`${pickerId}-dark`}
+            color={theme.dark[themeKey]}
+            themeKey={themeKey}
+            label={`Dark ${label}`}
+            mode="dark"
+          />
+        </div>
+      ) : (
+        <ColorPicker
+          id={pickerId}
+          color={color}
+          themeKey={themeKey}
+          label={label}
+        />
+      )}
       <Label htmlFor={pickerId} className="min-w-0">
         {label}
       </Label>

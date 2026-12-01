@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { exampleThemes } from "../src/client/lib/example-themes.ts";
+import {
+  APCA_ENHANCED_MIN,
+  assess,
+  contrastLc,
+  paletteTargets,
+} from "../src/shared/contrast-audit.ts";
 import { appearanceSchema } from "../src/shared/theme-appearance.ts";
 import { configToCss, cssToTheme } from "../src/shared/theme-css.ts";
 import {
@@ -79,4 +85,28 @@ test("import uses the winning theme declarations in each mode", () => {
   assert.equal(parsed.light.primary.h, 240);
   assert.equal(parsed.light.secondary.h, 0);
   assert.equal(parsed.dark.primary.h, 0);
+});
+
+test("neon-0 through neon-9 example themes exist and pass APCA contrast in both modes", () => {
+  const neon = exampleThemes.filter((item) => item.name.startsWith("neon-"));
+  assert.deepEqual(
+    neon.map((item) => item.name),
+    Array.from({ length: 10 }, (_, i) => `neon-${i}`),
+  );
+  for (const { name, config } of neon) {
+    for (const mode of ["light", "dark"]) {
+      for (const target of paletteTargets(config[mode])) {
+        const { passes, lc } = assess(config[mode][target.ink], target);
+        assert.ok(
+          passes,
+          `${name} ${mode} ${target.ink} on ${target.surfaceToken} Lc=${lc.toFixed(1)}`,
+        );
+      }
+      assert.ok(
+        contrastLc(config[mode].primaryForeground, config[mode].primary) >=
+          APCA_ENHANCED_MIN,
+        `${name} ${mode} primary contrast below Lc ${APCA_ENHANCED_MIN}`,
+      );
+    }
+  }
 });

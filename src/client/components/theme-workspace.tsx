@@ -7,10 +7,15 @@ import { ThemeToolbar } from "@/client/components/menu/theme-toolbar";
 import { OkhclThemePicker } from "@/client/components/okhcl-picker/okhcl-picker";
 import { ThemeEditor } from "@/client/components/theme-editor";
 import { Tabs, TabsContent } from "@/client/components/ui/tabs";
-import { previewAtom, studioViewSchema } from "@/client/lib/workspace-state";
+import { cn } from "@/client/lib/cn";
+import {
+  previewAtom,
+  showBothModesAtom,
+  studioViewSchema,
+} from "@/client/lib/workspace-state";
 
 import { WorkspaceUrl } from "./workspace-url";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 
 const desktopLayout = "(min-width: 1024px)";
 
@@ -22,6 +27,7 @@ function subscribeLayout(listener: () => void) {
 
 export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
   const [{ mobile: selectedView }, setPreview] = useAtom(previewAtom);
+  const showBoth = useAtomValue(showBothModesAtom);
   const desktop = useSyncExternalStore(
     subscribeLayout,
     () => matchMedia(desktopLayout).matches,
@@ -48,7 +54,7 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
           value="colors"
           className="mt-0 min-w-0 overflow-y-auto scrollbar-thin data-[state=inactive]:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:data-[state=inactive]:block"
         >
-          <div className="grid grid-cols-1 gap-6 p-4 xl:gap-5 xl:p-5 min-[1800px]:grid-cols-[minmax(0,1fr)_248px]">
+          <div className="grid grid-cols-1 gap-6 p-4 xl:gap-5 xl:p-5 min-[1800px]:grid-cols-[minmax(0,1fr)_280px]">
             <div className="min-w-0">
               <OkhclThemePicker />
             </div>
@@ -61,7 +67,12 @@ export function ThemeWorkspace({ preview }: { preview: ReactNode }) {
         <TabsContent
           forceMount
           value="preview"
-          className="mt-0 min-w-0 overflow-y-auto @container scrollbar-thin data-[state=inactive]:hidden lg:col-start-2"
+          className={cn(
+            "mt-0 min-h-0 min-w-0 data-[state=inactive]:hidden lg:col-start-2",
+            showBoth
+              ? "overflow-hidden"
+              : "overflow-y-auto @container scrollbar-thin",
+          )}
         >
           {preview}
         </TabsContent>

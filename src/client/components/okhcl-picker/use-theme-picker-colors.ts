@@ -15,11 +15,12 @@ import { useAtom, useSetAtom } from "jotai";
 
 const hslKey = (hsl: Hsl) => `${hsl.h},${hsl.s},${hsl.l}`;
 
-export function useThemePickerColors() {
-  const mode = useResolvedTheme();
+export function useThemePickerColors(modeOverride?: "light" | "dark") {
+  const resolved = useResolvedTheme();
+  const mode = modeOverride ?? resolved;
   const config = useThemeConfig();
   const theme = mode ? config[mode] : defaultConfig.light;
-  const edit = useEditThemeColor();
+  const edit = useEditThemeColor(modeOverride);
   const [picks, setPicks] = useAtom(
     mode === "dark" ? darkPicksAtom : picksAtom,
   );

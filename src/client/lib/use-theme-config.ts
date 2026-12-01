@@ -151,8 +151,9 @@ export const generatedThemeAuditAtom = atom<{
   attempts: number;
 } | null>(null);
 
-export function useEditThemeColor() {
-  const mode = useResolvedTheme();
+export function useEditThemeColor(modeOverride?: keyof ThemeConfig) {
+  const resolved = useResolvedTheme();
+  const mode = modeOverride ?? resolved;
   const setConfig = useSetAtom(themeConfigAtom);
   const setSecondary = useSetAtom(secondarySeedAtom);
   const setAccent = useSetAtom(accentSeedAtom);

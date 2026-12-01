@@ -6,7 +6,10 @@ import { Explore } from "@/client/components/menu/explore";
 import { GoBack } from "@/client/components/menu/go-back";
 import { Random } from "@/client/components/menu/random";
 import { ThemeAppearanceControls } from "@/client/components/theme-appearance-controls";
-import { ThemeGeneration } from "@/client/components/theme-generation";
+import {
+  GenerateThemeButton,
+  GenerateUnlinkedToggle,
+} from "@/client/components/theme-generation";
 import { Button } from "@/client/components/ui/button";
 import {
   Popover,
@@ -24,13 +27,26 @@ export function ThemeToolbar() {
       aria-label="Theme controls"
       className="z-40 grid max-h-[50dvh] min-w-0 gap-2 overflow-y-auto border-b bg-background p-3 scrollbar-thin lg:col-start-2 lg:row-start-1 lg:px-4"
     >
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2">
         <GoBack />
         <Random />
         <Explore />
-        <div className="ml-auto">
-          <CopyCode />
-        </div>
+        <GenerateUnlinkedToggle />
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-11 shrink-0 px-2.5 lg:h-9">
+              Component style
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label="Component style"
+            align="start"
+            className="max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto"
+          >
+            <ThemeAppearanceControls />
+          </PopoverContent>
+        </Popover>
+        <GenerateThemeButton />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <TabsList aria-label="Studio views" className="h-auto">
@@ -44,28 +60,14 @@ export function ThemeToolbar() {
             Theme editor
           </TabsTrigger>
         </TabsList>
-        <div className="flex min-w-0 flex-auto items-center gap-2">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-11 shrink-0 px-2">
-                Component style
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              aria-label="Component style"
-              align="start"
-              className="max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto"
-            >
-              <ThemeAppearanceControls />
-            </PopoverContent>
-          </Popover>
-          <div
-            ref={setContrastControlsHost}
-            className="min-w-0 flex-auto empty:hidden"
-          />
+        <div
+          ref={setContrastControlsHost}
+          className="min-w-0 flex-auto empty:hidden"
+        />
+        <div className="lg:ml-auto">
+          <CopyCode />
         </div>
       </div>
-      <ThemeGeneration />
     </section>
   );
 }

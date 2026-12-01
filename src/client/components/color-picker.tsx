@@ -140,9 +140,15 @@ function CompactPlane({
   );
 }
 
-function CompactEditor({ themeKey }: { themeKey: keyof Theme }) {
+function CompactEditor({
+  themeKey,
+  mode: paletteMode,
+}: {
+  themeKey: keyof Theme;
+  mode?: "light" | "dark";
+}) {
   const [mode, setMode] = useAtom(compactPickerModeAtom);
-  const { theme, colorFor, changeColor } = useThemePickerColors();
+  const { theme, colorFor, changeColor } = useThemePickerColors(paletteMode);
   const actual = theme[themeKey];
   const picked = colorFor(themeKey);
   const hsva = hslaToHsva({ ...actual, a: 1 });
@@ -229,11 +235,13 @@ export function ColorPicker({
   color,
   themeKey,
   label,
+  mode,
 }: {
   id: string;
   color: Hsl;
   themeKey: keyof Theme;
   label: string;
+  mode?: "light" | "dark";
 }) {
   return (
     <Popover>
@@ -241,6 +249,8 @@ export function ColorPicker({
         <button
           id={id}
           type="button"
+          aria-label={label}
+          title={label}
           className="size-6 flex-shrink-0 overflow-hidden rounded border"
         >
           <svg className="size-full" aria-hidden="true">
@@ -257,7 +267,7 @@ export function ColorPicker({
         collisionPadding={8}
         className="max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto p-3"
       >
-        <CompactEditor themeKey={themeKey} />
+        <CompactEditor themeKey={themeKey} mode={mode} />
       </PopoverContent>
     </Popover>
   );

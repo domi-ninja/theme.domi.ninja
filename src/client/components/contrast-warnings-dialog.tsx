@@ -76,7 +76,7 @@ export function ContrastWarningsDialog({
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-2 py-1"
+          className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-2 py-1 lg:min-h-9"
         >
           <Contrast
             aria-hidden="true"

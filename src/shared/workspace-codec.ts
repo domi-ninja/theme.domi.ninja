@@ -129,6 +129,7 @@ export const workspaceSchema = z.object({
   picks: picksSchema,
   preview: previewSchema.extend({ appearance: appearanceSchema.optional() }),
   appearance: z.enum(["system", "light", "dark"]),
+  showBothModes: z.boolean().default(false),
   contrastWarningsOpen: z.boolean().default(false),
 });
 
@@ -141,6 +142,7 @@ const compactWorkspaceSchema = z.object({
   l: z.array(z.number()).length(themeColorKeys.length * 3),
   d: z.array(z.number()).length(themeColorKeys.length * 3),
   m: z.enum(["system", "light", "dark"]).optional(),
+  b: z.boolean().optional(),
   a: appearanceSchema.partial().optional(),
   lk: studioThemeSchema.shape.linkedColors,
   lp: studioThemeSchema.shape.linkPreferences,
@@ -225,6 +227,7 @@ export function encodeWorkspacePayload(
   };
 
   if (state.appearance !== "system") payload.m = state.appearance;
+  if (state.showBothModes) payload.b = true;
 
   const appearance = state.theme.appearance;
   if (appearance) {
@@ -311,6 +314,7 @@ export function decodeWorkspacePayload(
       darkPicks: data.dp ?? {},
       preview: { ...defaultPreview, ...data.pv },
       appearance: data.m ?? "system",
+      showBothModes: data.b ?? false,
       contrastWarningsOpen: data.cw ?? false,
     };
   }

@@ -57,6 +57,7 @@ export function usePreviewControl(key: string, fallback: string) {
 }
 export const panelsAtom = atom<PickerPanelState[]>(defaultPanels);
 export const slotAtom = atom<SlotState>("primary");
+export const showBothModesAtom = atom(false);
 export const contrastWarningsOpenAtom = atom(false);
 export const compactPickerModeAtom = atom<PickerModeState>("RGB");
 export const picksAtom = atom<PicksState>({});
@@ -83,6 +84,7 @@ export const workspaceAtom = atom(
     picks: get(picksAtom),
     darkPicks: get(darkPicksAtom),
     generateUnlinked: get(generateUnlinkedAtom),
+    showBothModes: get(showBothModesAtom),
     preview: get(previewAtom),
     contrastWarningsOpen: get(contrastWarningsOpenAtom),
   }),
@@ -105,6 +107,7 @@ export const workspaceAtom = atom(
     set(picksAtom, state.picks);
     set(darkPicksAtom, state.darkPicks ?? state.picks);
     set(generateUnlinkedAtom, state.generateUnlinked);
+    set(showBothModesAtom, state.showBothModes);
     set(previewAtom, preview);
     set(contrastWarningsOpenAtom, state.contrastWarningsOpen);
   },
