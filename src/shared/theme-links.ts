@@ -479,11 +479,15 @@ export function rerollAffectedColors(
     if (fillKeys.has(surfaceKey)) {
       replacement = repairFill(replacement);
     }
+    const prevPrimary = next[mode].primary;
+    const prevOtherPrimary = next[other].primary;
     next[mode] = { ...next[mode], [surfaceKey]: replacement };
     rerolled.add(`${mode}.${surfaceKey}`);
     if (surfaceKey === "primary") {
       next[mode].primaryForeground = primaryForeground(replacement);
-      next[mode].ring = replacement;
+      if (sameColor(next[mode].ring, prevPrimary)) {
+        next[mode].ring = replacement;
+      }
       next[mode] = alignDestructiveWithPrimary(next[mode]);
       rerolled.add(`${mode}.primaryForeground`);
     } else if (surfaceKey === "secondary" || surfaceKey === "accent") {
@@ -497,7 +501,9 @@ export function rerollAffectedColors(
     if (canLink(surfaceKey) && links.has(surfaceKey)) {
       next[other] = { ...next[other], [surfaceKey]: replacement };
       if (surfaceKey === "primary") {
-        next[other].ring = replacement;
+        if (sameColor(next[other].ring, prevOtherPrimary)) {
+          next[other].ring = replacement;
+        }
         next[other] = alignDestructiveWithPrimary(next[other]);
       }
     }

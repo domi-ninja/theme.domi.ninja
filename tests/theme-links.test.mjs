@@ -281,8 +281,10 @@ test("Randomize repairs generated mid-tone fills and every foreground in both mo
   }
 });
 
-test("rerollAffectedColors replaces impossible mid-tone fills with passing contrast", () => {
+test("rerollAffectedColors replaces impossible mid-tone fills with passing contrast and preserves custom rings", () => {
   const broken = createThemeConfig(gray(65), gray(65), gray(65));
+  const customRing = { h: 195, s: 80, l: 42 };
+  broken.dark.ring = customRing;
   const audits = ["light", "dark"].map((mode) => ({
     mode,
     targets: paletteTargets(broken[mode]),
@@ -290,6 +292,8 @@ test("rerollAffectedColors replaces impossible mid-tone fills with passing contr
   const { theme, rerolled } = rerollAffectedColors(broken, audits);
   assert.ok(rerolled.length > 0);
   assertPassingPalette(theme);
+  assert.deepEqual(theme.light.ring, theme.light.primary);
+  assert.deepEqual(theme.dark.ring, customRing);
 });
 
 test("partial generation repairs all foregrounds while preserving picked fills", (t) => {
