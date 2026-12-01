@@ -227,6 +227,7 @@ const nearBlack = { h: 0, s: 0, l: (0x1a / 255) * 100 };
 const white = { h: 0, s: 0, l: 100 };
 
 const toOklch = converter("oklch");
+const toOklab = converter("oklab");
 const toHsl = converter("hsl");
 const css = ({ h, s, l }: Hsl) => ({
   mode: "hsl" as const,
@@ -234,6 +235,87 @@ const css = ({ h, s, l }: Hsl) => ({
   s: s / 100,
   l: l / 100,
 });
+
+export const MIN_SECONDARY_SEPARATION = 0.28;
+
+export function oklabDistance(a: Hsl, b: Hsl) {
+  const x = toOklab(css(a));
+  const y = toOklab(css(b));
+  return Math.hypot(x.l - y.l, x.a - y.a, x.b - y.b);
+}
+
+function bestTextContrast(surface: Hsl) {
+  return Math.max(contrastLc(white, surface), contrastLc(black, surface));
+}
+
+// Ensure an automatically generated secondary color is clearly distinct from
+// primary in perceptual OKLab space while maintaining strong text contrast.
+export function separateSecondary(
+  avoid: Hsl | readonly Hsl[],
+  candidate: Hsl,
+  isDark: boolean,
+  preserveHue = false,
+): Hsl {
+  const primaries = Array.isArray(avoid) ? avoid : [avoid];
+  const distinct = (color: Hsl) =>
+    primaries.every(
+      (primary) => oklabDistance(primary, color) >= MIN_SECONDARY_SEPARATION,
+    );
+  const legible = (color: Hsl) =>
+    bestTextContrast(color) >= APCA_ENHANCED_MIN + 1;
+
+  if (distinct(candidate) && legible(candidate)) return candidate;
+
+  const base = toOklch(css(candidate));
+  const primaryOklch = toOklch(css(primaries[0]!));
+  const candidateHue =
+    (base.c > 1e-7 ? base.h : undefined) ??
+    (primaryOklch.c > 1e-7 ? primaryOklch.h : undefined) ??
+    candidate.h;
+
+  // Prefer mode-appropriate lightnesses while covering both dark and bright ends.
+  const lightnesses = isDark
+    ? [0.26, 0.34, 0.88, 0.2, 0.94, 0.14, 0.82, 0.4]
+    : [0.9, 0.84, 0.26, 0.95, 0.18, 0.78, 0.34, 0.12];
+  const chromas = [
+    Math.max(0.04, Math.min(0.18, base.c)),
+    0.16,
+    0.1,
+    0.03,
+    0.22,
+    0,
+  ];
+
+  // Try preserving candidateHue first so unlinked light/dark generation keeps a shared OKLCH hue.
+  const hueOffsets = preserveHue ? [0] : [0, 180, 120, 240, 90, 270, 60, 300];
+  let best: Hsl | undefined;
+  let bestScore = -1;
+
+  for (const offset of hueOffsets) {
+    const h = (((candidateHue + offset) % 360) + 360) % 360;
+    for (const l of lightnesses) {
+      for (const c of chromas) {
+        const mapped = inGamutHsl({ mode: "oklch", l, c, h });
+        // Keep exact picker hue on neutrals so hue-matching tests stay invariant.
+        const color = mapped.s < 1e-5 ? { h, s: 0, l: mapped.l } : mapped;
+        if (distinct(color) && legible(color)) return color;
+        const minDist = Math.min(
+          ...primaries.map((primary) => oklabDistance(primary, color)),
+        );
+        const score =
+          (legible(color) ? 10 : 0) +
+          Math.min(minDist, MIN_SECONDARY_SEPARATION) * 10 +
+          minDist;
+        if (score > bestScore) {
+          bestScore = score;
+          best = color;
+        }
+      }
+    }
+  }
+
+  return best ?? candidate;
+}
 
 function inGamutHsl(color: Oklch): Hsl {
   const mapped = toHsl(clampChroma(color, "oklch", "rgb"));
@@ -504,7 +586,12 @@ export const createThemeConfig = (
   );
 
   const secondaryLight =
-    secondaryColor ?? colordToHsl(lightHarmonies.secondary);
+    secondaryColor ??
+    separateSecondary(
+      primaryLight,
+      colordToHsl(lightHarmonies.secondary),
+      false,
+    );
   const secondaryLightForeground = createContrastHsl(secondaryLight);
 
   const accentLight = accentColor ?? lightAccent(lightHarmonies.accent);
@@ -518,7 +605,9 @@ export const createThemeConfig = (
     true,
   );
 
-  const secondaryDark = secondaryColor ?? colordToHsl(darkHarmonies.secondary);
+  const secondaryDark =
+    secondaryColor ??
+    separateSecondary(primaryDark, colordToHsl(darkHarmonies.secondary), true);
   const secondaryDarkForeground = createContrastHsl(secondaryDark);
 
   const accentDark = accentColor ?? colordToHsl(darkHarmonies.accent);

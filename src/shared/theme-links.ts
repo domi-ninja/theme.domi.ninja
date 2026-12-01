@@ -15,6 +15,7 @@ import {
   matchDestructiveHues,
   matchGeneratedHue,
   primaryForeground,
+  separateSecondary,
   updateThemeSeed,
 } from "./create-theme-config";
 import { appearanceSchema, randomThemeAppearance } from "./theme-appearance";
@@ -259,6 +260,48 @@ function finishGeneration(
     }
     if (linkedColors.includes(fg)) {
       generated[other][fg] = generated[mode][fg];
+    }
+  }
+  if (!secondaryPinned) {
+    const secondaryLinked = linkedColors.includes("secondary");
+    const keepMatchedHue = unlinkAll || preferences?.secondary === false;
+    if (secondaryLinked) {
+      const separated = separateSecondary(
+        [generated.light.primary, generated.dark.primary],
+        generated[mode].secondary,
+        mode === "dark",
+        false,
+      );
+      generated.light.secondary = separated;
+      generated.dark.secondary = separated;
+      const fg = createContrastHsl(separated);
+      generated.light.secondaryForeground = fg;
+      generated.dark.secondaryForeground = fg;
+    } else {
+      for (const m of [mode, other] as const) {
+        const separated = separateSecondary(
+          generated[m].primary,
+          generated[m].secondary,
+          m === "dark",
+          keepMatchedHue,
+        );
+        generated[m].secondary = separated;
+        generated[m].secondaryForeground = createContrastHsl(separated);
+      }
+      if (keepMatchedHue) {
+        [generated[mode].secondary, generated[other].secondary] =
+          matchGeneratedHue(
+            generated[mode].secondary,
+            generated[other].secondary,
+          );
+        [
+          generated[mode].secondaryForeground,
+          generated[other].secondaryForeground,
+        ] = matchGeneratedHue(
+          generated[mode].secondaryForeground,
+          generated[other].secondaryForeground,
+        );
+      }
     }
   }
   const result = { ...generated, linkedColors, linkPreferences: preferences };
