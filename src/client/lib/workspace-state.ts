@@ -19,6 +19,7 @@ import {
   accentSeedAtom,
   generatedThemeAuditAtom,
   generateUnlinkedAtom,
+  historyCoalesceAtom,
   secondarySeedAtom,
   themeConfigAtom,
   themeRedoStackAtom,
@@ -72,6 +73,7 @@ export const workspaceAtom = atom(
     set(generatedThemeAuditAtom, null);
     set(themeConfigAtom, restoreStyle(state.theme));
     set(themeRedoStackAtom, []);
+    set(historyCoalesceAtom, null);
     if (state.history.length) {
       set(themeStackAtom, state.history.map(restoreStyle));
     }

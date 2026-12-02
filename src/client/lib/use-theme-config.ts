@@ -106,7 +106,9 @@ export const themeConfigAtom = atom(
 export const themeStackAtom = atom<StudioTheme[]>([]);
 export const themeRedoStackAtom = atom<StudioTheme[]>([]);
 
-const historyCoalesceAtom = atom<{ key: string; at: number } | null>(null);
+export const historyCoalesceAtom = atom<{ key: string; at: number } | null>(
+  null,
+);
 const COALESCE_WINDOW_MS = 500;
 
 export const useThemeConfig = () => {

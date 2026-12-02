@@ -14,7 +14,7 @@ import { useThemeHistory } from "@/client/lib/use-theme-config";
 import { Redo2, Undo2 } from "lucide-react";
 
 const editableSelector =
-  'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="alertdialog"], dialog';
+  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"], [role="dialog"], [role="alertdialog"], dialog';
 
 export function UndoRedo() {
   const { canUndo, canRedo, undo, redo } = useThemeHistory();
@@ -42,6 +42,8 @@ export function UndoRedo() {
         event.altKey ||
         event.isComposing ||
         event.defaultPrevented ||
+        (event.target instanceof HTMLElement &&
+          event.target.isContentEditable) ||
         (event.target instanceof Element &&
           event.target.closest(editableSelector))
       )
