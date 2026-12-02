@@ -10,6 +10,7 @@ import {
   type Hsl,
   type ThemeConfig,
 } from "@/shared/theme-config";
+import { pushHistory, redoHistory, undoHistory } from "@/shared/theme-history";
 import {
   canLink,
   colorLinks,
@@ -20,7 +21,7 @@ import {
   type StudioTheme,
 } from "@/shared/theme-links";
 
-import { atom, useAtomValue, useSetAtom } from "jotai";
+import { atom, useAtomValue, useSetAtom, useStore } from "jotai";
 
 export const defaultConfig: ThemeConfig = {
   light: {
@@ -103,37 +104,125 @@ export const themeConfigAtom = atom(
   },
 );
 export const themeStackAtom = atom<StudioTheme[]>([]);
+export const themeRedoStackAtom = atom<StudioTheme[]>([]);
 
-const STACK_MAX_SIZE = 100;
+const historyCoalesceAtom = atom<{ key: string; at: number } | null>(null);
+const COALESCE_WINDOW_MS = 500;
 
 export const useThemeConfig = () => {
   return useAtomValue(themeConfigAtom);
 };
 
+export type SetThemeOptions =
+  | boolean
+  | {
+      addToStack?: boolean;
+      coalesceKey?: string;
+    };
+
 export const useSetThemeConfig = () => {
-  const activeThemeConfig = useThemeConfig();
-  const setThemeConfig = useSetAtom(themeConfigAtom);
-  const setStack = useSetAtom(themeStackAtom);
-  const setGeneratedAudit = useSetAtom(generatedThemeAuditAtom);
+  const store = useStore();
 
   const set = (
     value: StudioTheme | ((v: StudioTheme) => StudioTheme),
-    addToStack = true,
+    options: SetThemeOptions = true,
   ) => {
-    setGeneratedAudit(null);
-    setThemeConfig(value);
+    const addToStack =
+      typeof options === "boolean" ? options : (options.addToStack ?? true);
+    const coalesceKey =
+      typeof options === "boolean" ? undefined : options.coalesceKey;
 
-    if (activeThemeConfig && addToStack) {
-      setStack((stack) =>
-        stack.length < STACK_MAX_SIZE
-          ? [...stack, activeThemeConfig]
-          : [...stack.slice(1), activeThemeConfig],
-      );
+    const previous = store.get(themeConfigAtom);
+    store.set(generatedThemeAuditAtom, null);
+    store.set(themeConfigAtom, value);
+    const next = store.get(themeConfigAtom);
+    if (next === previous) return;
+
+    if (!addToStack) {
+      store.set(historyCoalesceAtom, null);
+      return;
     }
+
+    const now = Date.now();
+    const last = store.get(historyCoalesceAtom);
+    const coalesced =
+      coalesceKey !== undefined &&
+      last !== null &&
+      last.key === coalesceKey &&
+      now - last.at < COALESCE_WINDOW_MS;
+
+    if (coalesced) {
+      store.set(themeRedoStackAtom, []);
+      store.set(historyCoalesceAtom, { key: coalesceKey, at: now });
+      return;
+    }
+
+    const updated = pushHistory(
+      {
+        past: store.get(themeStackAtom),
+        future: store.get(themeRedoStackAtom),
+      },
+      previous,
+    );
+    store.set(themeStackAtom, updated.past);
+    store.set(themeRedoStackAtom, updated.future);
+    store.set(
+      historyCoalesceAtom,
+      coalesceKey ? { key: coalesceKey, at: now } : null,
+    );
   };
 
   return set;
 };
+
+export function useThemeHistory() {
+  const store = useStore();
+  const past = useAtomValue(themeStackAtom);
+  const future = useAtomValue(themeRedoStackAtom);
+
+  function undo() {
+    const current = store.get(themeConfigAtom);
+    const result = undoHistory(
+      {
+        past: store.get(themeStackAtom),
+        future: store.get(themeRedoStackAtom),
+      },
+      current,
+    );
+    if (!result) return false;
+    store.set(generatedThemeAuditAtom, null);
+    store.set(historyCoalesceAtom, null);
+    store.set(themeStackAtom, result.state.past);
+    store.set(themeRedoStackAtom, result.state.future);
+    store.set(themeConfigAtom, result.target);
+    return true;
+  }
+
+  function redo() {
+    const current = store.get(themeConfigAtom);
+    const result = redoHistory(
+      {
+        past: store.get(themeStackAtom),
+        future: store.get(themeRedoStackAtom),
+      },
+      current,
+    );
+    if (!result) return false;
+    store.set(generatedThemeAuditAtom, null);
+    store.set(historyCoalesceAtom, null);
+    store.set(themeStackAtom, result.state.past);
+    store.set(themeRedoStackAtom, result.state.future);
+    store.set(themeConfigAtom, result.target);
+    return true;
+  }
+
+  return {
+    canUndo: past.length > 0,
+    canRedo: future.length > 0,
+    undo,
+    redo,
+  };
+}
 
 export const useActiveTheme = () => {
   const appTheme = useResolvedTheme();
@@ -170,13 +259,18 @@ export function useEditThemeColor(modeOverride?: keyof ThemeConfig) {
     if (!mode) return;
     if (key === "secondary") setSecondary(value);
     if (key === "accent") setAccent(value);
-    setConfig((current) => {
-      const base =
-        adjustment?.unlink && canLink(key)
-          ? setColorLink(current, mode, key, false)
-          : current;
-      return editColor(base, mode, key, value);
-    }, !!adjustment);
+    setConfig(
+      (current) => {
+        const base =
+          adjustment?.unlink && canLink(key)
+            ? setColorLink(current, mode, key, false)
+            : current;
+        return editColor(base, mode, key, value);
+      },
+      adjustment
+        ? { addToStack: true }
+        : { addToStack: true, coalesceKey: `color:${mode}:${key}` },
+    );
   };
 }
 

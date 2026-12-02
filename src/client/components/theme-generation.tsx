@@ -7,25 +7,25 @@ import {
   accentSeedAtom,
   generateUnlinkedAtom,
   secondarySeedAtom,
-  themeConfigAtom,
   useGenerateTheme,
+  useSetThemeConfig,
 } from "@/client/lib/use-theme-config";
 import { applyGenerateUnlinkedToggle } from "@/shared/theme-links";
 
 import { GenerateShortcut } from "./generate-shortcut";
 import { Button } from "./ui/button";
 import { Switch } from "./ui/switch";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { Sparkles } from "lucide-react";
 
 export function GenerateUnlinkedToggle() {
   const unlinkSwitchId = useId();
   const mode = useResolvedTheme() ?? "light";
   const [generateUnlinked, setGenerateUnlinked] = useAtom(generateUnlinkedAtom);
-  const setTheme = useSetAtom(themeConfigAtom);
+  const setTheme = useSetThemeConfig();
 
   return (
-    <div className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9">
+    <div className="flex min-h-11 shrink-0 items-center gap-2 text-xs lg:min-h-9">
       <Switch
         id={unlinkSwitchId}
         checked={generateUnlinked}

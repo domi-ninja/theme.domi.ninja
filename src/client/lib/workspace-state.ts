@@ -21,6 +21,7 @@ import {
   generateUnlinkedAtom,
   secondarySeedAtom,
   themeConfigAtom,
+  themeRedoStackAtom,
   themeStackAtom,
 } from "./use-theme-config";
 import { atom } from "jotai";
@@ -33,7 +34,7 @@ export const panelsAtom = atom<PickerPanelState[]>(defaultPanels);
 export const slotAtom = atom<SlotState>("primary");
 export const showBothModesAtom = atom(false);
 export const contrastWarningsOpenAtom = atom(false);
-export const compactPickerModeAtom = atom<PickerModeState>("RGB");
+export const compactPickerModeAtom = atom<PickerModeState>("OKHCL");
 export const picksAtom = atom<PicksState>({});
 export const darkPicksAtom = atom<PicksState>({});
 
@@ -70,6 +71,7 @@ export const workspaceAtom = atom(
     });
     set(generatedThemeAuditAtom, null);
     set(themeConfigAtom, restoreStyle(state.theme));
+    set(themeRedoStackAtom, []);
     if (state.history.length) {
       set(themeStackAtom, state.history.map(restoreStyle));
     }

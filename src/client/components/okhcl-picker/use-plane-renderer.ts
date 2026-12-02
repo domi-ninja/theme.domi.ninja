@@ -34,7 +34,7 @@ function paintDirectly(request: PlaneRequest, canvas: HTMLCanvasElement) {
 export function usePlaneRenderer() {
   const worker = useRef<Worker | null>(null);
   const workerFailed = useRef(false);
-  const pending = useRef(new Map<number, PlaneJob>());
+  const pending = useRef(new Map<HTMLCanvasElement, PlaneJob>());
   const painting = useRef<PlaneJob | null>(null);
 
   const paint = useCallback(() => {
@@ -42,12 +42,12 @@ export function usePlaneRenderer() {
     const job = pending.current.values().next().value;
     if (!job) return;
     if (workerFailed.current) {
-      pending.current.delete(job.request.mapping.fixed);
+      pending.current.delete(job.canvas);
       if (job.canvas.isConnected) paintDirectly(job.request, job.canvas);
       return;
     }
     if (!worker.current) return;
-    pending.current.delete(job.request.mapping.fixed);
+    pending.current.delete(job.canvas);
     painting.current = job;
     worker.current.postMessage(job.request);
   }, []);
@@ -92,10 +92,12 @@ export function usePlaneRenderer() {
     instance.onmessage = (event: MessageEvent<ImageBitmap>) => {
       const job = painting.current;
       if (job) {
-        const next = pendingMap.get(job.request.mapping.fixed);
+        const next = pendingMap.get(job.canvas);
         if (
           job.canvas.isConnected &&
-          (!next || next.request.mode === job.request.mode)
+          (!next ||
+            (next.request.mode === job.request.mode &&
+              next.request.mapping.fixed === job.request.mapping.fixed))
         ) {
           const ctx =
             job.canvas.getContext("2d", { colorSpace: "display-p3" }) ??
@@ -119,7 +121,7 @@ export function usePlaneRenderer() {
 
   return useCallback(
     (request: PlaneRequest, canvas: HTMLCanvasElement) => {
-      pending.current.set(request.mapping.fixed, { request, canvas });
+      pending.current.set(canvas, { request, canvas });
       paint();
     },
     [paint],

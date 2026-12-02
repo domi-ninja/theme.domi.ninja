@@ -1,14 +1,15 @@
 "use client";
 
 import { Switch } from "@/client/components/ui/switch";
-import { themeConfigAtom } from "@/client/lib/use-theme-config";
+import {
+  useSetThemeConfig,
+  useThemeConfig,
+} from "@/client/lib/use-theme-config";
 import { appearanceSchema, defaultAppearance } from "@/shared/theme-appearance";
 
-import { useAtom } from "jotai";
-
 export function ThemeAppearanceControls() {
-  const [{ appearance = defaultAppearance }, setTheme] =
-    useAtom(themeConfigAtom);
+  const { appearance = defaultAppearance } = useThemeConfig();
+  const setTheme = useSetThemeConfig();
   function change(patch: Partial<typeof appearance>) {
     setTheme((theme) => ({
       ...theme,
@@ -16,39 +17,46 @@ export function ThemeAppearanceControls() {
     }));
   }
   return (
-    <fieldset className="grid min-w-0 max-w-md flex-[1_1_17rem] gap-2">
-      <legend className="text-xs font-semibold">Component style</legend>
-      <div className="flex flex-wrap gap-x-5">
-        {(["primaryOutline", "secondaryOutline"] as const).map((key) => (
-          <label
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs lg:min-h-9"
-            key={key}
-          >
-            <Switch
-              checked={appearance[key]}
-              onCheckedChange={(v) => change({ [key]: v })}
-            />
-            {key === "primaryOutline" ? "Primary outline" : "Secondary outline"}
-          </label>
-        ))}
-      </div>
-      <div className="grid grid-cols-3 gap-2">
+    <fieldset className="contents">
+      <legend className="sr-only">Component style</legend>
+      {(["primaryOutline", "secondaryOutline"] as const).map((key) => (
+        <label
+          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-xs lg:min-h-9"
+          key={key}
+        >
+          <Switch
+            checked={appearance[key]}
+            onCheckedChange={(v) => change({ [key]: v })}
+          />
+          {key === "primaryOutline" ? "Primary outline" : "Secondary outline"}
+        </label>
+      ))}
+      <div className="grid min-w-[16rem] flex-[1_1_22rem] grid-cols-3 gap-2">
         {(
           [
             [
               "radius",
-              "Border radius",
+              "Radius",
               ["Square", "4 px", "8 px", "10 px", "12 px", "16 px", "32 px"],
             ],
-            ["borderWidth", "Border width", ["0 px", "1 px", "2 px", "3 px"]],
-            ["shadow", "Card shadow", ["None", "Soft", "Raised"]],
+            ["borderWidth", "Border", ["0 px", "1 px", "2 px", "3 px"]],
+            ["shadow", "Shadow", ["None", "Soft", "Raised"]],
           ] as const
         ).map(([key, label, labels]) => (
-          <label key={key} className="grid gap-1 text-xs">
-            {label}
+          <label
+            key={key}
+            className="flex min-w-0 items-center gap-1.5 text-xs"
+          >
+            <span className="shrink-0 whitespace-nowrap">{label}</span>
             <select
-              aria-label={label}
-              className="min-h-11 w-full min-w-0 rounded-md border bg-background px-2 text-base sm:text-sm lg:min-h-9"
+              aria-label={
+                key === "radius"
+                  ? "Border radius"
+                  : key === "borderWidth"
+                    ? "Border width"
+                    : "Card shadow"
+              }
+              className="min-h-11 w-full min-w-0 flex-1 rounded-md border bg-background px-2 text-base sm:text-sm lg:min-h-9"
               value={appearance[key]}
               onChange={(e) => {
                 const value = appearanceSchema.shape[key].safeParse(

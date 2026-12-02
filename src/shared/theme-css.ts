@@ -10,7 +10,6 @@ import {
   type Theme,
 } from "@/shared/theme-config";
 
-import { hslToSrgb } from "./contrast-audit";
 import {
   appearanceSchema,
   defaultAppearance,
@@ -334,34 +333,16 @@ export function cssToTheme(css: string) {
   };
 }
 
-function shortHash(text: string) {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(36).padStart(7, "0").slice(0, 6);
-}
-
-export function themeExportFilename(
-  config: StudioTheme,
-  css: string,
-  themeName?: string,
-  now = new Date(),
-) {
+export function themeExportFilename(themeName?: string, now = new Date()) {
   const slug = themeName
     ?.toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 32);
-  const [r, g, b] = hslToSrgb(config.light.primary).map((n) =>
-    Math.round(n).toString(16).padStart(2, "0"),
-  );
-  const hex = `${r}${g}${b}`;
   const pad = (n: number) => String(n).padStart(2, "0");
   const stamp =
-    `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}-` +
-    `${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
-  const parts = ["theme", ...(slug ? [slug] : []), hex, stamp, shortHash(css)];
+    `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}_` +
+    `${pad(now.getUTCHours())}-${pad(now.getUTCMinutes())}-${pad(now.getUTCSeconds())}`;
+  const parts = ["theme", ...(slug ? [slug] : []), stamp];
   return `${parts.join("-")}.css`;
 }

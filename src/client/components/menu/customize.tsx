@@ -7,7 +7,10 @@ import * as Icons from "@/client/components/icons";
 import { ThemeSwitch } from "@/client/components/theme-switch";
 import { Label } from "@/client/components/ui/label";
 import { useResolvedTheme } from "@/client/lib/use-resolved-theme";
-import { themeConfigAtom, useThemeConfig } from "@/client/lib/use-theme-config";
+import {
+  useSetThemeConfig,
+  useThemeConfig,
+} from "@/client/lib/use-theme-config";
 import {
   darkPicksAtom,
   picksAtom,
@@ -16,7 +19,7 @@ import {
 import { type Theme } from "@/shared/theme-config";
 import { canLink, colorLinks, setColorLink } from "@/shared/theme-links";
 
-import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { Link2, LockKeyhole, Unlink2 } from "lucide-react";
 
 export const CustomizeThemePanel = () => {
@@ -177,7 +180,7 @@ const ThemeValue = ({
 
   const theme = useThemeConfig();
   const pickerId = useId();
-  const setTheme = useSetAtom(themeConfigAtom);
+  const setTheme = useSetThemeConfig();
   const store = useStore();
   if (!appTheme) return null;
   const color = theme[appTheme][themeKey];

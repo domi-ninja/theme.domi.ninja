@@ -90,11 +90,6 @@ const Content = () => {
   const [exporting, setExporting] = useState(false);
 
   const themeTemplate = configToCss(config);
-  const filename = themeExportFilename(
-    config,
-    themeTemplate,
-    selectedTheme?.name,
-  );
 
   function download(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob);
@@ -108,12 +103,22 @@ const Content = () => {
     toast.success(`Downloaded ${filename}`);
   }
 
+  function downloadCss() {
+    download(
+      new Blob([themeTemplate], { type: "text/css;charset=utf-8" }),
+      themeExportFilename(selectedTheme?.name),
+    );
+  }
+
   async function downloadApp() {
     setExporting(true);
     try {
       const { exportDemo } = await import("@/client/lib/export-demo");
       const blob = await exportDemo(config, mode ?? "light");
-      download(blob, filename.replace(/\.css$/, "-vite.zip"));
+      download(
+        blob,
+        themeExportFilename(selectedTheme?.name).replace(/\.css$/, "-vite.zip"),
+      );
     } catch {
       toast.error("Could not download the Vite app.");
     } finally {
@@ -124,16 +129,7 @@ const Content = () => {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            download(
-              new Blob([themeTemplate], { type: "text/css;charset=utf-8" }),
-              filename,
-            )
-          }
-        >
+        <Button variant="outline" size="sm" onClick={downloadCss}>
           <Download className="mr-2 size-3.5" aria-hidden="true" />
           Download .css
         </Button>

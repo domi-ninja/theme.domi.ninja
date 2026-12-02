@@ -16,7 +16,7 @@ import {
   MIN_SECONDARY_SEPARATION,
   oklabDistance,
 } from "../src/shared/create-theme-config.ts";
-import { configToCss, themeExportFilename } from "../src/shared/theme-css.ts";
+import { themeExportFilename } from "../src/shared/theme-css.ts";
 import {
   generateStudioTheme,
   randomStudioTheme,
@@ -196,23 +196,17 @@ test("destructive stays in red/crimson/vermilion range when escaping red primari
   }
 });
 
-test("theme export filenames are clear, safe, and unique across themes and timestamps", () => {
-  const themeA = randomStudioTheme("light", false, undefined);
-  const themeB = randomStudioTheme("dark", true, undefined);
-  const cssA = configToCss(themeA);
-  const cssB = configToCss(themeB);
+test("theme export filenames use clean, safe timestamps without random hashes", () => {
   const t1 = new Date("2026-12-01T16:10:00Z");
   const t2 = new Date("2026-12-01T16:10:01Z");
 
-  const nameA1 = themeExportFilename(themeA, cssA, "Neon 0 / Test!", t1);
-  const nameA2 = themeExportFilename(themeA, cssA, "Neon 0 / Test!", t2);
-  const nameB1 = themeExportFilename(themeB, cssB, undefined, t1);
+  const nameA1 = themeExportFilename("Neon 0 / Test!", t1);
+  const nameA2 = themeExportFilename("Neon 0 / Test!", t2);
+  const nameB1 = themeExportFilename(undefined, t1);
 
-  assert.match(
-    nameA1,
-    /^theme-neon-0-test-[0-9a-f]{6}-20261201-161000-[a-z0-9]{6}\.css$/,
-  );
-  assert.match(nameB1, /^theme-[0-9a-f]{6}-20261201-161000-[a-z0-9]{6}\.css$/);
+  assert.equal(nameA1, "theme-neon-0-test-2026-12-01_16-10-00.css");
+  assert.equal(nameA2, "theme-neon-0-test-2026-12-01_16-10-01.css");
+  assert.equal(nameB1, "theme-2026-12-01_16-10-00.css");
   assert.notEqual(nameA1, nameA2);
   assert.notEqual(nameA1, nameB1);
 });
