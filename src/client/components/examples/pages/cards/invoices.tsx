@@ -70,7 +70,7 @@ export function Invoices() {
           Status
           <select
             value={status}
-            className="h-9 rounded-md border bg-background px-2 text-foreground"
+            className="h-9 rounded-md border border-input bg-background px-2 text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             onChange={(e) => {
               const result = invoiceStatusFilter.safeParse(e.target.value);
               if (result.success)

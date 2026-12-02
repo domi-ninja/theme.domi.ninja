@@ -13,6 +13,7 @@ import {
   MIN_CARD_BG_SEPARATION,
   MIN_DANGER_HUE_GAP,
   MIN_INPUT_CARD_SEPARATION,
+  MIN_RING_CONTRAST,
   MIN_SECONDARY_SEPARATION,
   oklabDistance,
 } from "../src/shared/create-theme-config.ts";
@@ -167,6 +168,11 @@ test("all core generated palette constraints hold across 100 random runs", (t) =
       assert.ok(
         contrastLc(p.input, p.card) >= 25,
         `run ${i} ${m}: input Lc against card too low (${contrastLc(p.input, p.card).toFixed(1)})`,
+      );
+      assert.ok(
+        contrastLc(p.ring, p.background) >= MIN_RING_CONTRAST &&
+          contrastLc(p.ring, p.card) >= MIN_RING_CONTRAST,
+        `run ${i} ${m}: ring contrast too low (bg=${contrastLc(p.ring, p.background).toFixed(1)}, card=${contrastLc(p.ring, p.card).toFixed(1)})`,
       );
     }
   }

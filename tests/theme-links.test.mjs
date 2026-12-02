@@ -184,16 +184,22 @@ test("unlinked generation matches OKHCL hue per token and preserves picked seeds
         const result = generateStudioTheme(start, mode, pinned, pinned, true);
         assert.deepEqual(result.linkedColors, []);
         for (const key of Object.keys(result.light)) {
+          if (key === "ring") {
+            for (const m of ["light", "dark"]) {
+              const r = polar(result[m].ring);
+              const p = polar(start[m].primary);
+              assert.ok(
+                gap(r.h ?? result[m].ring.h, p.h ?? start[m].primary.h) < 1,
+              );
+            }
+            continue;
+          }
           if (
             key === "primary" ||
-            key === "ring" ||
             (pinned && (key === "accent" || key === "secondary"))
           ) {
             for (const m of ["light", "dark"])
-              assert.deepEqual(
-                result[m][key],
-                start[m][key === "ring" ? "primary" : key],
-              );
+              assert.deepEqual(result[m][key], start[m][key]);
             continue;
           }
           const light = result.light[key],

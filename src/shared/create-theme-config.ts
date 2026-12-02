@@ -241,6 +241,7 @@ export const MIN_SECONDARY_SEPARATION = 0.28;
 export const MIN_CARD_BG_SEPARATION = 0.035;
 export const MIN_INPUT_CARD_SEPARATION = 0.22;
 export const MIN_DANGER_HUE_GAP = 14;
+export const MIN_RING_CONTRAST = 40;
 
 export function oklabDistance(a: Hsl, b: Hsl) {
   const x = toOklab(css(a));
@@ -549,6 +550,53 @@ function createCardSurface(background: Hsl, isDark: boolean): Hsl {
   return { ...background, l: maxL };
 }
 
+export function createRingColor(
+  primary: Hsl,
+  background: Hsl,
+  card: Hsl,
+  isDark: boolean,
+): Hsl {
+  const visible = (color: Hsl) =>
+    contrastLc(color, background) >= MIN_RING_CONTRAST &&
+    contrastLc(color, card) >= MIN_RING_CONTRAST;
+  if (visible(primary)) return primary;
+
+  const base = toOklch(css(primary));
+  const hue = base.h ?? primary.h;
+  const targetChroma = (base.c ?? 0) >= 0.02 ? Math.max(base.c ?? 0, 0.11) : 0;
+  let best = primary;
+  let bestScore = Math.min(
+    contrastLc(primary, background),
+    contrastLc(primary, card),
+  );
+
+  for (let step = 1; step <= 24; step++) {
+    const l = isDark
+      ? Math.min(0.95, base.l + step * 0.035)
+      : Math.max(0.18, base.l - step * 0.035);
+    const clamped = clampChroma(
+      { mode: "oklch", l, c: targetChroma, h: hue },
+      "oklch",
+    );
+    const converted = toHsl(clamped);
+    const candidate: Hsl = {
+      h: converted.h ?? primary.h,
+      s: (converted.s ?? 0) * 100,
+      l: (converted.l ?? l) * 100,
+    };
+    if (visible(candidate)) return candidate;
+    const score = Math.min(
+      contrastLc(candidate, background),
+      contrastLc(candidate, card),
+    );
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+  return best;
+}
+
 export const createThemeConfig = (
   primaryColor?: Hsl,
   secondaryColor?: Hsl,
@@ -773,7 +821,7 @@ export const createThemeConfig = (
       mutedForeground: mutedForegroundLight,
       border: borderLight,
       input: inputLight,
-      ring: primaryLight,
+      ring: createRingColor(primaryLight, backgroundLight, cardLight, false),
       ...chartLight,
     },
     dark: {
@@ -796,7 +844,7 @@ export const createThemeConfig = (
       mutedForeground: mutedForegroundDark,
       border: borderDark,
       input: inputDark,
-      ring: primaryDark,
+      ring: createRingColor(primaryDark, backgroundDark, cardDark, true),
       ...chartDark,
     },
   };

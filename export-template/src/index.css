@@ -86,7 +86,7 @@
     --chart-color-5: var(--chart-5);
   }
   * {
-    @apply border-border;
+    @apply border-border outline-ring;
   }
   html {
     color-scheme: light;

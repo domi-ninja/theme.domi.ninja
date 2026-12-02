@@ -11,6 +11,7 @@ import {
 import {
   alignDestructiveWithPrimary,
   createContrastHsl,
+  createRingColor,
   createThemeConfig,
   generatedDestructiveForeground,
   matchDestructiveHues,
@@ -292,7 +293,24 @@ function finishGeneration(
       if (after !== before) {
         palette[fill] = after;
         if (fill === "primary") {
-          if (sameColor(palette.ring, before)) palette.ring = after;
+          const isDark = palette === generated.dark;
+          const prevDefaultRing = createRingColor(
+            before,
+            palette.background,
+            palette.card,
+            isDark,
+          );
+          if (
+            sameColor(palette.ring, before) ||
+            sameColor(palette.ring, prevDefaultRing)
+          ) {
+            palette.ring = createRingColor(
+              after,
+              palette.background,
+              palette.card,
+              isDark,
+            );
+          }
           palette.destructive =
             alignDestructiveWithPrimary(palette).destructive;
         }
@@ -579,8 +597,22 @@ export function rerollAffectedColors(
     rerolled.add(`${mode}.${surfaceKey}`);
     if (surfaceKey === "primary") {
       next[mode].primaryForeground = primaryForeground(replacement);
-      if (sameColor(next[mode].ring, prevPrimary)) {
-        next[mode].ring = replacement;
+      const prevDefaultRing = createRingColor(
+        prevPrimary,
+        next[mode].background,
+        next[mode].card,
+        mode === "dark",
+      );
+      if (
+        sameColor(next[mode].ring, prevPrimary) ||
+        sameColor(next[mode].ring, prevDefaultRing)
+      ) {
+        next[mode].ring = createRingColor(
+          replacement,
+          next[mode].background,
+          next[mode].card,
+          mode === "dark",
+        );
       }
       next[mode] = alignDestructiveWithPrimary(next[mode]);
       next[mode].destructiveForeground = generatedDestructiveForeground(
@@ -598,8 +630,22 @@ export function rerollAffectedColors(
     if (canLink(surfaceKey) && links.has(surfaceKey)) {
       next[other] = { ...next[other], [surfaceKey]: replacement };
       if (surfaceKey === "primary") {
-        if (sameColor(next[other].ring, prevOtherPrimary)) {
-          next[other].ring = replacement;
+        const prevOtherDefaultRing = createRingColor(
+          prevOtherPrimary,
+          next[other].background,
+          next[other].card,
+          other === "dark",
+        );
+        if (
+          sameColor(next[other].ring, prevOtherPrimary) ||
+          sameColor(next[other].ring, prevOtherDefaultRing)
+        ) {
+          next[other].ring = createRingColor(
+            replacement,
+            next[other].background,
+            next[other].card,
+            other === "dark",
+          );
         }
         next[other] = alignDestructiveWithPrimary(next[other]);
         next[other].destructiveForeground = generatedDestructiveForeground(
