@@ -11,21 +11,19 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "preview-primary-button bg-primary text-[color:var(--button-ink)] hover:bg-primary/85 active:bg-primary/75",
-        success:
-          "bg-success text-success-foreground hover:bg-success/85 active:bg-success/75",
-        warning:
-          "bg-warning text-warning-foreground hover:bg-warning/85 active:bg-warning/75",
-        info: "bg-info text-info-foreground hover:bg-info/85 active:bg-info/75",
+          "preview-primary-button bg-primary text-[color:var(--button-ink)]",
+        success: "preview-success-button bg-success text-success-foreground",
+        warning: "preview-warning-button bg-warning text-warning-foreground",
+        info: "preview-info-button bg-info text-info-foreground",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/85 active:bg-destructive/75",
+          "preview-destructive-button bg-destructive text-destructive-foreground",
         outline:
-          "preview-outline-button border border-input bg-background hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
+          "preview-outline-button border border-input bg-background hover:bg-accent hover:text-accent-foreground active:text-accent-foreground",
         secondary:
-          "preview-secondary-button bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/70",
+          "preview-secondary-button bg-secondary text-secondary-foreground",
         ghost:
-          "hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
-        link: "text-[color:var(--link-ink)] underline-offset-4 hover:underline hover:opacity-80 active:opacity-65",
+          "preview-ghost-button hover:bg-accent hover:text-accent-foreground active:text-accent-foreground",
+        link: "text-[color:var(--link-ink)] underline-offset-4 hover:underline hover:opacity-80 active:opacity-60",
       },
       size: {
         default: "h-10 px-4 py-2",

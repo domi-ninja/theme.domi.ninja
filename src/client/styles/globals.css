@@ -274,7 +274,11 @@ body:has([data-radius="2rem"]) .customizable {
 [data-secondary-outline="true"]
   :is(.preview-secondary-button, .bg-secondary.text-secondary-foreground) {
   border: var(--preview-stroke, 1px) solid
-    color-mix(in oklab, hsl(var(--secondary)) 72%, hsl(var(--secondary-foreground)));
+    color-mix(
+      in oklab,
+      hsl(var(--secondary)) 72%,
+      hsl(var(--secondary-foreground))
+    );
 }
 [data-secondary-outline="true"] .bg-success.text-success-foreground {
   border: var(--preview-stroke, 1px) solid
@@ -290,7 +294,11 @@ body:has([data-radius="2rem"]) .customizable {
 }
 [data-secondary-outline="true"] .bg-destructive.text-destructive-foreground {
   border: var(--preview-stroke, 1px) solid
-    color-mix(in oklab, hsl(var(--destructive)) 72%, hsl(var(--destructive-foreground)));
+    color-mix(
+      in oklab,
+      hsl(var(--destructive)) 72%,
+      hsl(var(--destructive-foreground))
+    );
 }
 [data-secondary-outline="true"] [role="alert"].text-destructive {
   border: var(--preview-stroke, 1px) solid
@@ -312,4 +320,94 @@ body:has([data-radius="2rem"]) .customizable {
 }
 [data-shadow="raised"] .preview-card {
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+}
+
+.preview-primary-button:not(:disabled):hover {
+  background-color: color-mix(in oklab, hsl(var(--primary)) 82%, currentColor);
+}
+.preview-primary-button:not(:disabled):active {
+  background-color: color-mix(in oklab, hsl(var(--primary)) 70%, currentColor);
+}
+.preview-secondary-button:not(:disabled):hover {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--secondary)) 82%,
+    currentColor
+  );
+}
+.preview-secondary-button:not(:disabled):active {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--secondary)) 70%,
+    currentColor
+  );
+}
+.preview-destructive-button:not(:disabled):hover {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--destructive)) 82%,
+    currentColor
+  );
+}
+.preview-destructive-button:not(:disabled):active {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--destructive)) 70%,
+    currentColor
+  );
+}
+.preview-success-button:not(:disabled):hover {
+  background-color: color-mix(in oklab, hsl(var(--success)) 82%, currentColor);
+}
+.preview-success-button:not(:disabled):active {
+  background-color: color-mix(in oklab, hsl(var(--success)) 70%, currentColor);
+}
+.preview-warning-button:not(:disabled):hover {
+  background-color: color-mix(in oklab, hsl(var(--warning)) 82%, currentColor);
+}
+.preview-warning-button:not(:disabled):active {
+  background-color: color-mix(in oklab, hsl(var(--warning)) 70%, currentColor);
+}
+.preview-info-button:not(:disabled):hover {
+  background-color: color-mix(in oklab, hsl(var(--info)) 82%, currentColor);
+}
+.preview-info-button:not(:disabled):active {
+  background-color: color-mix(in oklab, hsl(var(--info)) 70%, currentColor);
+}
+.preview-outline-button:not(:disabled):hover {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--accent)) 90%,
+    hsl(var(--accent-foreground))
+  );
+  color: hsl(var(--accent-foreground));
+  border-color: color-mix(
+    in oklab,
+    hsl(var(--accent)) 68%,
+    hsl(var(--accent-foreground))
+  );
+}
+.preview-outline-button:not(:disabled):active {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--accent)) 76%,
+    hsl(var(--accent-foreground))
+  );
+  color: hsl(var(--accent-foreground));
+}
+.preview-ghost-button:not(:disabled):hover {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--accent)) 90%,
+    hsl(var(--accent-foreground))
+  );
+  color: hsl(var(--accent-foreground));
+}
+.preview-ghost-button:not(:disabled):active {
+  background-color: color-mix(
+    in oklab,
+    hsl(var(--accent)) 76%,
+    hsl(var(--accent-foreground))
+  );
+  color: hsl(var(--accent-foreground));
 }

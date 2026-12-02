@@ -5,9 +5,7 @@ export function BadgeDemo() {
     <div className="flex flex-wrap items-center gap-2">
       <Badge>Primary</Badge>
       <Badge variant="secondary">Secondary</Badge>
-      <Badge className="bg-accent text-accent-foreground  hover:bg-accent/80">
-        Accent
-      </Badge>
+      <Badge className="bg-accent text-accent-foreground">Accent</Badge>
       <Badge variant="outline">Outline</Badge>
       <Badge variant="success">Success</Badge>
       <Badge variant="warning">Warning</Badge>

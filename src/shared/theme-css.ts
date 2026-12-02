@@ -146,6 +146,27 @@ ${dark}
       tintedOutline("card", "currentColor"),
     );
   }
+  for (const variant of [
+    "primary",
+    "secondary",
+    "destructive",
+    "success",
+    "warning",
+    "info",
+  ]) {
+    const dataVariant = variant === "primary" ? "default" : variant;
+    const buttonSelector = `:is(.preview-${variant}-button, [data-slot="button"][data-variant="${dataVariant}"]):not(:disabled)`;
+    rules.push(
+      `${buttonSelector}:hover { background-color: color-mix(in oklab, var(--${variant}) 82%, currentColor); }`,
+      `${buttonSelector}:active { background-color: color-mix(in oklab, var(--${variant}) 70%, currentColor); }`,
+    );
+  }
+  rules.push(
+    `:is(.preview-outline-button, [data-slot="button"][data-variant="outline"]):not(:disabled):hover { background-color: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground)); color: var(--accent-foreground); border-color: color-mix(in oklab, var(--accent) 68%, var(--accent-foreground)); }`,
+    `:is(.preview-outline-button, [data-slot="button"][data-variant="outline"]):not(:disabled):active { background-color: color-mix(in oklab, var(--accent) 76%, var(--accent-foreground)); color: var(--accent-foreground); }`,
+    `:is(.preview-ghost-button, [data-slot="button"][data-variant="ghost"]):not(:disabled):hover { background-color: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground)); color: var(--accent-foreground); }`,
+    `:is(.preview-ghost-button, [data-slot="button"][data-variant="ghost"]):not(:disabled):active { background-color: color-mix(in oklab, var(--accent) 76%, var(--accent-foreground)); color: var(--accent-foreground); }`,
+  );
   if (appearance.shadow === "soft") {
     const cards = ':is([data-slot="card"], .bg-card.rounded-lg)';
     rules.push(
