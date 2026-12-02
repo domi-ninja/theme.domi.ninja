@@ -120,7 +120,7 @@ ${dark}
     );
   if (appearance.secondaryOutline) {
     setBorder(
-      ':is(button, a, [data-slot="button"])[data-variant="outline"], :is(button, a, [data-slot="button"]).border.bg-background.hover\\:bg-accent.hover\\:text-accent-foreground, .preview-outline-button',
+      ':is(button, a, [data-slot="button"])[data-variant="outline"], :where(:is(button, a, [data-slot="button"]).border.bg-background.hover\\:bg-accent.hover\\:text-accent-foreground), .preview-outline-button',
       "var(--input)",
     );
     for (const variant of [
