@@ -30,17 +30,33 @@ import {
 } from "./theme-config";
 import { z } from "zod";
 
-const eligible = z.enum([
-  "primary",
-  "primaryForeground",
-  "secondary",
-  "secondaryForeground",
-  "accent",
-  "accentForeground",
-  "ring",
-  ...chartKeys,
-]);
+const eligible = ThemeConfigSchema.shape.light.keyof();
 export type LinkableColor = z.infer<typeof eligible>;
+export const colorPairs = [
+  ["background", "foreground"],
+  ["card", "cardForeground"],
+  ["popover", "popoverForeground"],
+  ["primary", "primaryForeground"],
+  ["secondary", "secondaryForeground"],
+  ["muted", "mutedForeground"],
+  ["accent", "accentForeground"],
+  ["success", "successForeground"],
+  ["warning", "warningForeground"],
+  ["info", "infoForeground"],
+  ["destructive", "destructiveForeground"],
+] as const satisfies readonly (readonly [LinkableColor, LinkableColor])[];
+
+const pairByKey = new Map<LinkableColor, readonly LinkableColor[]>(
+  colorPairs.flatMap((pair) => [
+    [pair[0], pair] as const,
+    [pair[1], pair] as const,
+  ]),
+);
+
+export function linkedGroup(key: LinkableColor): readonly LinkableColor[] {
+  return pairByKey.get(key) ?? [key];
+}
+
 export const usualLinkedColors: readonly LinkableColor[] = [
   "primary",
   "primaryForeground",
@@ -60,7 +76,19 @@ const diagnosticCheck = z.object({
   attemptedLc: z.number(),
 });
 const contrastUnlink = z.object({
-  ink: z.enum(["primaryForeground", "secondaryForeground", "accentForeground"]),
+  ink: z.enum([
+    "foreground",
+    "cardForeground",
+    "popoverForeground",
+    "primaryForeground",
+    "secondaryForeground",
+    "mutedForeground",
+    "accentForeground",
+    "successForeground",
+    "warningForeground",
+    "infoForeground",
+    "destructiveForeground",
+  ]),
   reason: z.literal("unlinked"),
   checks: z.array(diagnosticCheck),
 });
@@ -79,9 +107,14 @@ export const canLink = (key: keyof Theme): key is LinkableColor =>
 function sameColor(a: Hsl | undefined, b: Hsl | undefined) {
   return !!a && !!b && a.h === b.h && a.s === b.s && a.l === b.l;
 }
-export function colorLinks(theme: StudioTheme) {
-  return (theme.linkedColors ?? eligible.options).filter((key) =>
-    sameColor(theme.light[key], theme.dark[key]),
+export function colorLinks(theme: StudioTheme): LinkableColor[] {
+  const candidates = new Set(theme.linkedColors ?? usualLinkedColors);
+  return eligible.options.filter((key) =>
+    linkedGroup(key).every(
+      (member) =>
+        candidates.has(member) &&
+        sameColor(theme.light[member], theme.dark[member]),
+    ),
   );
 }
 
@@ -91,21 +124,32 @@ export function setColorLink(
   key: LinkableColor,
   linked: boolean,
 ): StudioTheme {
+  const group = linkedGroup(key);
   const links = new Set(colorLinks(theme));
-  if (linked) links.add(key);
-  else links.delete(key);
+  for (const member of group) {
+    if (linked) links.add(member);
+    else links.delete(member);
+  }
   const other = otherMode(mode);
   let palette = theme[other];
   if (linked) {
-    palette = { ...palette, [key]: theme[mode][key] };
-    if (key === "primary") palette = alignDestructiveWithPrimary(palette);
+    const updates: Partial<Theme> = {};
+    for (const member of group) updates[member] = theme[mode][member];
+    palette = { ...palette, ...updates };
+    if (group.includes("primary") && !links.has("destructive")) {
+      palette = alignDestructiveWithPrimary(palette);
+    }
   }
+  const linkPreferences = { ...theme.linkPreferences };
+  for (const member of group) linkPreferences[member] = linked;
   return {
     ...theme,
     [other]: palette,
     linkedColors: [...links],
-    contrastUnlinks: theme.contrastUnlinks?.filter((item) => item.ink !== key),
-    linkPreferences: { ...theme.linkPreferences, [key]: linked },
+    contrastUnlinks: theme.contrastUnlinks?.filter(
+      (item) => !group.includes(item.ink),
+    ),
+    linkPreferences,
   };
 }
 
@@ -126,7 +170,10 @@ export function editColor(
     if (!sameColor(theme[mode][shared], palette[shared]))
       opposite = { ...opposite, [shared]: palette[shared] };
   }
-  if (opposite.primary !== theme[other].primary)
+  if (
+    opposite.primary !== theme[other].primary &&
+    !links.includes("destructive")
+  )
     opposite = alignDestructiveWithPrimary(opposite);
   return { ...theme, [mode]: palette, [other]: opposite, linkedColors: links };
 }
@@ -250,10 +297,36 @@ function finishGeneration(
       generated.light.accent,
     );
   }
+  const pinnedDistinct = new Set<LinkableColor>();
+  if (
+    primaryPinned &&
+    !sameColor(generated.light.primary, generated.dark.primary)
+  ) {
+    for (const member of linkedGroup("primary")) pinnedDistinct.add(member);
+  }
+  if (
+    secondaryPinned &&
+    !sameColor(generated.light.secondary, generated.dark.secondary)
+  ) {
+    for (const member of linkedGroup("secondary")) pinnedDistinct.add(member);
+  }
+  if (
+    accentPinned &&
+    !sameColor(generated.light.accent, generated.dark.accent)
+  ) {
+    for (const member of linkedGroup("accent")) pinnedDistinct.add(member);
+  }
   const defaults = baselineLinks ?? colorLinks(generated);
   const linkedColors = unlinkAll
     ? []
-    : eligible.options.filter((k) => preferences?.[k] ?? defaults.includes(k));
+    : eligible.options.filter((k) => {
+        if (pinnedDistinct.has(k)) return false;
+        const group = linkedGroup(k);
+        const pref = group
+          .map((member) => preferences?.[member])
+          .find((value) => value !== undefined);
+        return pref ?? group.every((member) => defaults.includes(member));
+      });
   for (const key of linkedColors) generated[other][key] = generated[mode][key];
 
   const matchCharts = chartKeys.some((k) => preferences?.[k] === false);
@@ -268,7 +341,7 @@ function finishGeneration(
       continue;
     if (
       !unlinkAll &&
-      !(canLink(key) && preferences?.[key] === false) &&
+      !(preferences?.[key] === false) &&
       !(matchCharts && chartKeys.some((k) => k === key))
     )
       continue;
@@ -482,7 +555,7 @@ export function repairThemeContrast(
       }));
       const checks = describeAttempt(theme, ink, groups, common);
       if (separate.every(({ fits, targets }) => passes(fits, targets))) {
-        links.delete(ink);
+        for (const member of linkedGroup(ink)) links.delete(member);
         for (const { mode, fits } of separate) apply(mode, ink, fits);
         // Keep the most restrictive surface per mode in the theme history.
         const diagnostic = {

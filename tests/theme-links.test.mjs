@@ -10,6 +10,7 @@ import {
   paletteTargets,
 } from "../src/shared/contrast-audit.ts";
 import {
+  createRingColor,
   createThemeConfig,
   updateThemeSeed,
 } from "../src/shared/create-theme-config.ts";
@@ -29,19 +30,51 @@ import {
 import { converter } from "culori";
 
 const gray = (l) => ({ h: 0, s: 0, l });
-test("legacy palettes retain independent values and mode-specific surfaces never link", () => {
+test("all colors can be linked or unlinked and foo/foo-foreground always move as pairs", () => {
   const theme = createThemeConfig();
   theme.dark.background = theme.light.background;
   theme.dark.secondary = gray(15);
   theme.light.secondary = gray(60);
-  assert.equal(canLink("background"), false);
+  assert.equal(canLink("background"), true);
+  assert.equal(canLink("card"), true);
+  assert.equal(canLink("destructive"), true);
+  assert.equal(canLink("border"), true);
+  // Implicit links only include usualLinkedColors, not mode surfaces.
   assert.ok(!colorLinks(theme).includes("background"));
   assert.ok(!colorLinks(theme).includes("secondary"));
   assert.ok(colorLinks(theme).includes("primary"));
+  assert.ok(colorLinks(theme).includes("primaryForeground"));
+
+  // Explicitly linking any surface links its foreground pair too.
+  const linkedBg = setColorLink(theme, "light", "background", true);
+  assert.ok(colorLinks(linkedBg).includes("background"));
+  assert.ok(colorLinks(linkedBg).includes("foreground"));
+  assert.deepEqual(linkedBg.dark.background, linkedBg.light.background);
+  assert.deepEqual(linkedBg.dark.foreground, linkedBg.light.foreground);
   assert.equal(
-    studioThemeSchema.safeParse({ ...theme, linkedColors: ["background"] })
-      .success,
+    studioThemeSchema.safeParse({
+      ...linkedBg,
+      linkedColors: ["background", "foreground"],
+    }).success,
+    true,
+  );
+
+  // Unlinking either side of a pair unlinks both members together.
+  const unlinkedPrimary = setColorLink(
+    linkedBg,
+    "light",
+    "primaryForeground",
     false,
+  );
+  assert.ok(!colorLinks(unlinkedPrimary).includes("primary"));
+  assert.ok(!colorLinks(unlinkedPrimary).includes("primaryForeground"));
+
+  // Half-linked legacy entries are never treated as linked.
+  assert.ok(
+    !colorLinks({
+      ...linkedBg,
+      linkedColors: ["background"],
+    }).includes("background"),
   );
 });
 
@@ -328,39 +361,51 @@ test("rerollAffectedColors replaces impossible mid-tone fills with passing contr
   const { theme, rerolled } = rerollAffectedColors(broken, audits);
   assert.ok(rerolled.length > 0);
   assertPassingPalette(theme);
-  assert.deepEqual(theme.light.ring, theme.light.primary);
+  assert.deepEqual(
+    theme.light.ring,
+    createRingColor(
+      theme.light.primary,
+      theme.light.background,
+      theme.light.card,
+      false,
+    ),
+  );
   assert.deepEqual(theme.dark.ring, customRing);
 });
 
-test("partial generation repairs all foregrounds while preserving picked fills", (t) => {
+test("partial generation repairs all foregrounds while preserving distinct picked fills", (t) => {
   t.mock.method(Math, "random", () => 0.96);
   const theme = createThemeConfig(gray(40), gray(95), gray(25));
   theme.dark.secondary = gray(10);
-  theme.linkPreferences = { secondaryForeground: true };
+  theme.linkPreferences = { secondary: true, secondaryForeground: true };
   for (const mode of ["light", "dark"]) {
     const generated = generateStudioTheme(theme, mode, true, true, false);
     assertPassingPalette(generated);
     for (const palette of ["light", "dark"])
       for (const fill of ["primary", "secondary", "accent"])
         assert.deepEqual(generated[palette][fill], theme[palette][fill]);
+    assert.ok(!colorLinks(generated).includes("secondary"));
     assert.ok(!colorLinks(generated).includes("secondaryForeground"));
     assert.deepEqual(generated.linkPreferences, theme.linkPreferences);
-    assert.equal(generated.contrastUnlinks[0].reason, "unlinked");
   }
 });
 
-test("contrast repair splits a linked ink when light and dark need opposite polarity", () => {
+test("contrast repair splits a linked pair when light and dark need opposite polarity", () => {
   const ink = "secondaryForeground";
   const theme = createThemeConfig();
+  theme.light.secondary = theme.dark.secondary = gray(50);
   theme.light[ink] = theme.dark[ink] = gray(10);
-  theme.linkedColors = [ink, "primary"];
+  theme.linkedColors = ["secondary", ink, "primary", "primaryForeground"];
   const audits = [
     { mode: "light", targets: [{ ink, surface: gray(98), minLc: 60 }] },
     { mode: "dark", targets: [{ ink, surface: gray(2), minLc: 60 }] },
   ];
   const repaired = repairThemeContrast(theme, audits);
   assert.equal(repaired.diagnostics[0].reason, "unlinked");
-  assert.deepEqual(colorLinks(repaired.theme), ["primary"]);
+  assert.deepEqual(colorLinks(repaired.theme), [
+    "primary",
+    "primaryForeground",
+  ]);
   assert.deepEqual(repaired.theme.light[ink], theme.light[ink]);
   for (const { mode, targets } of audits)
     assert.ok(assess(repaired.theme[mode][ink], targets[0]).passes);
@@ -374,8 +419,9 @@ test("contrast repair splits a linked ink when light and dark need opposite pola
 test("passing component text is protected when a same-mode ink conflict blocks repair", () => {
   const ink = "secondaryForeground";
   const theme = createThemeConfig();
+  theme.light.secondary = theme.dark.secondary = gray(50);
   theme.light[ink] = theme.dark[ink] = gray(10);
-  theme.linkedColors = [ink];
+  theme.linkedColors = ["secondary", ink];
   const white = { ink, surface: gray(100), minLc: 60, sample: "BUTTON:1" };
   const black = { ink, surface: gray(0), minLc: 60, sample: "BUTTON:2" };
   const audits = [
