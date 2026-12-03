@@ -735,7 +735,12 @@ export function rerollAffectedColors(
         ...next[other],
         [linkedCounterpart(surfaceKey)]: replacement,
       };
-      if (isCrossLinked(surfaceKey) && canLink(target.ink)) {
+      if (
+        isCrossLinked(surfaceKey) &&
+        canLink(target.ink) &&
+        links.has(target.ink) &&
+        linkedGroup(surfaceKey).includes(target.ink)
+      ) {
         next[other] = {
           ...next[other],
           [linkedCounterpart(target.ink)]: next[mode][target.ink],
