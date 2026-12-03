@@ -46,6 +46,12 @@ export const colorPairs = [
   ["destructive", "destructiveForeground"],
 ] as const satisfies readonly (readonly [LinkableColor, LinkableColor])[];
 
+export const crossLinkedPairs = [
+  ["background", "foreground"],
+  ["card", "cardForeground"],
+  ["popover", "popoverForeground"],
+] as const satisfies readonly (readonly [LinkableColor, LinkableColor])[];
+
 const pairByKey = new Map<LinkableColor, readonly LinkableColor[]>(
   colorPairs.flatMap((pair) => [
     [pair[0], pair] as const,
@@ -53,8 +59,23 @@ const pairByKey = new Map<LinkableColor, readonly LinkableColor[]>(
   ]),
 );
 
+const counterpartByKey = new Map<LinkableColor, LinkableColor>(
+  crossLinkedPairs.flatMap(([surface, foreground]) => [
+    [surface, foreground] as const,
+    [foreground, surface] as const,
+  ]),
+);
+
 export function linkedGroup(key: LinkableColor): readonly LinkableColor[] {
   return pairByKey.get(key) ?? [key];
+}
+
+export function linkedCounterpart(key: LinkableColor): LinkableColor {
+  return counterpartByKey.get(key) ?? key;
+}
+
+export function isCrossLinked(key: LinkableColor): boolean {
+  return counterpartByKey.has(key);
 }
 
 export const usualLinkedColors: readonly LinkableColor[] = [
@@ -113,7 +134,7 @@ export function colorLinks(theme: StudioTheme): LinkableColor[] {
     linkedGroup(key).every(
       (member) =>
         candidates.has(member) &&
-        sameColor(theme.light[member], theme.dark[member]),
+        sameColor(theme.light[member], theme.dark[linkedCounterpart(member)]),
     ),
   );
 }
@@ -134,7 +155,9 @@ export function setColorLink(
   let palette = theme[other];
   if (linked) {
     const updates: Partial<Theme> = {};
-    for (const member of group) updates[member] = theme[mode][member];
+    for (const member of group) {
+      updates[linkedCounterpart(member)] = theme[mode][member];
+    }
     palette = { ...palette, ...updates };
     if (group.includes("primary") && !links.has("destructive")) {
       palette = alignDestructiveWithPrimary(palette);
@@ -168,7 +191,7 @@ export function editColor(
   let opposite = theme[other];
   for (const shared of links) {
     if (!sameColor(theme[mode][shared], palette[shared]))
-      opposite = { ...opposite, [shared]: palette[shared] };
+      opposite = { ...opposite, [linkedCounterpart(shared)]: palette[shared] };
   }
   if (
     opposite.primary !== theme[other].primary &&
@@ -327,7 +350,9 @@ function finishGeneration(
           .find((value) => value !== undefined);
         return pref ?? group.every((member) => defaults.includes(member));
       });
-  for (const key of linkedColors) generated[other][key] = generated[mode][key];
+  for (const key of linkedColors) {
+    generated[other][linkedCounterpart(key)] = generated[mode][key];
+  }
 
   const matchCharts = chartKeys.some((k) => preferences?.[k] === false);
   for (const key of ThemeConfigSchema.shape.light.keyof().options) {
@@ -535,7 +560,7 @@ export function repairThemeContrast(
     const passes = (color: Hsl, targets: Target[]) =>
       targets.every((target) => assess(color, target).passes);
 
-    if (canLink(ink) && links.has(ink)) {
+    if (canLink(ink) && links.has(ink) && !isCrossLinked(ink)) {
       if (groups.length !== 2 || groups.some(({ targets }) => !targets.length))
         continue;
       const allTargets = uniqueSurfaces(
@@ -588,8 +613,13 @@ export function repairThemeContrast(
       const current = theme[mode][ink];
       if (passes(current, targets)) continue;
       const color = repairInk(current, targets, floor);
-      if (passes(color, targets)) apply(mode, ink, color);
-      else
+      if (passes(color, targets)) {
+        if (canLink(ink) && links.has(ink) && isCrossLinked(ink)) {
+          for (const member of linkedGroup(ink)) links.delete(member);
+          next = { ...next, linkedColors: [...links] };
+        }
+        apply(mode, ink, color);
+      } else
         diagnostics.push({
           ink,
           reason: "surface-conflict",
@@ -701,7 +731,16 @@ export function rerollAffectedColors(
       rerolled.add(`${mode}.${target.ink}`);
     }
     if (canLink(surfaceKey) && links.has(surfaceKey)) {
-      next[other] = { ...next[other], [surfaceKey]: replacement };
+      next[other] = {
+        ...next[other],
+        [linkedCounterpart(surfaceKey)]: replacement,
+      };
+      if (isCrossLinked(surfaceKey) && canLink(target.ink)) {
+        next[other] = {
+          ...next[other],
+          [linkedCounterpart(target.ink)]: next[mode][target.ink],
+        };
+      }
       if (surfaceKey === "primary") {
         const prevOtherDefaultRing = createRingColor(
           prevOtherPrimary,

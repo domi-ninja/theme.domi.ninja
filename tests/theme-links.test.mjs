@@ -45,18 +45,57 @@ test("all colors can be linked or unlinked and foo/foo-foreground always move as
   assert.ok(colorLinks(theme).includes("primary"));
   assert.ok(colorLinks(theme).includes("primaryForeground"));
 
-  // Explicitly linking any surface links its foreground pair too.
+  // Explicitly linking Background, Card, or Popover connects them crosswise (surface <-> foreground).
   const linkedBg = setColorLink(theme, "light", "background", true);
   assert.ok(colorLinks(linkedBg).includes("background"));
   assert.ok(colorLinks(linkedBg).includes("foreground"));
-  assert.deepEqual(linkedBg.dark.background, linkedBg.light.background);
-  assert.deepEqual(linkedBg.dark.foreground, linkedBg.light.foreground);
+  assert.deepEqual(linkedBg.dark.foreground, linkedBg.light.background);
+  assert.deepEqual(linkedBg.dark.background, linkedBg.light.foreground);
   assert.equal(
     studioThemeSchema.safeParse({
       ...linkedBg,
       linkedColors: ["background", "foreground"],
     }).success,
     true,
+  );
+
+  // Editing either side of a cross-linked pair updates its opposite counterpart.
+  const editedBg = editColor(linkedBg, "light", "background", gray(92));
+  assert.deepEqual(editedBg.dark.foreground, gray(92));
+  assert.deepEqual(editedBg.dark.background, linkedBg.light.foreground);
+  const editedDarkBg = editColor(editedBg, "dark", "background", gray(8));
+  assert.deepEqual(editedDarkBg.light.foreground, gray(8));
+
+  // Card and Popover also link crosswise across light and dark modes.
+  const linkedCard = setColorLink(theme, "light", "card", true);
+  assert.ok(colorLinks(linkedCard).includes("card"));
+  assert.ok(colorLinks(linkedCard).includes("cardForeground"));
+  assert.deepEqual(linkedCard.dark.cardForeground, linkedCard.light.card);
+  assert.deepEqual(linkedCard.dark.card, linkedCard.light.cardForeground);
+  const editedCard = editColor(linkedCard, "dark", "card", gray(12));
+  assert.deepEqual(editedCard.light.cardForeground, gray(12));
+
+  const linkedPopover = setColorLink(theme, "dark", "popover", true);
+  assert.ok(colorLinks(linkedPopover).includes("popover"));
+  assert.ok(colorLinks(linkedPopover).includes("popoverForeground"));
+  assert.deepEqual(
+    linkedPopover.light.popoverForeground,
+    linkedPopover.dark.popover,
+  );
+  assert.deepEqual(
+    linkedPopover.light.popover,
+    linkedPopover.dark.popoverForeground,
+  );
+
+  // Non-surface pairs (like Secondary) still link straight across.
+  const linkedSecondary = setColorLink(theme, "light", "secondary", true);
+  assert.deepEqual(
+    linkedSecondary.dark.secondary,
+    linkedSecondary.light.secondary,
+  );
+  assert.deepEqual(
+    linkedSecondary.dark.secondaryForeground,
+    linkedSecondary.light.secondaryForeground,
   );
 
   // Unlinking either side of a pair unlinks both members together.

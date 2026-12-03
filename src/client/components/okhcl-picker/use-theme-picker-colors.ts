@@ -8,7 +8,7 @@ import {
 } from "@/client/lib/use-theme-config";
 import { darkPicksAtom, picksAtom } from "@/client/lib/workspace-state";
 import type { Hsl, Theme } from "@/shared/theme-config";
-import { canLink, colorLinks } from "@/shared/theme-links";
+import { canLink, colorLinks, linkedCounterpart } from "@/shared/theme-links";
 
 import { hslToOklch, oklchToHsl, type OklchColor } from "./color";
 import { useAtom, useSetAtom } from "jotai";
@@ -39,7 +39,7 @@ export function useThemePickerColors(modeOverride?: "light" | "dark") {
     const pick = { key: hslKey(hsl), color };
     setPicks((prev) => ({ ...prev, [key]: pick }));
     if (canLink(key) && colorLinks(config).includes(key))
-      setOtherPicks((prev) => ({ ...prev, [key]: pick }));
+      setOtherPicks((prev) => ({ ...prev, [linkedCounterpart(key)]: pick }));
     edit(key, hsl);
   }
 

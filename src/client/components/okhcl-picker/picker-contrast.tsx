@@ -13,7 +13,7 @@ import {
 } from "@/client/lib/use-theme-config";
 import { suggestContrastAdjustment } from "@/shared/contrast-audit";
 import type { Theme, ThemeConfig } from "@/shared/theme-config";
-import { colorLinks } from "@/shared/theme-links";
+import { colorLinks, linkedCounterpart } from "@/shared/theme-links";
 
 import { useAtomValue, useStore } from "jotai";
 
@@ -46,7 +46,13 @@ export function PickerContrast({
     const active = paletteFor(mode);
     const linked = colorLinks(config).some((key) => key === colorKey);
     const palettes = linked
-      ? [active, paletteFor(mode === "light" ? "dark" : "light")]
+      ? [
+          active,
+          {
+            ...paletteFor(mode === "light" ? "dark" : "light"),
+            key: linkedCounterpart(colorKey),
+          },
+        ]
       : [active];
     const together = suggestContrastAdjustment(colorKey, palettes);
     if (!together || together.color || !linked)

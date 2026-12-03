@@ -20,13 +20,15 @@ import {
 import { type Theme } from "@/shared/theme-config";
 import {
   colorLinks,
+  isCrossLinked,
+  linkedCounterpart,
   linkedGroup,
   setColorLink,
   type LinkableColor,
 } from "@/shared/theme-links";
 
 import { useAtomValue, useStore } from "jotai";
-import { Link2, Unlink2 } from "lucide-react";
+import { ArrowLeftRight, Link2, Unlink2 } from "lucide-react";
 
 type ThemeItem = { label: string; themeKey: LinkableColor };
 type ThemeGroup =
@@ -219,10 +221,12 @@ function ColorRow({
 function LinkToggleButton({
   themeKey,
   ariaLabel,
+  pairLabels,
   appTheme,
 }: {
   themeKey: LinkableColor;
   ariaLabel: string;
+  pairLabels?: readonly [string, string];
   appTheme: "light" | "dark";
 }) {
   const theme = useThemeConfig();
@@ -230,9 +234,17 @@ function LinkToggleButton({
   const store = useStore();
   const linked = colorLinks(theme).includes(themeKey);
   const group = linkedGroup(themeKey);
+  const cross = isCrossLinked(themeKey);
+  const crossPairHint = pairLabels
+    ? `Light ${pairLabels[0]} ↔ Dark ${pairLabels[1]}`
+    : "surface ↔ foreground";
   const description = linked
-    ? "Unlink light and dark values"
-    : `Link both modes using the ${appTheme} ${group.length > 1 ? "pair" : "value"}`;
+    ? cross
+      ? `Unlink cross-linked pair (${crossPairHint})`
+      : "Unlink light and dark values"
+    : cross
+      ? `Link crosswise using the ${appTheme} pair (${crossPairHint})`
+      : `Link both modes using the ${appTheme} ${group.length > 1 ? "pair" : "value"}`;
 
   function toggleLink() {
     setTheme((current) => setColorLink(current, appTheme, themeKey, !linked));
@@ -243,9 +255,10 @@ function LinkToggleButton({
       store.set(dest, (current) => {
         const next = { ...current };
         for (const key of group) {
+          const targetKey = linkedCounterpart(key);
           const selected = sourcePicks[key];
-          if (selected) next[key] = selected;
-          else delete next[key];
+          if (selected) next[targetKey] = selected;
+          else delete next[targetKey];
         }
         return next;
       });
@@ -265,7 +278,11 @@ function LinkToggleButton({
       )}
     >
       {linked ? (
-        <Link2 size={14} aria-hidden />
+        cross ? (
+          <ArrowLeftRight size={14} aria-hidden />
+        ) : (
+          <Link2 size={14} aria-hidden />
+        )
       ) : (
         <Unlink2 size={14} aria-hidden />
       )}
@@ -304,6 +321,7 @@ function ThemePairGroup({
       <LinkToggleButton
         themeKey={surface.themeKey}
         ariaLabel={`${surface.label} and ${foreground.label} linked across modes`}
+        pairLabels={[surface.label, foreground.label]}
         appTheme={appTheme}
       />
     </div>

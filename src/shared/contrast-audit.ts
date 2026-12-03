@@ -96,27 +96,36 @@ export function assess(color: Hsl, target: Target) {
 // Adjust the picked color while keeping its paired colors and all passing uses.
 export function suggestContrastAdjustment(
   key: keyof Theme,
-  palettes: { palette: Theme; rendered?: Target[] }[],
+  palettes: { palette: Theme; rendered?: Target[]; key?: keyof Theme }[],
 ) {
-  const current = palettes[0]?.palette[key];
+  const firstKey = palettes[0]?.key ?? key;
+  const current = palettes[0]?.palette[firstKey];
   if (!current) return;
-  const checks = palettes.flatMap(({ palette, rendered = [] }) =>
-    [...paletteTargets(palette), ...rendered]
-      .filter((target) => target.ink === key || target.surfaceToken === key)
-      .map((target) => ({ target, ink: palette[target.ink] })),
+  const checks = palettes.flatMap(
+    ({ palette, rendered = [], key: targetKey = key }) =>
+      [...paletteTargets(palette), ...rendered]
+        .filter(
+          (target) =>
+            target.ink === targetKey || target.surfaceToken === targetKey,
+        )
+        .map((target) => ({ target, ink: palette[target.ink], targetKey })),
   );
   const score = (color: Hsl) =>
-    checks.reduce((min, { target, ink }) => {
+    checks.reduce((min, { target, ink, targetKey }) => {
       const { lc } = assess(
-        target.ink === key ? color : ink,
-        target.surfaceToken === key ? { ...target, surface: color } : target,
+        target.ink === targetKey ? color : ink,
+        target.surfaceToken === targetKey
+          ? { ...target, surface: color }
+          : target,
       );
       return Math.min(min, lc / target.minLc);
     }, 1);
   if (score(current) === 1) return;
 
   const floor = key === "destructiveForeground" ? 10 : 0;
-  const candidate = checks.every(({ target }) => target.ink === key)
+  const candidate = checks.every(
+    ({ target, targetKey }) => target.ink === targetKey,
+  )
     ? repairInk(
         current,
         checks.map(({ target }) => target),
